@@ -16,7 +16,10 @@ trait HasReactions
 {
     protected static function bootHasReactions(): void
     {
-        static::deleting(fn (self $record) => $record->reactions()->delete());
+        // No return value: anything but null stops the hooks after this one.
+        static::deleting(function (self $record): void {
+            $record->reactions()->delete();
+        });
     }
 
     /** Whether it was written by this person, who cannot thank themselves. */
