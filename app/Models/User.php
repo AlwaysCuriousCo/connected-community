@@ -25,6 +25,7 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
+use Throwable;
 
 #[Fillable(['name', 'email', 'password', 'bio', 'location', 'skills', 'directory_visible'])]
 #[Hidden(['password', 'remember_token'])]
@@ -126,16 +127,28 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
 
     /**
      * Email a link to choose a first password. Returns a Password status.
+     *
+     * @throws Throwable when the mail cannot be sent
      */
     public function sendInvitation(): string
     {
-        return Password::broker(self::INVITATION_BROKER)->sendResetLink(
-            ['email' => $this->email],
-            fn (self $user, string $token) => $user->notify(new UserInvitation(
-                URL::signedRoute('filament.member.invitation', ['email' => $user->email, 'token' => $token]),
-                intdiv(config('auth.passwords.'.self::INVITATION_BROKER.'.expire'), 60 * 24),
-            )),
-        );
+        $broker = Password::broker(self::INVITATION_BROKER);
+
+        try {
+            return $broker->sendResetLink(
+                ['email' => $this->email],
+                fn (self $user, string $token) => $user->notify(new UserInvitation(
+                    URL::signedRoute('filament.member.invitation', ['email' => $user->email, 'token' => $token]),
+                    intdiv(config('auth.passwords.'.self::INVITATION_BROKER.'.expire'), 60 * 24),
+                )),
+            );
+        } catch (Throwable $exception) {
+            // The token was stored before the mail failed. Remove it, or an
+            // immediate retry is throttled as if this one had arrived.
+            $broker->deleteToken($this);
+
+            throw $exception;
+        }
     }
 
     /**
