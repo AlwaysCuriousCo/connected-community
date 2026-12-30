@@ -2,6 +2,7 @@
 
 namespace App\Filament\Community\Resources\Library;
 
+use App\Filament\Community\Concerns\ForCommunityManagers;
 use App\Filament\Community\Resources\Library\Pages\CreateLibraryItem;
 use App\Filament\Community\Resources\Library\Pages\EditLibraryItem;
 use App\Filament\Community\Resources\Library\Pages\ListLibraryItems;
@@ -20,6 +21,8 @@ use UnitEnum;
  */
 class LibraryResource extends Resource
 {
+    use ForCommunityManagers;
+
     protected static ?string $model = LibraryItem::class;
 
     protected static ?string $slug = 'resources';

@@ -111,7 +111,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     {
         $event = $this->registration->event;
         $showDetails = $event->detailsVisibleTo($notifiable);
-        $location = $showDetails ? $event->location : null;
+        $location = $event->locationVisibleTo($notifiable) ? $event->location : null;
 
         $times = EventTimes::for($event, $notifiable);
         $when = "{$times->day()}, {$times->hours()}";

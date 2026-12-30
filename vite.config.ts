@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/filament/theme.css'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/filament/theme.css', 'resources/css/filament/public-editor.css'],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

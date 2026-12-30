@@ -13,12 +13,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\HasMedia;
+use Storyfeed\Concerns\InteractsWithFeed;
+use Storyfeed\Contracts\Feedable;
+use Storyfeed\FeedContext;
+use Storyfeed\FeedMedia;
 
 #[Fillable(['title', 'slug', 'summary', 'body', 'type', 'is_public', 'published_at', 'author_id', 'email_members'])]
-class Announcement extends Model implements HasMedia
+class Announcement extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<AnnouncementFactory> */
-    use Concerns\HasCover, HasFactory;
+    use Concerns\AnnouncesPublishing, Concerns\HasCover, HasFactory, InteractsWithFeed;
 
     protected function casts(): array
     {
@@ -42,6 +46,12 @@ class Announcement extends Model implements HasMedia
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /** Where the story feed links to. */
+    public static function feedMedia(FeedContext $context): ?FeedMedia
+    {
+        return FeedMedia::make(route('filament.community.resources.announcements.edit', ['record' => $context->routeKey()]));
     }
 
     /**

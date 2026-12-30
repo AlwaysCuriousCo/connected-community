@@ -2,6 +2,7 @@
 
 namespace App\Filament\Community\Resources\Pages;
 
+use App\Filament\Community\Concerns\ForCommunityManagers;
 use App\Filament\Community\Resources\Pages\Pages\CreatePage;
 use App\Filament\Community\Resources\Pages\Pages\EditPage;
 use App\Filament\Community\Resources\Pages\Pages\ListPages;
@@ -33,6 +34,8 @@ use UnitEnum;
 
 class PageResource extends Resource
 {
+    use ForCommunityManagers;
+
     protected static ?string $model = Page::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
