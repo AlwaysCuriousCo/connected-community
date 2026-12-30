@@ -15,6 +15,8 @@ use App\Http\Controllers\Public\SignInController;
 use App\Http\Controllers\Webhooks\ResendController;
 use App\Models\Post;
 use App\Support\Impersonation;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -60,8 +62,12 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'feature:posts'])->group(function () {
     Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
     Route::view('/posts/new', 'public.posts.edit', ['post' => null])->name('posts.create');
-    Route::get('/posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
     Route::get('/posts/{post}/edit', fn (Post $post) => view('public.posts.edit', ['post' => $post]))->whereNumber('post')->name('posts.edit');
+});
+
+// Some are public. Visitors are asked to sign in for the others, also for numbers that do not exist.
+Route::middleware('feature:posts')->missing(fn (Request $request) => $request->user() ? abort(404) : throw new AuthenticationException)->group(function () {
+    Route::get('/posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
     Route::get('/posts/{post}/photos/{photo}', [PostController::class, 'photo'])->whereNumber(['post', 'photo'])->name('posts.photo');
 });
 

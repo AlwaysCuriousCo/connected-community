@@ -15,6 +15,8 @@ use App\Notifications\QuestionAsked;
 use App\Support\MemberText;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +27,7 @@ use Spatie\MediaLibrary\HasMedia;
  * Something a member shows, tells or asks. Members only. Everything else
  * people say about it is in its conversation.
  */
-#[Fillable(['title', 'body', 'post_type_id'])]
+#[Fillable(['title', 'body', 'post_type_id', 'is_public'])]
 class Post extends Model implements HasMedia
 {
     /** @use HasFactory<PostFactory> */
@@ -33,7 +35,7 @@ class Post extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['solved_at' => 'datetime', 'hidden_at' => 'datetime', 'edited_at' => 'datetime', 'asked_again_at' => 'datetime'];
+        return ['is_public' => 'boolean', 'solved_at' => 'datetime', 'hidden_at' => 'datetime', 'edited_at' => 'datetime', 'asked_again_at' => 'datetime'];
     }
 
     /**
@@ -60,6 +62,58 @@ class Post extends Model implements HasMedia
     public function isOpenTo(User $user): bool
     {
         return Feature::Posts->enabled() && $user->canTakePart() && $this->isShownTo($user);
+    }
+
+    /** Whether visitors can read it too: its author chose that, and nobody hid it. */
+    public function isOpenToEveryone(): bool
+    {
+        return static::query()->openToEveryone()->whereKey($this)->exists();
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function openToEveryone(Builder $query): void
+    {
+        if (! Feature::LivingHome->enabled() || ! Feature::Posts->enabled()) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where('is_public', true)->whereNull('hidden_at')
+            ->whereDoesntHave('author', fn (Builder $query) => $query->whereNotNull('suspended_at'));
+    }
+
+    /**
+     * Open questions from others this month. Those about something this person knows come first.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function couldBeAnsweredBy(Builder $query, User $user): void
+    {
+        $query->whereRelation('type', 'is_question', true)
+            ->whereNull('solved_at')
+            ->where('user_id', '!=', $user->getKey())
+            ->where('created_at', '>', now()->subMonth())
+            ->withCount(['terms as known_count' => fn (Builder $query) => $query->whereKey($user->terms->modelKeys())])
+            ->orderByDesc('known_count');
+    }
+
+    /**
+     * What <x-post-card> shows, with the comments this person can see counted.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function forCards(Builder $query, ?User $user, bool $manages = false): void
+    {
+        $query->with([
+            'type', 'author.media', 'media', 'terms',
+            'conversation' => fn ($query) => $query->withCount(['comments' => fn ($query) => $user ? $query->shownTo($user, $manages) : $query->whereNull('hidden_at')]),
+        ]);
     }
 
     public function canBeSolvedBy(User $user): bool

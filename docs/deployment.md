@@ -111,6 +111,10 @@ With **Show, tell and ask** switched on, members get a **Posts** page for what t
 
 With **Ask the people who know** also switched on, a question can name up to three skills from the member profiles. Up to five members who listed one are invited to answer, those asked longest ago first, and nobody more than once every three days. The person who asked sees how many were asked, never who. After a day without an answer, up to five more are asked and community managers get a reminder. Members can turn this off in their email choices.
 
+### A home page that shows life
+
+With **Living home page** switched on, signed-in members get a home page of their own: the event they are going to next, questions they could answer, recent posts, the latest conversations and news for them. It only shows parts that are switched on and things they may see. Authors can also choose *Show this to everyone* on a post. Visitors then see it with its author's name, on the home page and at its own address, but not what was said about it. Switching this off makes those posts members only again.
+
 ## Reactions
 
 With **Reactions** switched on, one tap on a comment or a post says *Nice work* or *Helpful*, and *I'd come to this* on a post shows which topics could fill an evening. Members see who tapped. Nobody is emailed about it.
