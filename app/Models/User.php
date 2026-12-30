@@ -42,7 +42,7 @@ use Throwable;
 class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Concerns\HasTerms, HasFactory, HasRoles, InteractsWithFeed, InteractsWithMedia, Notifiable;
+    use Concerns\ChoosesNotifications, Concerns\HasTerms, HasFactory, HasRoles, InteractsWithFeed, InteractsWithMedia, Notifiable;
 
     /** Password broker for invitation links (config/auth.php). */
     public const INVITATION_BROKER = 'invitations';
@@ -155,6 +155,17 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
                 ->whereDate('starts_at', '<=', today())
                 ->whereDate('expires_at', '>=', today())),
         };
+    }
+
+    /**
+     * People we may write to: verified and not suspended.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function reachable(Builder $query): void
+    {
+        $query->whereNotNull('email_verified_at')->whereNull('suspended_at');
     }
 
     /**

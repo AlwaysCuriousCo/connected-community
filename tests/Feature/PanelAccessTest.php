@@ -30,8 +30,8 @@ class PanelAccessTest extends TestCase
         return [
             'member' => [null, ['member']],
             'community manager' => [Role::CommunityManager, ['member', 'community']],
-            'treasurer' => [Role::Treasurer, ['member', 'finance']],
-            'admin' => [Role::Admin, ['member', 'community', 'finance', 'admin']],
+            'treasurer' => [Role::Treasurer, ['member', 'admin']],
+            'admin' => [Role::Admin, ['member', 'community', 'admin']],
         ];
     }
 
@@ -47,7 +47,7 @@ class PanelAccessTest extends TestCase
             $user->assignRole($role);
         }
 
-        foreach (['member', 'community', 'finance', 'admin'] as $panel) {
+        foreach (['member', 'community', 'admin'] as $panel) {
             $this->actingAs($user)
                 ->get("/{$panel}")
                 ->assertStatus(in_array($panel, $allowed, true) ? 200 : 403);
@@ -61,7 +61,7 @@ class PanelAccessTest extends TestCase
      */
     public static function userMenuLinks(): array
     {
-        $labels = ['member' => 'My account', 'community' => 'Community panel', 'finance' => 'Finance panel', 'admin' => 'Admin panel'];
+        $labels = ['member' => 'My account', 'community' => 'Community panel', 'admin' => 'Admin panel'];
         $cases = [];
 
         foreach (self::rolesAndPanels() as $name => [$role, $allowed]) {

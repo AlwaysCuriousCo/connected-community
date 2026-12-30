@@ -8,5 +8,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('news:send-emails')->everyMinute()->withoutOverlapping()->onOneServer();
+
 // Hourly, so each reminder goes out about a day before its own event starts.
 Schedule::command('events:send-reminders')->hourly()->withoutOverlapping()->onOneServer();

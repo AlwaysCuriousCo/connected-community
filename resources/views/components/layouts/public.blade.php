@@ -53,6 +53,14 @@
             <flux:spacer />
 
             @auth
+                @php($unread = auth()->user()->unreadNotifications()->count())
+                <a href="{{ route('notifications.index') }}" class="relative me-2 rounded-lg p-2 hover:bg-zinc-800/5 dark:hover:bg-white/15" aria-label="Notifications{{ $unread ? ", {$unread} unread" : '' }}">
+                    <flux:icon.bell class="size-5" />
+                    @if ($unread)
+                        <span class="absolute -end-0.5 -top-0.5 min-w-4 rounded-full bg-red-600 px-1 text-center text-[0.65rem] leading-4 font-semibold text-white" aria-hidden="true">{{ min($unread, 99) }}</span>
+                    @endif
+                </a>
+
                 <flux:dropdown position="bottom" align="end">
                     <flux:profile :name="auth()->user()->name" :avatar="auth()->user()->getFilamentAvatarUrl()" />
 
@@ -64,6 +72,8 @@
                                 </flux:menu.item>
                             @endif
                         @endforeach
+
+                        <flux:menu.item :href="auth()->user()->notificationChoicesUrl()">Email choices</flux:menu.item>
 
                         <flux:menu.separator />
 

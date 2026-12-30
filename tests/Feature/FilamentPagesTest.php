@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
 use App\Enums\Role;
 use App\Enums\TaxonomySubject;
 use App\Filament\Admin\Resources\Users\Pages\ListUsers;
@@ -32,6 +33,7 @@ class FilamentPagesTest extends TestCase
 
         foreach (Filament::getPanels() as $panel) {
             Filament::setCurrentPanel($panel);
+            Feature::FinancePanel->switch($panel->getId() === 'finance');
 
             foreach ($panel->getResources() as $resource) {
                 $this->actingAs($admin)->get($resource::getUrl('index', panel: $panel->getId()))->assertOk();

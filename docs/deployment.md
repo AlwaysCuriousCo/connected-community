@@ -8,7 +8,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 2. **Attach a public storage bucket** and make it the default disk. Uploaded logos, covers and page images follow `FILESYSTEM_DISK`; set `MEDIA_DISK` only to send them somewhere else.
 3. **Attach a second, private storage bucket** and set `RESOURCES_DISK` to its disk name. Files in the resources library go there, because some are for members only. Never point it at the public bucket. Until it is set, the library takes links only. Then upload a large file once: the library allows 50 MB, and the host's own upload limit or the bucket's CORS rules may stop it sooner.
 4. **Run a queue worker.** Sign-up verification and "Forgot password" emails are queued and are not sent without one, and neither are event confirmations and reminders.
-5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event. Without it nobody is reminded.
+5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published.
 6. **Set the environment variables** below.
 
 | Variable | Example | What it does |
@@ -16,7 +16,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `APP_NAME` | `River City Woodworkers Guild` | Name shown on the site and in the header, sign-off and footer of every email. Some hosts fill in a run-together default, so set it yourself |
 | `APP_URL` | `https://your-domain.org` | Used for the links in emails and calendar files |
 | `APP_TIMEZONE` | `America/New_York` | The community's clock, and Eastern if unset. Event times are stored as typed, so set it before adding events. Staff screens always use it; members can pick their own time zone in their profile |
-| `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and the finance panel are hidden. `paid`: members need an active membership record |
+| `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and memberships are hidden from staff and visitors. `paid`: members need an active membership record |
 | `RESOURCES_DISK` | `private` | Private disk for library files. Never the public image bucket |
 | `ADMIN_EMAIL` | `you@example.com` | Platform admin created by the first seed |
 | `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
@@ -46,6 +46,22 @@ Community managers can add people under **Managers** on a location. No role is n
 ## Seeing the site as a member
 
 In the Admin panel, open the actions menu on a row in **Users** and choose **Impersonate**. It signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
+
+## Turning features on and off
+
+In the Admin panel, **Features** has a switch for each part of the site a community may or may not want. Turning one off hides it and keeps its data. Features that change what members see start off, so a new release does not surprise anyone.
+
+**Create separate finance control panel** decides where membership plans and dues are managed. It starts off, which puts them in the Admin panel. People with the `treasurer` role can then sign in at `/admin`, where they see only plans and memberships, and old `/finance` links lead there. Switch it on to move both to a panel of their own at `/finance`; treasurers then cannot open the Admin panel. Neither shows when `COMMUNITY_MEMBERSHIP` is `account`.
+
+In code, each switch is a case of `App\Enums\Feature`. Ask `Feature::Directory->enabled()`, or put the `feature:directory` middleware on a route.
+
+## What people get emailed
+
+Each person picks, per topic, whether to get an email, in their profile or under **Email choices** in their menu. Everything also shows under the bell on the site. Emails about events someone signed up for always go out.
+
+In code, extend `App\Notifications\CommunityNotification` for anything optional. It applies the person's choice, skips suspended accounts, and adds the unsubscribe link and headers. Add a case to `App\Enums\NotificationTopic` for a new kind of activity.
+
+One news email to everyone counts once per person against your mail plan. Resend's free plan stops at 100 emails a day.
 
 ## Members and safety class records
 

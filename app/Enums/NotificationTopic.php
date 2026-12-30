@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Enums;
+
+use Filament\Support\Contracts\HasLabel;
+
+/**
+ * Kinds of activity people choose how to hear about. Emails about an event
+ * someone signed up for are not here: those are part of having a seat.
+ */
+enum NotificationTopic: string implements HasLabel
+{
+    case News = 'news';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::News => 'News and newsletters',
+        };
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::News => 'When organizers send news to everyone.',
+        };
+    }
+
+    public function defaultDelivery(): Delivery
+    {
+        return match ($this) {
+            self::News => Delivery::RightAway,
+        };
+    }
+
+    /** Topics that can happen on this site as it is set up now. */
+    public function isAvailable(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return list<self>
+     */
+    public static function available(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $topic): bool => $topic->isAvailable()));
+    }
+}
