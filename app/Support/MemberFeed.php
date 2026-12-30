@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Enums\Feature;
-use App\Filament\Member\Resources\Directory\DirectoryResource;
 use App\Models\Announcement;
 use App\Models\Event;
 use App\Models\LibraryItem;
@@ -46,7 +45,7 @@ class MemberFeed extends Feed
             ->query(function (ActivityBuilder $query) use ($viewer): void {
                 $query->whereIn('verb', ['publish', 'approve']);
 
-                if (DirectoryResource::isOpenTo($viewer)) {
+                if ($viewer->canSeeDirectory()) {
                     $query->orWhere(fn (ActivityBuilder $query) => $query
                         ->where('verb', 'join')
                         ->tap(self::byListedMember(...)));
@@ -74,7 +73,7 @@ class MemberFeed extends Feed
         }
 
         return $person->isInDirectory()
-            && (DirectoryResource::isOpenTo($viewer) || (Feature::Attendees->enabled() && $viewer->isMember()));
+            && ($viewer->canSeeDirectory() || (Feature::Attendees->enabled() && $viewer->isMember()));
     }
 
     private static function byListedMember(ActivityBuilder $query): void

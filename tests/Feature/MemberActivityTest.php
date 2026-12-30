@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\Feature;
 use App\Enums\Role;
-use App\Filament\Member\Resources\Directory\DirectoryResource;
 use App\Filament\Member\Widgets\MemberActivity;
 use App\Models\Announcement;
 use App\Models\Event;
@@ -132,12 +131,13 @@ class MemberActivityTest extends TestCase
         $this->actingAs($this->staff);
         $class = Event::factory()->create(['title' => 'Turning Class']);
         $this->join('Morgan', true);
+        $morgan = User::query()->where('name', 'Morgan')->sole();
 
         $this->actingAs($this->viewer)->get('/member')->assertOk()->assertSeeLivewire(MemberActivity::class);
         Livewire::test(MemberActivity::class)
             ->assertSee(['An organizer', 'Turning Class', 'Morgan', 'joined the community'])
             ->assertSeeHtml(e(route('events.show', $class)))
-            ->assertSeeHtml(e(DirectoryResource::getUrl(parameters: ['search' => 'Morgan'], panel: 'member')))
+            ->assertSeeHtml(e($morgan->profileUrl($this->viewer)))
             ->assertDontSeeHtml('Casey')
             ->assertDontSeeHtml('/community/');
 
