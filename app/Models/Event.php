@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\CredentialType;
-use App\Enums\EventCategory;
 use App\Enums\MembershipMode;
 use App\Notifications\MovedUpFromWaitlist;
 use App\Notifications\RegistrationConfirmed;
@@ -27,11 +26,11 @@ use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 
-#[Fillable(['title', 'slug', 'summary', 'body', 'category', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at'])]
+#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at'])]
 class Event extends Model implements HasMedia
 {
     /** @use HasFactory<EventFactory> */
-    use Concerns\HasCover, HasFactory;
+    use Concerns\HasCover, Concerns\HasTerms, HasFactory;
 
     /**
      * How long before the start the reminder email goes out.
@@ -41,7 +40,6 @@ class Event extends Model implements HasMedia
     protected function casts(): array
     {
         return [
-            'category' => EventCategory::class,
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'capacity' => 'integer',
@@ -140,7 +138,7 @@ class Event extends Model implements HasMedia
 
     /**
      * A draft copy on a new date with everything else kept: the length, place,
-     * registration settings and cover, but not the registrations.
+     * categories, registration settings and cover, but not the registrations.
      */
     public function duplicate(CarbonInterface $startsAt, ?string $title = null): self
     {
@@ -151,6 +149,7 @@ class Event extends Model implements HasMedia
             $copy->starts_at = $startsAt;
             $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;
             $copy->save();
+            $copy->terms()->attach($this->terms()->pluck('terms.id'));
 
             $this->getFirstMedia('cover')?->copy($copy, 'cover');
 

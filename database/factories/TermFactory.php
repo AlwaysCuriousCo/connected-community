@@ -2,23 +2,23 @@
 
 namespace Database\Factories;
 
-use App\Models\Skill;
+use App\Models\Taxonomy;
+use App\Models\Term;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<Skill>
+ * @extends Factory<Term>
  */
-class SkillFactory extends Factory
+class TermFactory extends Factory
 {
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'name' => 'Skill '.fake()->unique()->numberBetween(1, 1_000_000),
+            'taxonomy_id' => Taxonomy::factory(),
+            'name' => 'Term '.fake()->unique()->numberBetween(1, 1_000_000),
         ];
     }
 }

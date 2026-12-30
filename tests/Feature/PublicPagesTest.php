@@ -35,10 +35,12 @@ class PublicPagesTest extends TestCase
 
     public function test_events_index_filters_by_category(): void
     {
-        Event::factory()->create(['title' => 'A Meeting', 'category' => 'meeting']);
-        Event::factory()->create(['title' => 'A Class', 'category' => 'class']);
+        Event::factory()->inCategory('meeting')->create(['title' => 'A Meeting']);
+        Event::factory()->inCategory('class')->create(['title' => 'A Class']);
 
         $this->get('/events?category=class')->assertOk()->assertSee('A Class')->assertDontSee('A Meeting');
+        $this->get('/events?category=nonsense')->assertOk()->assertSee('A Class')->assertSee('A Meeting');
+        $this->get('/events?category[]=class')->assertOk()->assertSee('A Meeting');
     }
 
     public function test_draft_events_and_private_news_are_not_found(): void

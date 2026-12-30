@@ -2,8 +2,9 @@
 
 namespace App\Filament\Community\Resources\Events\Tables;
 
-use App\Enums\EventCategory;
+use App\Enums\TaxonomySubject;
 use App\Filament\Community\Resources\Events\EventResource;
+use App\Filament\Tables\TaxonomyTable;
 use App\Models\Event;
 use App\States\Registration\Attended;
 use App\States\Registration\Confirmed;
@@ -19,7 +20,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
@@ -29,7 +29,7 @@ class EventsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->withCount([
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('terms')->withCount([
                 'registrations as seats_taken' => fn (Builder $query) => $query->whereState('state', [Confirmed::class, Attended::class]),
                 'registrations as waitlisted' => fn (Builder $query) => $query->whereState('state', Waitlisted::class),
             ]))
@@ -38,8 +38,7 @@ class EventsTable
                 TextColumn::make('title')
                     ->searchable()
                     ->description(fn ($record): ?string => $record->location?->name),
-                TextColumn::make('category')
-                    ->badge(),
+                ...TaxonomyTable::columns(TaxonomySubject::Events),
                 TextColumn::make('starts_at')
                     ->dateTime('M j, Y g:i A')
                     ->sortable(),
@@ -63,8 +62,7 @@ class EventsTable
                     ->sortable(),
             ])
             ->filters([
-                SelectFilter::make('category')
-                    ->options(EventCategory::class),
+                ...TaxonomyTable::filters(TaxonomySubject::Events),
                 Filter::make('upcoming')
                     ->query(fn (Builder $query) => $query->where('starts_at', '>=', now()))
                     ->default(),

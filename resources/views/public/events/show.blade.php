@@ -16,8 +16,10 @@
         <article class="space-y-4 lg:col-span-2">
             <x-cover banner :url="$detailsVisible ? $event->coverUrl() : null" />
 
-            <div class="flex items-center gap-2">
-                <flux:badge size="sm">{{ $event->category->getLabel() }}</flux:badge>
+            <div class="flex flex-wrap items-center gap-2">
+                @foreach ($event->terms as $term)
+                    <flux:badge size="sm">{{ $term->name }}</flux:badge>
+                @endforeach
                 @if ($event->members_only)
                     <flux:badge size="sm" color="amber">Members only</flux:badge>
                 @endif

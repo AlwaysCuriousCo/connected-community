@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -37,7 +36,7 @@ use Throwable;
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, InteractsWithMedia, Notifiable;
+    use Concerns\HasTerms, HasFactory, HasRoles, InteractsWithMedia, Notifiable;
 
     /** Password broker for invitation links (config/auth.php). */
     public const INVITATION_BROKER = 'invitations';
@@ -162,14 +161,6 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     public function reinstate(): void
     {
         $this->forceFill(['suspended_at' => null])->save();
-    }
-
-    /**
-     * @return BelongsToMany<Skill, $this>
-     */
-    public function skills(): BelongsToMany
-    {
-        return $this->belongsToMany(Skill::class);
     }
 
     /**

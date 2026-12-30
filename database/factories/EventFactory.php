@@ -2,9 +2,9 @@
 
 namespace Database\Factories;
 
-use App\Enums\EventCategory;
 use App\Models\Event;
 use App\Models\Location;
+use App\Models\Term;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -23,7 +23,6 @@ class EventFactory extends Factory
             'title' => fake()->unique()->sentence(3),
             'summary' => fake()->sentence(),
             'body' => '<p>'.implode('</p><p>', fake()->paragraphs(3)).'</p>',
-            'category' => fake()->randomElement(EventCategory::cases()),
             'starts_at' => fake()->dateTimeBetween('+1 day', '+2 months'),
             'location_id' => Location::factory(),
             'capacity' => null,
@@ -43,6 +42,14 @@ class EventFactory extends Factory
     public function membersOnly(): static
     {
         return $this->state(fn (): array => ['members_only' => true]);
+    }
+
+    /** One of the starter categories, by slug: "meeting", "class", "open_shop"… */
+    public function inCategory(string $slug): static
+    {
+        return $this->afterCreating(fn (Event $event) => $event->terms()->attach(
+            Term::whereRelation('taxonomy', 'slug', 'category')->where('slug', $slug)->firstOrFail(),
+        ));
     }
 
     public function draft(): static

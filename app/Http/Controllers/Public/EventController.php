@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Public;
 
-use App\Enums\EventCategory;
+use App\Enums\TaxonomySubject;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Models\Taxonomy;
+use App\Models\Term;
 use App\Support\EventCalendar;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -12,18 +14,31 @@ use Illuminate\View\View;
 
 class EventController extends Controller
 {
+    /**
+     * Each taxonomy is a query parameter named by its slug, holding a term's
+     * slug, such as ?category=class. Unknown values are ignored.
+     */
     public function index(Request $request): View
     {
-        $category = EventCategory::tryFrom((string) $request->query('category'));
+        $taxonomies = Taxonomy::for(TaxonomySubject::Events)
+            ->where('show_in_filters', true)
+            ->load('terms')
+            ->filter(fn (Taxonomy $taxonomy): bool => $taxonomy->terms->isNotEmpty());
+
+        $selected = $taxonomies
+            ->mapWithKeys(fn (Taxonomy $taxonomy): array => [
+                $taxonomy->slug => $taxonomy->terms->firstWhere('slug', '===', $request->query($taxonomy->slug)),
+            ])
+            ->filter();
 
         return view('public.events.index', [
             'events' => Event::published()->upcoming()
-                ->when($category, fn ($query) => $query->where('category', $category))
-                ->with(['location', 'media'])
+                ->tap(fn ($query) => $selected->each(fn (Term $term) => $query->withAnyTerm($term->id)))
+                ->with(['location', 'media', 'terms'])
                 ->paginate(12)
                 ->withQueryString(),
-            'categories' => EventCategory::cases(),
-            'category' => $category,
+            'taxonomies' => $taxonomies,
+            'selected' => $selected,
         ]);
     }
 
@@ -31,7 +46,7 @@ class EventController extends Controller
     {
         abort_unless($event->published_at?->isPast(), 404);
 
-        return view('public.events.show', ['event' => $event->load('location')]);
+        return view('public.events.show', ['event' => $event->load(['location', 'terms'])]);
     }
 
     /**
