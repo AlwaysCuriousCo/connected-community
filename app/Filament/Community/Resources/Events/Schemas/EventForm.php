@@ -3,8 +3,11 @@
 namespace App\Filament\Community\Resources\Events\Schemas;
 
 use App\Enums\TaxonomySubject;
+use App\Filament\Community\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\Forms\TaxonomyFields;
+use App\Models\Location;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -14,6 +17,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 class EventForm
 {
@@ -31,13 +36,20 @@ class EventForm
                             ->columnSpanFull(),
                         ...TaxonomyFields::for(TaxonomySubject::Events),
                         Select::make('location_id')
-                            ->relationship('location', 'name')
+                            ->relationship('location', 'name', fn (Builder $query) => $query->unless(
+                                auth()->user()->managesCommunity(),
+                                fn (Builder $query) => $query->whereKey(auth()->user()->managedLocations->modelKeys()),
+                            ))
+                            ->getOptionLabelFromRecordUsing(fn (Location $record): string => $record->is_public ? $record->name : "{$record->name} (private)")
+                            ->required(fn (): bool => ! auth()->user()->managesCommunity())
                             ->searchable()
                             ->preload()
                             ->createOptionForm([
                                 TextInput::make('name')->required(),
                                 TextInput::make('address'),
-                            ]),
+                                LocationForm::publicToggle(),
+                            ])
+                            ->createOptionAction(fn (Action $action) => $action->visible(fn (): bool => Gate::allows('create', Location::class))),
                         DateTimePicker::make('starts_at')
                             ->required()
                             ->seconds(false),

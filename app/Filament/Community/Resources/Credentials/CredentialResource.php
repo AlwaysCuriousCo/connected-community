@@ -2,6 +2,7 @@
 
 namespace App\Filament\Community\Resources\Credentials;
 
+use App\Filament\Community\Concerns\ForCommunityManagers;
 use App\Filament\Community\Resources\Credentials\Pages\CreateCredential;
 use App\Filament\Community\Resources\Credentials\Pages\EditCredential;
 use App\Filament\Community\Resources\Credentials\Pages\ListCredentials;
@@ -17,6 +18,8 @@ use UnitEnum;
 
 class CredentialResource extends Resource
 {
+    use ForCommunityManagers;
+
     protected static ?string $model = Credential::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;

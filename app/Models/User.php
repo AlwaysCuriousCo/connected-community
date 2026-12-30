@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -60,6 +61,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
      * Panels bypass the web middleware group, so this is the one place
      * panel access is decided. The member panel is open to any user, and
      * finance is closed to everyone while the community collects no dues.
+     * The community panel also lets in location managers; what they find there
+     * is limited by the policies and ForCommunityManagers.
      * Filament also checks this at sign-in and password reset, so a
      * suspended user is refused there too.
      */
@@ -71,6 +74,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
 
         if ($panel->getId() === 'finance' && ! MembershipMode::chargesDues()) {
             return false;
+        }
+
+        if ($panel->getId() === 'community') {
+            return $this->managesEvents();
         }
 
         $roles = Role::panels()[$panel->getId()] ?? null;
@@ -113,6 +120,24 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     public function displayTimezone(): string
     {
         return $this->timezone ?? config('app.timezone');
+    }
+
+    /** Admins and community managers: everything in the community panel. */
+    public function managesCommunity(): bool
+    {
+        return ! $this->isSuspended() && $this->hasAnyRole(Role::panels()['community']);
+    }
+
+    /** Whether there are any events they could manage: all, or those at their locations. */
+    public function managesEvents(): bool
+    {
+        return $this->managesCommunity() || (! $this->isSuspended() && $this->managedLocations->isNotEmpty());
+    }
+
+    /** Whether they manage this location and its events. Null is an event without a location. */
+    public function managesLocation(?int $locationId): bool
+    {
+        return $this->managesCommunity() || (! $this->isSuspended() && $this->managedLocations->contains($locationId));
     }
 
     public function isActiveAdmin(): bool
@@ -188,6 +213,14 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     public function credentials(): HasMany
     {
         return $this->hasMany(Credential::class);
+    }
+
+    /**
+     * @return BelongsToMany<Location, $this>
+     */
+    public function managedLocations(): BelongsToMany
+    {
+        return $this->belongsToMany(Location::class)->withTimestamps();
     }
 
     /**
