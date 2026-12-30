@@ -47,7 +47,7 @@ class MembershipModeTest extends TestCase
         $this->assertFalse(User::factory()->create()->isMember());
     }
 
-    public function test_account_mode_turns_off_plans_and_the_finance_panel(): void
+    public function test_account_mode_turns_off_plans_and_finance(): void
     {
         config(['community.membership' => 'account']);
         $this->seed(DatabaseSeeder::class);
@@ -60,5 +60,7 @@ class MembershipModeTest extends TestCase
         $admin = User::factory()->create()->assignRole(Role::Admin);
         $this->actingAs($admin)->get('/finance')->assertForbidden();
         $this->actingAs($admin)->get('/admin')->assertOk();
+        $this->get('/admin/membership-plans')->assertForbidden();
+        $this->actingAs(User::factory()->create()->assignRole(Role::Treasurer))->get('/admin')->assertForbidden();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -50,6 +51,8 @@ class BrandTest extends TestCase
     #[DataProvider('panels')]
     public function test_every_panel_shows_the_logo_and_its_own_name(string $panel): void
     {
+        Feature::FinancePanel->switch(true);
+
         $this->get(Filament::getPanel($panel)->getLoginUrl())
             ->assertOk()
             ->assertSee(asset(config('brand.logo')), false)
