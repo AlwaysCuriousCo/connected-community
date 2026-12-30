@@ -12,6 +12,7 @@ use App\Models\Location;
 use App\Models\Membership;
 use App\Models\MembershipPlan;
 use App\Models\Page;
+use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -40,6 +41,7 @@ class DemoSeeder extends Seeder
             ->assignRole(Role::Treasurer);
 
         $member = User::factory()->create(['name' => 'Morgan Member', 'email' => 'member@example.com', 'directory_visible' => true]);
+        $member->skills()->attach([Skill::named('CNC')->id, Skill::named('Woodturning')->id]);
         Membership::factory()->for($member)->for($basic, 'plan')->create();
         Credential::factory()->for($member)->create();
 

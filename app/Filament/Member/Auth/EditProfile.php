@@ -2,6 +2,7 @@
 
 namespace App\Filament\Member\Auth;
 
+use App\Filament\Forms\SkillsSelect;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
@@ -25,10 +26,10 @@ class EditProfile extends BaseEditProfile
                     ->maxLength(2000),
                 TextInput::make('location')
                     ->placeholder('Neighbourhood or town'),
-                TextInput::make('skills')
-                    ->placeholder('Turning, joinery, finishing…'),
+                SkillsSelect::make(),
                 Toggle::make('directory_visible')
-                    ->label('Show me in the member directory'),
+                    ->label('Show me in the member directory')
+                    ->helperText('Other members see your name, photo, location, bio and skills. Your email address is never shown.'),
                 $this->getPasswordFormComponent(),
                 $this->getPasswordConfirmationFormComponent(),
                 $this->getCurrentPasswordFormComponent(),

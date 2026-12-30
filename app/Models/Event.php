@@ -193,6 +193,7 @@ class Event extends Model implements HasMedia
     public function ineligibilityReason(User $user): ?string
     {
         return match (true) {
+            $user->isSuspended() => 'Your account is suspended. Contact us to have it restored.',
             ! $this->registration_open => 'Registration is closed for this event.',
             $this->starts_at->isPast() => 'This event has already started.',
             $this->members_only && ! $user->isMember() => MembershipMode::chargesDues()
@@ -244,12 +245,17 @@ class Event extends Model implements HasMedia
     }
 
     /**
-     * Fill free seats from the waitlist, first come first served.
+     * Fill free seats from the waitlist, first come first served. Suspended
+     * members keep their place in line but are passed over.
      */
     public function promoteFromWaitlist(): void
     {
         while ($this->hasSeatAvailable()) {
-            $next = $this->registrations()->whereState('state', Waitlisted::class)->oldest()->first();
+            $next = $this->registrations()
+                ->whereState('state', Waitlisted::class)
+                ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'))
+                ->oldest()
+                ->first();
 
             if ($next === null) {
                 return;

@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\SignOutSuspendedUsers;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
+use Filament\Panel;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -12,7 +14,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Panels do not use the web middleware group. Set before they are built.
+        Panel::configureUsing(fn (Panel $panel) => $panel->middleware([SignOutSuspendedUsers::class]));
     }
 
     /**

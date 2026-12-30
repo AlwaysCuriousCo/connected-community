@@ -20,7 +20,7 @@ class SendInvitationAction
             ->icon('heroicon-o-envelope')
             ->requiresConfirmation()
             ->modalDescription(fn (User $record): string => "Email {$record->email} a new link to choose their password. Earlier links stop working.")
-            ->visible(fn (User $record): bool => ! $record->hasVerifiedEmail())
+            ->visible(fn (User $record): bool => ! $record->hasVerifiedEmail() && ! $record->isSuspended())
             ->action(fn (User $record) => self::send($record));
     }
 

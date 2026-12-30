@@ -13,13 +13,18 @@ use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -27,7 +32,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 use Throwable;
 
-#[Fillable(['name', 'email', 'password', 'bio', 'location', 'skills', 'directory_visible'])]
+#[Fillable(['name', 'email', 'password', 'bio', 'location', 'directory_visible'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
@@ -48,6 +53,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'directory_visible' => 'boolean',
+            'suspended_at' => 'datetime',
         ];
     }
 
@@ -55,9 +61,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
      * Panels bypass the web middleware group, so this is the one place
      * panel access is decided. The member panel is open to any user, and
      * finance is closed to everyone while the community collects no dues.
+     * Filament also checks this at sign-in and password reset, so a
+     * suspended user is refused there too.
      */
     public function canAccessPanel(Panel $panel): bool
     {
+        if ($this->isSuspended()) {
+            return false;
+        }
+
         if ($panel->getId() === 'finance' && ! MembershipMode::chargesDues()) {
             return false;
         }
@@ -80,6 +92,59 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     public function getFilamentAvatarUrl(): ?string
     {
         return $this->getFirstMediaUrl('avatar', 'thumb') ?: null;
+    }
+
+    /**
+     * People other members may look up: opted in, verified, not suspended.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function inDirectory(Builder $query): void
+    {
+        $query->where('directory_visible', true)
+            ->whereNotNull('email_verified_at')
+            ->whereNull('suspended_at');
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
+     * Shut the account without touching its history, and end any session,
+     * "remember me" login or unused invitation that is still open.
+     */
+    public function suspend(): void
+    {
+        $this->forceFill([
+            'suspended_at' => now(),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        // Accepting an invitation signs you in without a panel check.
+        Password::broker(self::INVITATION_BROKER)->deleteToken($this);
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table'))
+                ->where('user_id', $this->getKey())
+                ->delete();
+        }
+    }
+
+    public function reinstate(): void
+    {
+        $this->forceFill(['suspended_at' => null])->save();
+    }
+
+    /**
+     * @return BelongsToMany<Skill, $this>
+     */
+    public function skills(): BelongsToMany
+    {
+        return $this->belongsToMany(Skill::class);
     }
 
     /**
@@ -156,6 +221,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
      */
     public function isMember(): bool
     {
+        if ($this->isSuspended()) {
+            return false;
+        }
+
         return match (MembershipMode::current()) {
             MembershipMode::Account => $this->hasVerifiedEmail(),
             MembershipMode::Paid => (bool) $this->currentMembership?->isActive(),
