@@ -63,7 +63,7 @@ class PushController extends Controller
 
     public function destroy(Request $request): Response
     {
-        $request->user()->pushSubscriptions()->where('endpoint_hash', hash('sha256', $request->string('endpoint')->toString()))->delete();
+        PushSubscription::query()->where('endpoint_hash', hash('sha256', $request->string('endpoint')->toString()))->delete();
 
         return response()->noContent();
     }

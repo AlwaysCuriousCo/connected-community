@@ -83,8 +83,9 @@ Route::middleware('feature:posts')->missing(fn (Request $request) => $request->u
 Route::get('/manifest.webmanifest', [PushController::class, 'manifest'])->middleware('feature:phone_notifications')->name('manifest');
 Route::middleware(['auth', 'feature:phone_notifications', 'throttle:30,1'])->group(function () {
     Route::post('/push', [PushController::class, 'store'])->name('push.store');
-    Route::delete('/push', [PushController::class, 'destroy'])->name('push.destroy');
 });
+// Also right after signing out. Only the browser itself knows the address it asks to forget.
+Route::delete('/push', [PushController::class, 'destroy'])->middleware(['feature:phone_notifications', 'throttle:30,1'])->name('push.destroy');
 
 Route::middleware(['auth', 'feature:groups'])->group(function () {
     Route::get('/groups', [GroupController::class, 'index'])->name('groups.index');
