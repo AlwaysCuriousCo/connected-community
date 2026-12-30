@@ -34,7 +34,12 @@ class DirectoryResource extends Resource
     {
         $user = auth()->user();
 
-        return Feature::Directory->enabled() && $user instanceof User && ($user->isMember() || $user->hasAnyRole(Role::cases()));
+        return $user instanceof User && self::isOpenTo($user);
+    }
+
+    public static function isOpenTo(User $user): bool
+    {
+        return Feature::Directory->enabled() && ($user->isMember() || $user->hasAnyRole(Role::cases()));
     }
 
     /**
