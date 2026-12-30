@@ -8,11 +8,14 @@ return [
     |--------------------------------------------------------------------------
     |
     | Paths under public/. The logo carries its own white fill, so the same
-    | file works on light and dark backgrounds.
+    | file works on light and dark backgrounds. Many mail apps do not show SVG,
+    | so emails use a PNG copy: export it again whenever the logo changes.
     |
     */
 
     'logo' => 'images/brand/logo.svg',
+
+    'email_logo' => 'images/brand/logo-email.png',
 
     'icon' => 'images/brand/icon.svg',
 

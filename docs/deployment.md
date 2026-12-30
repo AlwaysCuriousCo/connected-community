@@ -13,7 +13,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 
 | Variable | Example | What it does |
 |---|---|---|
-| `APP_NAME` | `River City Woodworkers Guild` | Name shown on the site and in email |
+| `APP_NAME` | `River City Woodworkers Guild` | Name shown on the site and in the header, sign-off and footer of every email. Some hosts fill in a run-together default, so set it yourself |
 | `APP_URL` | `https://your-domain.org` | Used for the links in emails and calendar files |
 | `APP_TIMEZONE` | `America/New_York` | The community's clock, and Eastern if unset. Event times are stored as typed, so set it before adding events. Staff screens always use it; members can pick their own time zone in their profile |
 | `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and the finance panel are hidden. `paid`: members need an active membership record |
@@ -22,6 +22,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
 | `MAIL_MAILER` | `resend` | The default, `log`, sends nothing |
 | `RESEND_API_KEY` | | Needed for `resend` |
+| `MAIL_FROM_NAME` | leave unset | Sender name on emails. Uses `APP_NAME` when unset |
 | `MAIL_FROM_ADDRESS` | `hello@your-domain.org` | Must be on a domain verified in Resend |
 
 ## Deploy command
@@ -40,6 +41,12 @@ In the Admin panel, **Users > Invite user** creates the account and emails a lin
 
 In the Admin panel, open the actions menu on a row in **Users** and choose **Impersonate**. It signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
 
+## Members and safety class records
+
+In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them. Suspended accounts are only in the Admin panel.
+
+Safety class and other credential records are not in the menu. Open them from **View records** beside **Requires safety class** when you edit an event, or at `/community/credentials`.
+
 ## Skills, event categories and other taxonomies
 
 A taxonomy is a list the community sorts its members or events by. A new site starts with **Skills** and **Event categories**; both can be changed or deleted.
@@ -50,6 +57,12 @@ A taxonomy is a list the community sorts its members or events by. A new site st
 A taxonomy's slug is its filter in links, as in `/events?category=class`, so it cannot be changed after creation. Renaming a term keeps its links working.
 
 In code, use the `HasTerms` concern, `TaxonomyFields` for forms and `TaxonomyTable` for tables. `App\Enums\TaxonomySubject` explains how to support another model.
+
+## Community activity
+
+The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It starts empty and records from the first deployment that includes it.
+
+It is built with [Storyfeed](https://docs.storyfeed.dev). To add a story, dispatch an event from `app/Events` that implements `PublishesToFeed`, and word it in `routes/feed.php`. `php artisan storyfeed:doctor` reports stories without wording. Storyfeed is pre-1.0, so both packages are pinned to a minor version; read their changelogs before raising it.
 
 ## Settings in code
 

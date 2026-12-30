@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Messages\MailMessage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -25,6 +26,7 @@ class BrandTest extends TestCase
     public function test_brand_images_exist_and_the_favicon_is_not_empty(): void
     {
         $this->assertFileExists(public_path(config('brand.logo')));
+        $this->assertFileExists(public_path(config('brand.email_logo')));
         $this->assertFileExists(public_path(config('brand.icon')));
         $this->assertFileExists(public_path('apple-touch-icon.png'));
         $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
@@ -33,6 +35,16 @@ class BrandTest extends TestCase
     public function test_public_pages_show_the_logo(): void
     {
         $this->get('/')->assertOk()->assertSee(asset(config('brand.logo')), false);
+    }
+
+    public function test_emails_show_the_community_name_and_logo(): void
+    {
+        config(['app.name' => 'Oak & Ash Guild']);
+
+        $html = (string) (new MailMessage)->line('Hello')->render();
+
+        $this->assertStringContainsString(asset(config('brand.email_logo')), $html);
+        $this->assertStringContainsString('Oak &amp; Ash Guild', $html);
     }
 
     #[DataProvider('panels')]
