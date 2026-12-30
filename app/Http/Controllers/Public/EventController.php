@@ -24,14 +24,20 @@ class EventController extends Controller
 
         $taxonomies = Taxonomy::for(TaxonomySubject::Events)
             ->where('show_in_filters', true)
-            ->load('terms')
-            ->filter(fn (Taxonomy $taxonomy): bool => $taxonomy->terms->isNotEmpty());
+            ->load('terms');
 
         $selected = $taxonomies
             ->mapWithKeys(fn (Taxonomy $taxonomy): array => [
                 $taxonomy->slug => $taxonomy->terms->firstWhere('slug', '===', $request->query($taxonomy->slug)),
             ])
             ->filter();
+
+        $taxonomies = $taxonomies
+            ->each(fn (Taxonomy $taxonomy) => $taxonomy->hide_empty && $taxonomy->setRelation('terms', $taxonomy->termsToFilter(
+                Event::published()->upcoming(),
+                $selected->has($taxonomy->slug) ? [$selected->get($taxonomy->slug)->id] : [],
+            )))
+            ->filter(fn (Taxonomy $taxonomy): bool => $taxonomy->terms->isNotEmpty());
 
         return view('public.events.index', [
             'events' => Event::published()
