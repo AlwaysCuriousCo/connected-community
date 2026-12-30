@@ -105,6 +105,11 @@ class MemberDirectoryTest extends TestCase
         $this->assertSame($count, Skill::count());
     }
 
+    public function test_the_matching_key_always_fits_its_column(): void
+    {
+        $this->assertSame(255, strlen(Skill::named(str_repeat('ß', 200))->normalized_name));
+    }
+
     public function test_a_member_can_pick_a_skill_and_propose_a_new_one(): void
     {
         $member = User::factory()->create();

@@ -30,11 +30,12 @@ class Skill extends Model
 
     /**
      * Matching key: ignores case, spacing, punctuation and accents. Empty
-     * when the name has no letters or numbers.
+     * when the name has no letters or numbers. Cut to fit its column, because
+     * spelling out accents can make it longer than the name.
      */
     public static function normalize(string $name): string
     {
-        return Str::slug($name, '');
+        return mb_substr(Str::slug($name, ''), 0, 255);
     }
 
     /**

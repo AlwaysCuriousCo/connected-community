@@ -81,7 +81,7 @@ return new class extends Migration
 
     private function skillId(string $name): ?int
     {
-        $normalized = Str::slug($name, '');
+        $normalized = mb_substr(Str::slug($name, ''), 0, 255);
 
         if ($normalized === '') {
             return null;

@@ -136,6 +136,10 @@ class SuspensionTest extends TestCase
 
         $this->get('/')->assertOk();
         $this->assertGuest();
+
+        // Panels have their own middleware: straight to sign-in, not a dead-end 403.
+        $this->actingAs($user)->get('/member')->assertRedirect('/member/login');
+        $this->assertGuest();
     }
 
     public function test_a_suspended_user_cannot_register_for_events(): void
