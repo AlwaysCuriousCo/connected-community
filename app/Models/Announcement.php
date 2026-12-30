@@ -59,7 +59,7 @@ class Announcement extends Model implements Feedable, HasMedia
     /** Answers to a message for certain people would show them who else got it. */
     public function hasOpenAudience(): bool
     {
-        return $this->is_public || $this->lists->isEmpty();
+        return $this->is_public || $this->lists->where('hidden', false)->isEmpty();
     }
 
     public function conversationOpenTo(User $user): bool
