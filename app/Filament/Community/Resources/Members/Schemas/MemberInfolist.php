@@ -6,9 +6,11 @@ use App\Enums\TaxonomySubject;
 use App\Filament\Member\Resources\Directory\Tables\DirectoryTable;
 use App\Models\Taxonomy;
 use App\Models\User;
+use App\Support\MemberProfile;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 /**
@@ -61,6 +63,9 @@ class MemberInfolist
                         ),
                         TextEntry::make('bio')
                             ->placeholder('Not filled in'),
+                        View::make('filament.member.directory.gallery')
+                            ->viewData(fn (User $record): array => ['photos' => MemberProfile::ownPhotos($record)])
+                            ->visible(fn (User $record): bool => $record->hasMedia('photos')),
                     ]),
             ]);
     }

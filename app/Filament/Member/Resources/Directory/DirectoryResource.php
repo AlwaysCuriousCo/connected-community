@@ -2,13 +2,12 @@
 
 namespace App\Filament\Member\Resources\Directory;
 
-use App\Enums\Feature;
-use App\Enums\Role;
+use App\Filament\Member\Resources\Directory\Actions\SendMessageAction;
+use App\Filament\Member\Resources\Directory\Actions\ViewProfileAction;
 use App\Filament\Member\Resources\Directory\Pages\ListDirectory;
 use App\Filament\Member\Resources\Directory\Tables\DirectoryTable;
 use App\Models\User;
 use BackedEnum;
-use Filament\Actions\Action;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
@@ -35,12 +34,7 @@ class DirectoryResource extends Resource
     {
         $user = auth()->user();
 
-        return $user instanceof User && self::isOpenTo($user);
-    }
-
-    public static function isOpenTo(User $user): bool
-    {
-        return Feature::Directory->enabled() && ($user->isMember() || $user->hasAnyRole(Role::cases()));
+        return $user instanceof User && $user->canSeeDirectory();
     }
 
     /**
@@ -59,12 +53,10 @@ class DirectoryResource extends Resource
     {
         return DirectoryTable::configure($table)
             ->recordActions([
-                Action::make('message')
-                    ->label('Send a message')
-                    ->icon(Heroicon::OutlinedChatBubbleLeftRight)
-                    ->visible(fn (User $record): bool => Feature::Messages->enabled() && $record->accepts_messages && $record->isNot(auth()->user()) && auth()->user()->canTakePart())
-                    ->url(fn (User $record): string => route('messages.create', $record)),
-            ]);
+                ViewProfileAction::make(),
+                SendMessageAction::make(),
+            ])
+            ->recordAction(ViewProfileAction::NAME);
     }
 
     public static function canCreate(): bool
