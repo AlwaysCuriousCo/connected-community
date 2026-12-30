@@ -32,7 +32,9 @@ class NewsPublished extends CommunityNotification
 
     protected function url(User $notifiable): string
     {
-        return route('news.show', $this->announcement);
+        $url = route('news.show', $this->announcement);
+
+        return $this->announcement->is_public ? $url : $this->membersUrl($url);
     }
 
     protected function isStillWanted(User $notifiable): bool

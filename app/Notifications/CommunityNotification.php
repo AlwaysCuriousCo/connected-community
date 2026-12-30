@@ -10,6 +10,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 use Symfony\Component\Mime\Email;
 
 /**
@@ -36,6 +37,12 @@ abstract class CommunityNotification extends Notification implements ShouldQueue
 
     /** Where the bell and the email's button lead. */
     abstract protected function url(User $notifiable): string;
+
+    /** For pages only members can open: signs them in first when they need to. */
+    protected function membersUrl(string $url): string
+    {
+        return route('sign-in', ['next' => Str::after($url, url(''))]);
+    }
 
     /** Add the content to an email that already has its subject and greeting. */
     abstract protected function compose(MailMessage $message, User $notifiable): MailMessage;
