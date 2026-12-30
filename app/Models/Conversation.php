@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -70,6 +71,14 @@ class Conversation extends Model
         return $this->belongsToMany(User::class)->withPivot('muted_at');
     }
 
+    /**
+     * @return HasOne<Comment, $this>
+     */
+    public function latestComment(): HasOne
+    {
+        return $this->hasOne(Comment::class)->latestOfMany();
+    }
+
     public function isLocked(): bool
     {
         return $this->locked_at !== null;
@@ -95,6 +104,10 @@ class Conversation extends Model
     {
         if (! $this->isOpenTo($author)) {
             throw new DomainException('You cannot take part in this conversation.');
+        }
+
+        if (! $this->subject->conversationTakesWritingFrom($author)) {
+            throw new DomainException('You cannot write to this person.');
         }
 
         if ($this->isLocked() && ! $this->subject->conversationManagedBy($author)) {
@@ -124,7 +137,7 @@ class Conversation extends Model
             }
 
             $this->follow($author);
-            $comment->publishOrHold();
+            $this->subject->conversationIsPrivate() ? $comment->announce() : $comment->publishOrHold();
 
             return $comment;
         });
@@ -172,7 +185,7 @@ class Conversation extends Model
     {
         return User::query()->reachable()->where(fn (Builder $query) => $query
             ->whereIn('id', $this->comments()->whereNull('hidden_at')->select('user_id'))
-            ->when(Feature::Directory->enabled() && $by->canTakePart(), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->inDirectory())));
+            ->when(Feature::Directory->enabled() && $by->canTakePart() && ! $this->subject->conversationIsPrivate(), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->inDirectory())));
     }
 
     /** Notify people about a comment they can now read. */
@@ -186,7 +199,7 @@ class Conversation extends Model
             ->eachById(fn (User $user) => $user->notify(new CommentPosted($comment)));
 
         // Somebody asking the first question should not wait for a stranger to notice.
-        if ($this->comments()->where('id', '<', $comment->getKey())->doesntExist()) {
+        if (! $this->subject->conversationIsPrivate() && $this->comments()->where('id', '<', $comment->getKey())->doesntExist()) {
             User::query()->reachable()->withRole(Role::panels()['community'])
                 ->whereKeyNot([$comment->user_id, ...$mentioned->modelKeys(), ...$this->followers()->pluck('id')])
                 ->whereNotIn('id', DB::table('conversation_user')->where('conversation_id', $this->getKey())->whereNotNull('muted_at')->select('user_id'))

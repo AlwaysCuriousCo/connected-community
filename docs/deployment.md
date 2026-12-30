@@ -109,6 +109,10 @@ With **Ask the people who know** also switched on, a question can name up to thr
 
 With **Reactions** switched on, one tap on a comment or a post says *Nice work* or *Helpful*, and *I'd come to this* on a post shows which topics could fill an evening. Members see who tapped. Nobody is emailed about it.
 
+## Messages between members
+
+With **Messages between members** switched on, members can write to anyone in the directory who has not turned it off in their profile. The message arrives by email and can be answered by email (see below), and neither sees the other's address. Only the two of them can read it. Organizers cannot, and neither can an admin who uses the site as one of them. When someone reports a message, organizers see the text of that one message in Community > Review posts and can hide it. Members can block each other. Someone new can write to two new people a day, everyone else to ten.
+
 ## Answering by email
 
 People can answer a conversation by replying to its email. To set it up:

@@ -8,6 +8,7 @@ use App\Filament\Member\Resources\Directory\Pages\ListDirectory;
 use App\Filament\Member\Resources\Directory\Tables\DirectoryTable;
 use App\Models\User;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
@@ -44,14 +45,21 @@ class DirectoryResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->select(['users.id', 'users.name', 'users.bio', 'users.location'])
+            ->select(['users.id', 'users.name', 'users.bio', 'users.location', 'users.accepts_messages'])
             ->inDirectory()
             ->with(['terms', 'media']);
     }
 
     public static function table(Table $table): Table
     {
-        return DirectoryTable::configure($table);
+        return DirectoryTable::configure($table)
+            ->recordActions([
+                Action::make('message')
+                    ->label('Send a message')
+                    ->icon(Heroicon::OutlinedChatBubbleLeftRight)
+                    ->visible(fn (User $record): bool => Feature::Messages->enabled() && $record->accepts_messages && $record->isNot(auth()->user()) && auth()->user()->canTakePart())
+                    ->url(fn (User $record): string => route('messages.create', $record)),
+            ]);
     }
 
     public static function canCreate(): bool

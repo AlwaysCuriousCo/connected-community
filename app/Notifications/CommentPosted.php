@@ -20,11 +20,19 @@ class CommentPosted extends CommunityNotification
 
     public function topic(): NotificationTopic
     {
-        return $this->isMention ? NotificationTopic::Mentions : NotificationTopic::Conversations;
+        return match (true) {
+            $this->isPrivate() => NotificationTopic::Messages,
+            $this->isMention => NotificationTopic::Mentions,
+            default => NotificationTopic::Conversations,
+        };
     }
 
     protected function title(User $notifiable): string
     {
+        if ($this->isPrivate()) {
+            return "{$this->authorName()} sent you a message";
+        }
+
         $verb = $this->isMention ? 'mentioned you in' : 'wrote in';
 
         return "{$this->authorName()} {$verb} {$this->comment->conversation->subject->conversationTitle()}";
@@ -32,6 +40,11 @@ class CommentPosted extends CommunityNotification
 
     protected function excerpt(User $notifiable): ?string
     {
+        // The bell also shows while an admin uses the site as this person.
+        if ($this->isPrivate()) {
+            return null;
+        }
+
         return Str::limit($this->comment->body, 140) ?: 'Shared a photo';
     }
 
@@ -69,10 +82,15 @@ class CommentPosted extends CommunityNotification
         if (ReplyAddress::isAvailable() && ! $conversation->isLocked()) {
             $message
                 ->replyTo(ReplyAddress::for($conversation, $notifiable))
-                ->line(EmailReply::MARKER.' in the conversation, or use the button.');
+                ->line(EmailReply::MARKER.' '.($this->isPrivate() ? $this->authorName() : 'everyone in the conversation').', or use the button.');
         }
 
         return $message->action('Read and answer', $this->url($notifiable));
+    }
+
+    private function isPrivate(): bool
+    {
+        return $this->comment->conversation->subject->conversationIsPrivate();
     }
 
     private function authorName(): string

@@ -6,6 +6,7 @@ use App\Http\Controllers\Public\CommentPhotoController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
+use App\Http\Controllers\Public\MessageController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PostController;
@@ -62,6 +63,15 @@ Route::middleware(['auth', 'feature:posts'])->group(function () {
     Route::get('/posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
     Route::get('/posts/{post}/edit', fn (Post $post) => view('public.posts.edit', ['post' => $post]))->whereNumber('post')->name('posts.edit');
     Route::get('/posts/{post}/photos/{photo}', [PostController::class, 'photo'])->whereNumber(['post', 'photo'])->name('posts.photo');
+});
+
+Route::middleware(['auth', 'feature:messages'])->group(function () {
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/{conversation}', [MessageController::class, 'show'])->whereNumber('conversation')->name('messages.show');
+    Route::get('/messages/to/{user}', [MessageController::class, 'create'])->name('messages.create');
+    Route::post('/messages/to/{user}', [MessageController::class, 'store'])->name('messages.store');
+    Route::post('/messages/block/{user}', [MessageController::class, 'block'])->name('messages.block');
+    Route::post('/messages/unblock/{user}', [MessageController::class, 'unblock'])->name('messages.unblock');
 });
 
 Route::get('/comments/{comment}/photos/{photo}', CommentPhotoController::class)

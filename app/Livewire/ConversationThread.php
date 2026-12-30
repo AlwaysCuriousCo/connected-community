@@ -160,7 +160,7 @@ class ConversationThread extends Component
     {
         $user = $this->reader();
         $target = $commentId === null ? $this->subject : $this->comment($commentId);
-        abort_unless(Feature::Reactions->enabled() && in_array(HasReactions::class, class_uses_recursive($target), true), 403);
+        abort_unless($this->hasReactions() && in_array(HasReactions::class, class_uses_recursive($target), true), 403);
 
         $target->react($user, ReactionKind::from($kind));
     }
@@ -210,7 +210,7 @@ class ConversationThread extends Component
         $isManager = $isOpen && $this->subject->conversationManagedBy($user);
         $comments = fn () => $conversation->comments()->when($isOpen, fn ($query) => $query->shownTo($user, $isManager), fn ($query) => $query->whereNull('hidden_at'));
         $count = $comments()->count();
-        $hasReactions = Feature::Reactions->enabled();
+        $hasReactions = $this->hasReactions();
 
         return view('livewire.conversation-thread', [
             'user' => $user,
@@ -222,6 +222,8 @@ class ConversationThread extends Component
             'pinned' => $isOpen ? $comments()->with('author')->where(fn ($query) => $query->whereNotNull('pinned_at')->when($this->subject instanceof Post, fn ($query) => $query->orWhere('id', $this->subject->answer_id)))->whereNull('hidden_at')->oldest('id')->get() : collect(),
             'hasReactions' => $hasReactions,
             'canReactToSubject' => $hasReactions && $isOpen && in_array(HasReactions::class, class_uses_recursive($this->subject), true),
+            'isPrivate' => $this->subject->conversationIsPrivate(),
+            'canWrite' => $isOpen && $this->subject->conversationTakesWritingFrom($user),
             'isLocked' => $conversation->isLocked(),
             'isManager' => $isManager,
             'isFollowing' => $isOpen && $conversation->isFollowedBy($user),
@@ -243,6 +245,12 @@ class ConversationThread extends Component
         abort_unless($user !== null && $this->aboutSubject()->isOpenTo($user), 403);
 
         return $user;
+    }
+
+    /** Not between two people: thanks there are not for others to count. */
+    private function hasReactions(): bool
+    {
+        return Feature::Reactions->enabled() && ! $this->subject->conversationIsPrivate();
     }
 
     private function manages(): bool

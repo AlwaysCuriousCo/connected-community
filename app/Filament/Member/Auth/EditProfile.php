@@ -46,6 +46,10 @@ class EditProfile extends BaseEditProfile
                         'name', 'photo', 'location', 'bio',
                         ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->fieldLabel())),
                     ], ', ', ' and ').'.'.(Feature::Attendees->enabled() ? ' Event pages also show members that you are going.' : '').' Your email address is never shown.'),
+                Toggle::make('accepts_messages')
+                    ->label('Let other members send me a message')
+                    ->visible(fn (): bool => Feature::Messages->enabled() && Feature::Directory->enabled())
+                    ->helperText('They find you in the directory, and it arrives by email without showing your address. When this is off, only people you already wrote with can answer you.'),
                 Section::make('What we email you')
                     ->description('Everything also shows under the bell. We always email you about events you signed up for.')
                     ->schema(array_map(self::deliveryField(...), NotificationTopic::availableTo(auth()->user()))),

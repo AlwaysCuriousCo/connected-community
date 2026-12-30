@@ -73,6 +73,9 @@
                             @endif
                         @endforeach
 
+                        @if (\App\Enums\Feature::Messages->enabled())
+                            <flux:menu.item :href="route('messages.index')">Messages</flux:menu.item>
+                        @endif
                         <flux:menu.item :href="auth()->user()->notificationChoicesUrl()">Email choices</flux:menu.item>
 
                         <flux:menu.separator />
