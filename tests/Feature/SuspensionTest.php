@@ -9,6 +9,8 @@ use App\Models\Credential;
 use App\Models\Event;
 use App\Models\Membership;
 use App\Models\User;
+use App\Notifications\MovedUpFromWaitlist;
+use App\Notifications\RegistrationConfirmed;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Waitlisted;
 use Filament\Actions\Testing\TestAction;
@@ -16,6 +18,8 @@ use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role as RoleModel;
@@ -147,6 +151,26 @@ class SuspensionTest extends TestCase
         $this->assertStringContainsString('suspended', Event::factory()->create()->ineligibilityReason(User::factory()->suspended()->create()));
     }
 
+    public function test_a_suspended_person_with_a_seat_gets_no_event_email_until_restored(): void
+    {
+        $event = Event::factory()->create(['starts_at' => now()->addDays(3)]);
+        $registration = $event->register($user = User::factory()->create());
+        $user->suspend();
+        $this->travel(60)->hours();
+
+        $sent = fn (): int => Mail::mailer()->getSymfonyTransport()->messages()->count();
+        $before = $sent();
+
+        // Queued before the suspension, or by the hourly run: both are dropped when they would send.
+        $user->notify(new RegistrationConfirmed($registration->fresh()));
+        $this->artisan('events:send-reminders')->assertSuccessful();
+        $this->assertSame($before, $sent());
+
+        $user->reinstate();
+        $this->artisan('events:send-reminders')->assertSuccessful();
+        $this->assertSame($before + 1, $sent());
+    }
+
     public function test_a_freed_seat_skips_suspended_people_on_the_waitlist(): void
     {
         $event = Event::factory()->withCapacity(1)->create();
@@ -155,9 +179,12 @@ class SuspensionTest extends TestCase
         $this->travel(1)->minute();
         $next = $event->register(User::factory()->create());
         $user->suspend();
+        Notification::fake();
 
         $seat->cancel();
 
+        Notification::assertNotSentTo($user, MovedUpFromWaitlist::class);
+        Notification::assertSentTo($next->user, MovedUpFromWaitlist::class);
         $this->assertTrue($suspended->fresh()->state->equals(Waitlisted::class));
         $this->assertTrue($next->fresh()->state->equals(Confirmed::class));
     }
