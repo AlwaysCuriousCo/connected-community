@@ -352,7 +352,7 @@ class Event extends Model implements Feedable, HasMedia
                 return $registration;
             }
 
-            $target = $event->hasSeatAvailable() ? Confirmed::class : Waitlisted::class;
+            $target = $event->hasSeatAvailable() && ! $event->nextInLine() ? Confirmed::class : Waitlisted::class;
 
             if (! $registration->exists) {
                 $registration->state = $target;
@@ -417,16 +417,13 @@ class Event extends Model implements Feedable, HasMedia
 
     /**
      * Fill free seats from the waitlist, first come first served. Suspended
-     * members keep their place in line but are passed over.
+     * members keep their place in line but are passed over. Not before the
+     * event is published: nobody is emailed then, so they would never hear.
      */
     public function promoteFromWaitlist(): void
     {
-        while (! $this->isCancelled() && $this->hasSeatAvailable()) {
-            $next = $this->registrations()
-                ->whereState('state', Waitlisted::class)
-                ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'))
-                ->oldest()
-                ->first();
+        while ($this->isExpected() && $this->hasSeatAvailable()) {
+            $next = $this->nextInLine();
 
             if ($next === null) {
                 return;
@@ -435,6 +432,15 @@ class Event extends Model implements Feedable, HasMedia
             $next->state->transitionTo(Confirmed::class);
             $this->confirmSeat($next, MovedUpFromWaitlist::class);
         }
+    }
+
+    private function nextInLine(): ?Registration
+    {
+        return $this->registrations()
+            ->whereState('state', Waitlisted::class)
+            ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'))
+            ->oldest()
+            ->first();
     }
 
     public function startsWithinReminderWindow(): bool
