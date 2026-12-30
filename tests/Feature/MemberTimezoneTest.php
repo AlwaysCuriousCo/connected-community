@@ -56,9 +56,9 @@ class MemberTimezoneTest extends TestCase
         $this->assertNull($user->fresh()->timezone);
     }
 
-    public function test_the_profile_saves_when_the_community_zone_is_an_unlisted_alias(): void
+    public function test_the_profile_saves_when_the_community_zone_is_not_in_phps_list(): void
     {
-        config(['app.timezone' => 'US/Eastern']);
+        config(['app.timezone' => 'Etc/GMT+5']);
         $this->actingAs($user = User::factory()->create());
 
         Livewire::test(EditProfile::class)->call('save')->assertHasNoFormErrors();

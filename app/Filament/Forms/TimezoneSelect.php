@@ -41,7 +41,7 @@ final class TimezoneSelect
     {
         $options = ['Common' => self::COMMON];
 
-        // APP_TIMEZONE may be an alias PHP accepts but does not list, such as US/Eastern.
+        // APP_TIMEZONE may be a zone PHP accepts but does not list, such as Etc/GMT+5.
         foreach ([...DateTimeZone::listIdentifiers(), config('app.timezone')] as $timezone) {
             if (! isset(self::COMMON[$timezone])) {
                 $region = str_contains($timezone, '/') ? strstr($timezone, '/', true) : 'Other';
