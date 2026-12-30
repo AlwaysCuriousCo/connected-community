@@ -49,7 +49,7 @@ In code, each switch is a case of `App\Enums\Feature`. Ask `Feature::Directory->
 
 ## What people get emailed
 
-Each person picks, per topic, whether to get an email, under **Email choices** in their menu. Everything also shows under the bell on the site. Emails about events someone signed up for always go out.
+Each person picks, per topic, whether to get an email, in their profile or under **Email choices** in their menu. Everything also shows under the bell on the site. Emails about events someone signed up for always go out.
 
 In code, extend `App\Notifications\CommunityNotification` for anything optional. It applies the person's choice, skips suspended accounts, and adds the unsubscribe link and headers. Add a case to `App\Enums\NotificationTopic` for a new kind of activity.
 
