@@ -15,7 +15,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `APP_TIMEZONE` | `America/New_York` | The community's clock. Event times are stored as typed, so set it before adding events |
 | `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and the finance panel are hidden. `paid`: members need an active membership record |
 | `ADMIN_EMAIL` | `you@example.com` | Platform admin created by the first seed |
-| `ADMIN_PASSWORD` | leave empty | Optional. Never defaults to a known password outside local |
+| `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
 | `MAIL_MAILER` | `resend` | The default, `log`, sends nothing |
 | `RESEND_API_KEY` | | Needed for `resend` |
 | `MAIL_FROM_ADDRESS` | `hello@your-domain.org` | Must be on a domain verified in Resend |
@@ -27,6 +27,10 @@ php artisan migrate --force && php artisan db:seed --force
 ```
 
 Both are safe on every deployment: the seeder adds what is missing and never overwrites accounts or plans. Never use `migrate:fresh` or `migrate:refresh` here, because they delete all data.
+
+## Inviting people
+
+In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can invite and manage users.
 
 ## Settings in code
 
