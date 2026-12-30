@@ -87,6 +87,8 @@ class Announcement extends Model implements Feedable, HasMedia
                 return false;
             }
 
+            $this->forceFill(['emailed_at' => $sentAt])->syncOriginalAttribute('emailed_at');
+
             User::query()->reachable()->eachById(fn (User $user) => $user->notify(new NewsPublished($this, $sentAt)));
 
             return true;
