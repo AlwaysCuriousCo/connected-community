@@ -47,7 +47,7 @@ class NotificationController extends Controller
         $choices = $request->validate(['choices' => ['required', 'array'], 'choices.*' => [Rule::enum(Delivery::class)]])['choices'];
 
         foreach (NotificationTopic::availableTo($user) as $topic) {
-            if (isset($choices[$topic->value])) {
+            if (isset($topic->choices()[$choices[$topic->value] ?? ''])) {
                 $user->chooseDelivery($topic, Delivery::from($choices[$topic->value]));
             }
         }

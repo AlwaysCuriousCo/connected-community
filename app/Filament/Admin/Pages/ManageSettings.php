@@ -3,9 +3,13 @@
 namespace App\Filament\Admin\Pages;
 
 use App\Enums\EventView;
+use App\Enums\Feature;
 use App\Models\User;
+use App\Support\WeeklyDigest;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -41,7 +45,7 @@ class ManageSettings extends Page
 
     public function mount(): void
     {
-        $this->form->fill(['default_event_view' => EventView::default()]);
+        $this->form->fill(['default_event_view' => EventView::default(), 'digest_day' => WeeklyDigest::day()]);
     }
 
     public function form(Schema $schema): Schema
@@ -56,6 +60,16 @@ class ManageSettings extends Page
                             ->helperText('What visitors see first. They can still switch to the other views.')
                             ->options(EventView::class)
                             ->inline()
+                            ->required(),
+                    ]),
+                Section::make('Weekly summary')
+                    ->visible(fn (): bool => Feature::WeeklyDigest->enabled())
+                    ->schema([
+                        Select::make('digest_day')
+                            ->label('Goes out on')
+                            ->helperText('At 8 in the morning, on the community\'s clock.')
+                            ->options(array_combine(range(0, 6), CarbonImmutable::getDays()))
+                            ->selectablePlaceholder(false)
                             ->required(),
                     ]),
             ]);
@@ -75,7 +89,12 @@ class ManageSettings extends Page
 
     public function save(): void
     {
-        $this->form->getState()['default_event_view']->makeDefault();
+        $settings = $this->form->getState();
+        $settings['default_event_view']->makeDefault();
+
+        if (isset($settings['digest_day'])) {
+            WeeklyDigest::sendOn((int) $settings['digest_day']);
+        }
 
         Notification::make()->success()->title('Settings saved')->send();
     }

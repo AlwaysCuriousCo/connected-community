@@ -11,12 +11,14 @@ use Filament\Support\Contracts\HasLabel;
 enum Delivery: string implements HasLabel
 {
     case RightAway = 'right_away';
+    case Weekly = 'weekly';
     case Never = 'never';
 
     public function getLabel(): string
     {
         return match ($this) {
             self::RightAway => 'Email me right away',
+            self::Weekly => 'In my weekly summary',
             self::Never => 'No email',
         };
     }

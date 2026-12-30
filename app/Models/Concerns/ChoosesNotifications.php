@@ -19,7 +19,10 @@ trait ChoosesNotifications
 
     public function deliveryFor(NotificationTopic $topic): Delivery
     {
-        return Delivery::tryFrom($this->notification_choices[$topic->value] ?? '') ?? $topic->defaultDelivery();
+        $chosen = $this->notification_choices[$topic->value] ?? '';
+
+        // Weekly is no choice while there is no weekly summary.
+        return isset($topic->choices()[$chosen]) ? Delivery::from($chosen) : $topic->defaultDelivery();
     }
 
     public function chooseDelivery(NotificationTopic $topic, Delivery $delivery): void
@@ -27,12 +30,12 @@ trait ChoosesNotifications
         $this->forceFill(['notification_choices' => [...$this->notification_choices ?? [], $topic->value => $delivery->value]])->save();
     }
 
-    /** Whether we may email this person about this topic now. */
+    /** Whether we may send this person an email of its own about this topic now. */
     public function wantsEmailAbout(NotificationTopic $topic): bool
     {
         return ! $this->isSuspended()
             && $this->hasVerifiedEmail()
-            && $this->deliveryFor($topic) === Delivery::RightAway;
+            && $this->deliveryFor($topic) === ($topic === NotificationTopic::WeeklySummary ? Delivery::Weekly : Delivery::RightAway);
     }
 
     /** Signed, so the link works from an email without signing in. */
