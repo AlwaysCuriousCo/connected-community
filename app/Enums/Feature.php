@@ -32,6 +32,7 @@ enum Feature: string implements HasLabel
     case LivingHome = 'living_home';
     case HoldFirstPosts = 'hold_first_posts';
     case WeeklyDigest = 'weekly_digest';
+    case PhoneNotifications = 'phone_notifications';
 
     public function getLabel(): string
     {
@@ -53,6 +54,7 @@ enum Feature: string implements HasLabel
             self::LivingHome => 'Living home page',
             self::HoldFirstPosts => 'Review first posts',
             self::WeeklyDigest => 'Weekly summary',
+            self::PhoneNotifications => 'App and phone notifications',
         };
     }
 
@@ -77,6 +79,7 @@ enum Feature: string implements HasLabel
             self::LivingHome => 'Signed-in members see new conversations, questions they could answer, recent posts and who is coming next. Visitors see the posts whose authors chose to show them to everyone.',
             self::HoldFirstPosts => 'The first thing a new person writes waits until a community manager approves it. People who came to an event, pay dues or were approved before post right away.',
             self::WeeklyDigest => 'One email a week with what is coming up, news, open questions and new members. Nobody gets one in a quiet week. Choose the day under Settings.',
+            self::PhoneNotifications => 'Members can put the site on their home screen like an app, and choose to get notifications there. It costs nothing per message. Emails stay as they are.',
         };
     }
 

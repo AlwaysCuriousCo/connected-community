@@ -80,8 +80,12 @@ enum NotificationTopic: string implements HasLabel
             $this === self::WeeklySummary => [Delivery::Weekly, Delivery::Never],
             // For these a week later is too late.
             $this === self::Reviews, $this === self::Helpers, $this === self::MembersToWelcome, $this === self::Messages, $this === self::Groups, $this === self::EventRecaps, ! Feature::WeeklyDigest->enabled() => [Delivery::RightAway, Delivery::Never],
-            default => Delivery::cases(),
+            default => [Delivery::RightAway, Delivery::Weekly, Delivery::Never],
         };
+
+        if ($this !== self::WeeklySummary && Feature::PhoneNotifications->enabled()) {
+            $choices = [Delivery::RightAway, Delivery::Phone, ...array_diff_key($choices, [0 => true])];
+        }
 
         return collect($choices)->mapWithKeys(fn (Delivery $delivery): array => [
             $delivery->value => $this === self::WeeklySummary && $delivery === Delivery::Weekly ? 'Email me every week' : $delivery->getLabel(),

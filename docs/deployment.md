@@ -156,6 +156,15 @@ People can answer a conversation by replying to its email. To set it up:
 
 Each email then has a private reply address for that person and conversation. A reply is posted only when it comes from the address on their account. Quoted text and signatures are left out, and photos are added. Someone whose reply cannot be posted is told why. Changing `APP_KEY` stops the reply addresses in emails already sent.
 
+## The app and phone notifications
+
+With **App and phone notifications** switched on, members can put the site on their home screen (their browser offers it, or on an iPhone **Share > Add to Home Screen**) and switch on notifications for that phone or computer on the page behind the bell. They then get one for everything they are emailed about right away, and for changed and cancelled events and reminders. In their choices they can also pick **Only a notification on my phone** for a topic.
+
+- Nothing to set up and nothing to pay. The keys are made the first time and kept encrypted with the app key. If you ever replace the app key, people have to switch it on again.
+- It needs HTTPS and outgoing access to Google, Apple, Mozilla and Microsoft, whose browsers deliver it. The text is encrypted, so they cannot read it.
+- On an iPhone it only works from the home screen. The app there has its own sign-in, and a sign-in link from an email opens in Safari instead, so people sign in there with their password or Google.
+- Signing out stops notifications on that device.
+
 ## Changing or cancelling an event
 
 Changing the time or place of a published event emails everyone signed up, with a new calendar file. The email waits five minutes, so several saves in a row send one. Adding seats moves people up from the waitlist. **Cancel event** on the edit page tells everyone and keeps the page up; deleting an event tells nobody.

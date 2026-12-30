@@ -12,6 +12,7 @@ use App\Http\Controllers\Public\MessageController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PostController;
+use App\Http\Controllers\Public\PushController;
 use App\Http\Controllers\Public\ResourceController;
 use App\Http\Controllers\Public\SignInController;
 use App\Http\Controllers\Webhooks\ResendController;
@@ -71,6 +72,12 @@ Route::middleware(['auth', 'feature:posts'])->group(function () {
 Route::middleware('feature:posts')->missing(fn (Request $request) => $request->user() ? abort(404) : throw new AuthenticationException)->group(function () {
     Route::get('/posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
     Route::get('/posts/{post}/photos/{photo}', [PostController::class, 'photo'])->whereNumber(['post', 'photo'])->name('posts.photo');
+});
+
+Route::get('/manifest.webmanifest', [PushController::class, 'manifest'])->middleware('feature:phone_notifications')->name('manifest');
+Route::middleware(['auth', 'feature:phone_notifications', 'throttle:30,1'])->group(function () {
+    Route::post('/push', [PushController::class, 'store'])->name('push.store');
+    Route::delete('/push', [PushController::class, 'destroy'])->name('push.destroy');
 });
 
 Route::middleware(['auth', 'feature:groups'])->group(function () {

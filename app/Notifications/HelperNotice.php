@@ -8,7 +8,9 @@ use App\Models\HelpOffer;
 use App\Models\User;
 use App\Notifications\Concerns\DescribesEvent;
 use App\Support\EventCalendar;
+use App\Support\EventTimes;
 use App\Support\MailText;
+use App\Support\WebPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
@@ -95,6 +97,10 @@ class HelperNotice extends Notification implements ShouldQueue
             'informed_of' => $this->detailsOf($this->event),
             ...($this->isAlmostTime() ? ['reminded_for' => $this->event->starts_at] : []),
         ]);
+
+        if ($this->about !== self::CONFIRMED) {
+            WebPush::send($notifiable, $this->toMail($notifiable)->subject, EventTimes::for($this->event, $notifiable)->short(), route('events.show', $this->event).'#help');
+        }
     }
 
     public function toMail(User $notifiable): MailMessage

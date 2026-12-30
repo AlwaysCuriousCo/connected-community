@@ -6,6 +6,8 @@ use App\Models\Registration;
 use App\Models\User;
 use App\Notifications\Concerns\DescribesEvent;
 use App\Support\EventCalendar;
+use App\Support\EventTimes;
+use App\Support\WebPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -57,6 +59,18 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     public function afterSending(User $notifiable, string $channel, mixed $response): void
     {
         Registration::query()->whereKey($this->registration->getKey())->update(['informed_of' => json_encode($this->details())]);
+
+        // After the email, because sending is what claims the reminder.
+        if ($this->isNews()) {
+            $event = $this->registration->event;
+            WebPush::send($notifiable, $this->subject(), EventTimes::for($event, $notifiable)->short(), route('events.show', $event));
+        }
+    }
+
+    /** Whether to show it on their phone too. Not when they are looking at the page that did it. */
+    protected function isNews(): bool
+    {
+        return true;
     }
 
     /**
