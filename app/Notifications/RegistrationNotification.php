@@ -63,7 +63,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
     /**
      * False once the seat is cancelled, the person is suspended, or the event
-     * is unpublished or started.
+     * is unpublished, called off or started.
      */
     protected function isStillWanted(): bool
     {
@@ -71,8 +71,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
         return $this->registration->state->wantsReminder()
             && ! $this->registration->user->isSuspended()
-            && $event->published_at?->isPast()
-            && $event->starts_at->isFuture();
+            && $event->isExpected();
     }
 
     /**
@@ -87,6 +86,19 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             ->whereKey($this->registration->getKey())
             ->where(fn ($query) => $query->whereNull('reminded_for')->orWhere('reminded_for', '!=', $event->starts_at))
             ->update(['reminded_for' => $event->starts_at]) === 1;
+    }
+
+    /** Off when there is nothing yet to put in a calendar. */
+    protected function attachesCalendar(): bool
+    {
+        return true;
+    }
+
+    protected function closing(): string
+    {
+        return $this->registration->event->isDropIn()
+            ? 'Plans changed? Update your answer on the event page.'
+            : "Can't make it? Please cancel on the event page so someone else can have your seat.";
     }
 
     public function toMail(User $notifiable): MailMessage
@@ -105,8 +117,9 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
         $message = (new MailMessage)
             ->subject($this->subject())
             ->greeting("Hi {$notifiable->name},")
-            ->line($this->intro())
-            ->line("**When:** {$when}");
+            ->line($this->intro());
+
+        $message->line("**When:** {$when}");
 
         if ($location) {
             $address = $location->mapUrl() ? "[{$location->address}]({$location->mapUrl()})" : null;
@@ -121,11 +134,12 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             $message->line("Payment of {$event->priceLabel()} is due before the event.");
         }
 
+        if ($this->attachesCalendar()) {
+            $message->attachData(EventCalendar::for($event, $notifiable), EventCalendar::filename($event), ['mime' => 'text/calendar']);
+        }
+
         return $message
             ->action('View the event', route('events.show', $event))
-            ->line($event->isDropIn()
-                ? 'Plans changed? Update your answer on the event page.'
-                : "Can't make it? Please cancel on the event page so someone else can have your seat.")
-            ->attachData(EventCalendar::for($event, $notifiable), EventCalendar::filename($event), ['mime' => 'text/calendar']);
+            ->line($this->closing());
     }
 }

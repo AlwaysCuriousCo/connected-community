@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Filament\Community\Resources\Events\Pages\EditEvent;
+use App\Models\Event;
+use App\Models\Location;
+use App\Models\User;
+use App\Notifications\EventCancelled;
+use App\Notifications\EventChanged;
+use App\Notifications\EventReminder;
+use App\Notifications\MovedUpFromWaitlist;
+use App\States\Registration\Confirmed;
+use App\States\Registration\Waitlisted;
+use DomainException;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Role as RoleModel;
+use Tests\TestCase;
+
+class EventChangesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_changing_the_time_or_place_tells_everyone_signed_up_once(): void
+    {
+        config(['queue.default' => 'database']);
+        $event = Event::factory()->withCapacity(1)->create(['title' => 'Bench Night', 'starts_at' => now()->addWeek()]);
+        $event->register($seated = User::factory()->create());
+        $event->register($waiting = User::factory()->create());
+        $event->register(User::factory()->create())->cancel();
+        $this->work();
+        $this->clearMail();
+
+        $event->update(['starts_at' => now()->addWeeks(2)]);
+        $event->update(['location_id' => Location::factory()->create(['name' => 'New Hall'])->id]);
+        $event->update(['summary' => 'Only the text changed']);
+        $this->travel(6)->minutes();
+        $this->work();
+
+        $mail = collect(Mail::mailer('array')->getSymfonyTransport()->messages())->map->getOriginalMessage();
+        $this->assertEqualsCanonicalizing([$seated->email, $waiting->email], $mail->map(fn ($message) => $message->getTo()[0]->getAddress())->all());
+        $this->assertStringContainsString('New Hall', $mail->first()->getHtmlBody());
+    }
+
+    public function test_drafts_and_past_events_change_quietly(): void
+    {
+        Notification::fake();
+        $draft = Event::factory()->draft()->create();
+        $past = Event::factory()->create(['starts_at' => now()->subDay()]);
+
+        foreach ([$draft, $past] as $event) {
+            $event->registrations()->create(['user_id' => User::factory()->create()->id]);
+            $event->update(['ends_at' => $event->starts_at->addHours(3)]);
+        }
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_cancelling_tells_everyone_keeps_the_page_and_stops_everything_else(): void
+    {
+        Notification::fake();
+        RoleModel::findOrCreate(Role::CommunityManager->value);
+        $event = Event::factory()->withCapacity(1)->create(['starts_at' => now()->addHours(20)]);
+        $registration = $event->register(User::factory()->create());
+        $event->register(User::factory()->create());
+
+        Filament::setCurrentPanel('community');
+        Livewire::actingAs(User::factory()->create()->assignRole(Role::CommunityManager))
+            ->test(EditEvent::class, ['record' => $event->getRouteKey()])
+            ->assertActionHidden('delete')
+            ->callAction('cancelEvent', ['note' => 'Closed for snow.'])
+            ->assertActionVisible('delete');
+
+        Notification::assertSentTimes(EventCancelled::class, 2);
+        $html = (string) (new EventCancelled($registration->fresh()))->toMail($registration->user)->render();
+        $this->assertStringContainsString('Closed for snow.', $html);
+
+        auth()->logout();
+        $this->get(route('events.show', $event))->assertOk()->assertSee(['This event is cancelled', 'Closed for snow.'])->assertDontSee('Sign in to register');
+
+        $registration->fresh()->cancel();
+        $this->artisan('events:send-reminders');
+        Notification::assertNotSentTo(User::all(), MovedUpFromWaitlist::class);
+        Notification::assertNotSentTo(User::all(), EventReminder::class);
+
+        $this->expectException(DomainException::class);
+        $event->fresh()->register(User::factory()->create());
+    }
+
+    public function test_adding_seats_moves_people_up_from_the_waitlist(): void
+    {
+        Notification::fake();
+        $event = Event::factory()->withCapacity(1)->create();
+        $people = User::factory(4)->create()->each(function (User $user) use ($event): void {
+            $event->register($user);
+            $this->travel(1)->minutes();
+        });
+
+        $event->update(['capacity' => 3]);
+
+        $this->assertSame(3, $event->registrations()->whereState('state', Confirmed::class)->count());
+        $this->assertTrue($event->registrations()->whereBelongsTo($people->last())->sole()->state->equals(Waitlisted::class));
+        Notification::assertSentTimes(MovedUpFromWaitlist::class, 2);
+        Notification::assertNotSentTo($people, EventChanged::class);
+    }
+
+    private function work(): void
+    {
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+    }
+
+    private function clearMail(): void
+    {
+        Mail::mailer('array')->getSymfonyTransport()->flush();
+    }
+}

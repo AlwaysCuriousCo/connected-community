@@ -5,6 +5,7 @@ namespace App\Filament\Community\Resources\Events\Schemas;
 use App\Enums\TaxonomySubject;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\Forms\TaxonomyFields;
+use App\Models\Event;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -23,6 +24,7 @@ class EventForm
             ->columns(3)
             ->components([
                 Section::make('Details')
+                    ->description(fn (?Event $record): ?string => $record?->isExpected() ? 'People who signed up get an email if you change the time or place.' : null)
                     ->columnSpan(2)
                     ->columns(2)
                     ->schema([
@@ -63,7 +65,7 @@ class EventForm
                         TextInput::make('capacity')
                             ->numeric()
                             ->minValue(1)
-                            ->helperText('Leave empty for unlimited. Full events take a waitlist.'),
+                            ->helperText('Leave empty for unlimited. Full events take a waitlist, and adding seats moves people up from it.'),
                         MoneyInput::make('price_cents')
                             ->label('Price')
                             ->default(0)
@@ -75,7 +77,7 @@ class EventForm
                             ->url(),
                         DateTimePicker::make('published_at')
                             ->seconds(false)
-                            ->helperText('Hidden from the public site until this time. Empty = draft.'),
+                            ->helperText('Hidden from the public site until this time. Empty = draft. To call off an event, use "Cancel event" instead, so people are told.'),
                         TextInput::make('slug')
                             ->helperText('Generated from the title and date when left empty.')
                             ->unique(ignoreRecord: true),

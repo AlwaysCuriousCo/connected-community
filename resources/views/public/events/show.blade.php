@@ -27,6 +27,14 @@
 
             <flux:heading size="xl" level="1">{{ $event->title }}</flux:heading>
 
+            @if ($event->isCancelled())
+                <flux:callout variant="danger" icon="x-circle" heading="This event is cancelled">
+                    @if ($event->cancellation_note)
+                        <flux:callout.text>{{ $event->cancellation_note }}</flux:callout.text>
+                    @endif
+                </flux:callout>
+            @endif
+
             @if ($detailsVisible)
                 @if ($event->summary)
                     <flux:text class="text-base">{{ $event->summary }}</flux:text>
@@ -63,7 +71,7 @@
                     @if ($communityStart = $times->communityStart())
                         <flux:text size="sm">Community time: {{ $communityStart }}</flux:text>
                     @endif
-                    @if ($event->starts_at->isFuture())
+                    @if ($event->isExpected())
                         <flux:button :href="route('events.calendar', $event)" icon="calendar-days" class="mt-3 w-full">Add to calendar</flux:button>
                     @endif
                 </div>
@@ -94,7 +102,9 @@
                 @endif
             </flux:card>
 
-            <livewire:event-registration :event="$event" />
+            @unless ($event->isCancelled())
+                <livewire:event-registration :event="$event" />
+            @endunless
         </aside>
     </div>
 </x-layouts.public>

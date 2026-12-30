@@ -36,8 +36,8 @@ class RegistrationsTable
                 TextColumn::make('state')
                     ->label('Status')
                     ->badge()
-                    ->formatStateUsing(fn ($state): string => $state->label())
-                    ->color(fn ($state): string => match ($state::class) {
+                    ->formatStateUsing(fn ($state, Registration $record): string => $record->event->isCancelled() ? 'Event cancelled' : $state->label())
+                    ->color(fn ($state, Registration $record): string => $record->event->isCancelled() ? 'danger' : match ($state::class) {
                         Confirmed::class, Attended::class => 'success',
                         Waitlisted::class, Maybe::class => 'warning',
                         default => 'gray',
@@ -56,7 +56,7 @@ class RegistrationsTable
                     ->icon('heroicon-o-x-mark')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->visible(fn (Registration $record): bool => $record->state->canTransitionTo(Cancelled::class) && $record->event->starts_at->isFuture())
+                    ->visible(fn (Registration $record): bool => $record->state->canTransitionTo(Cancelled::class) && $record->event->isExpected())
                     ->action(fn (Registration $record) => $record->cancel()),
             ])
             ->emptyStateHeading('No registrations yet')

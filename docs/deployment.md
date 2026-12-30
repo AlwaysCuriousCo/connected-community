@@ -62,6 +62,10 @@ In code, extend `App\Notifications\CommunityNotification` for anything optional.
 
 One news email to everyone counts once per person against your mail plan. Resend's free plan stops at 100 emails a day.
 
+## Changing or cancelling an event
+
+Changing the time or place of a published event emails everyone signed up, with a new calendar file. The email waits five minutes, so several saves in a row send one. Adding seats moves people up from the waitlist. **Cancel event** on the edit page tells everyone and keeps the page up; deleting an event tells nobody.
+
 ## Skills, event categories and other taxonomies
 
 A taxonomy is a list the community sorts its members or events by. A new site starts with **Skills** and **Event categories**; both can be changed or deleted.
