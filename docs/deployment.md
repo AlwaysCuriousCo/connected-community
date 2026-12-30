@@ -37,7 +37,7 @@ Both are safe on every deployment: the seeder adds what is missing and never ove
 
 ## Inviting people
 
-In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can invite and manage users.
+In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can manage users there. Community managers can add members too, if an admin allows it: see [Members](#members-and-safety-class-records).
 
 ## Locations and their managers
 
@@ -135,9 +135,21 @@ Changing the time or place of a published event emails everyone signed up, with 
 
 ## Members and safety class records
 
-In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them. Suspended accounts are only in the Admin panel.
+In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them.
+
+A community manager can also add and suspend members once an admin allows it: in the Admin panel, edit the person in **Users** and check **Add and suspend members** below their role. It is off until then; admins always can. They then get:
+
+- **Add member**, which emails an invitation. It creates an ordinary account, never a staff one.
+- **Suspend** and **Restore** in the menu on each person and on their page, for as long as needed. They cannot do this to anyone with a staff role, or to themselves.
+- The **Not members** list, with people who have not accepted their invitation or have no current dues, and the **Suspended** list.
 
 Safety class and other credential records are not in the menu. Open them from **View records** beside **Requires safety class** when you edit an event, or at `/community/credentials`.
+
+## Site menu
+
+In the Community panel, **Site menu** arranges the links across the top of the public site, for admins and community managers. A link goes to a page, a built-in section, the events in one category, or any web address, and can have a dropdown of its own.
+
+Until someone saves a menu there, the site shows Events, News, Resources and, for members, Posts (the **Show, tell and ask** feature), then the pages with **Show in the site menu** on. After that, new pages are added under **Site menu**, and so is Posts if you switch that feature on later. **Use the default menu** goes back.
 
 ## Skills, event categories and other taxonomies
 
@@ -154,7 +166,19 @@ In code, use the `HasTerms` concern, `TaxonomyFields` for forms and `TaxonomyTab
 
 ## Community activity
 
-The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It starts empty and records from the first deployment that includes it.
+The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It records from the first deployment that includes it.
+
+To add what happened before that, run this once. It reads the real records, dates each story as closely as they allow, and skips anything already in the feed, so running it again does no harm:
+
+```bash
+php artisan community:backfill-activity
+```
+
+Past stories say less than live ones, because records keep only their latest state. They never name the staff member who acted, a cancelled registration shows only the cancellation, and someone who came off the waitlist shows as registered. Where the exact moment was never stored, the date is the nearest one kept: a cancellation uses the registration's last change, and anything scheduled or first answered "maybe" uses the day it was created.
+
+Members can have a feed of their own on the member dashboard. It starts off; switch on **Activity on the member dashboard** under Features. `App\Support\MemberFeed` decides what each person sees: only what is open to them elsewhere on the site, naming only people listed in the directory. A new story stays out of it until its verb is added there.
+
+Scheduled events and news get their "was published" story from `community:announce-scheduled`, which the scheduler runs every minute.
 
 It is built with [Storyfeed](https://docs.storyfeed.dev). To add a story, dispatch an event from `app/Events` that implements `PublishesToFeed`, and word it in `routes/feed.php`. `php artisan storyfeed:doctor` reports stories without wording. Storyfeed is pre-1.0, so both packages are pinned to a minor version; read their changelogs before raising it.
 

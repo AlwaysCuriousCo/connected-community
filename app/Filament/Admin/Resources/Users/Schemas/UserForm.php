@@ -2,8 +2,11 @@
 
 namespace App\Filament\Admin\Resources\Users\Schemas;
 
+use App\Enums\Permission;
+use App\Enums\Role;
 use App\Enums\TaxonomySubject;
 use App\Filament\Forms\TaxonomyFields;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -11,8 +14,10 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role as RoleModel;
 
 class UserForm
 {
@@ -47,7 +52,19 @@ class UserForm
                             ->getOptionLabelFromRecordUsing(fn ($record): string => Str::headline($record->name))
                             ->multiple()
                             ->preload()
+                            ->live()
                             ->helperText('Staff roles only. Members need no role.')
+                            ->columnSpanFull(),
+                        CheckboxList::make('permissions')
+                            ->label('Also allowed to')
+                            ->relationship('permissions', 'name')
+                            ->getOptionLabelFromRecordUsing(fn ($record): string => Permission::tryFrom($record->name)?->getLabel() ?? Str::headline($record->name))
+                            ->helperText('In the Community panel. Admins always can.')
+                            ->visible(fn (Get $get): bool => in_array(
+                                RoleModel::query()->where('name', Role::CommunityManager)->value('id'),
+                                array_map(intval(...), $get('roles') ?? []),
+                                true,
+                            ))
                             ->columnSpanFull(),
                     ]),
                 Section::make('Profile')
