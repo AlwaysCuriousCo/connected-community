@@ -1,7 +1,11 @@
 @props(['event'])
 
+@php($detailsVisible = $event->detailsVisibleTo(auth()->user()))
+
 <a href="{{ route('events.show', $event) }}" wire:navigate class="block">
     <flux:card class="h-full space-y-2 transition hover:border-accent">
+        <x-cover :url="$detailsVisible ? $event->coverUrl('card') : null" />
+
         <div class="flex items-center gap-2">
             <flux:badge size="sm">{{ $event->category->getLabel() }}</flux:badge>
             @if ($event->members_only)
@@ -15,7 +19,7 @@
             {{ $event->starts_at->format('D, M j · g:i A') }}
             @if ($event->location)
                 <br>
-                @if ($event->detailsVisibleTo(auth()->user()))
+                @if ($detailsVisible)
                     {{ $event->location->name }}
                 @else
                     {{ auth()->guest() ? 'Sign in to see the location' : 'Location shown to members' }}
