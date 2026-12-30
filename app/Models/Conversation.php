@@ -32,7 +32,9 @@ class Conversation extends Model
     protected static function booted(): void
     {
         // One by one, so their photos are deleted too.
-        static::deleting(fn (self $conversation) => $conversation->comments()->eachById(fn (Comment $comment) => $comment->delete()));
+        static::deleting(function (self $conversation): void {
+            $conversation->comments()->eachById(fn (Comment $comment) => $comment->delete());
+        });
     }
 
     /** The conversation about a record, made now if nobody has written yet. */
