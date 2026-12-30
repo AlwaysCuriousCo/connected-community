@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use AlwaysCurious\FilamentFluxTheme\FluxTheme;
 use App\Filament\Member\Auth\EditProfile;
+use App\Support\PanelLinks;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -35,6 +36,7 @@ class MemberPanelProvider extends PanelProvider
             ->brandName(config('app.name').' · Members')
             ->viteTheme('resources/css/filament/theme.css')
             ->plugin(FluxTheme::make()->accent('amber'))
+            ->bootUsing(PanelLinks::addToUserMenu(...))
             ->discoverResources(in: app_path('Filament/Member/Resources'), for: 'App\Filament\Member\Resources')
             ->discoverPages(in: app_path('Filament/Member/Pages'), for: 'App\Filament\Member\Pages')
             ->pages([
