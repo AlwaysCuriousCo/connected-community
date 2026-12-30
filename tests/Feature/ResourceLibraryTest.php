@@ -267,6 +267,26 @@ class ResourceLibraryTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/resources')->assertSee('Member Guide');
     }
 
+    public function test_uploads_wait_on_the_private_disk_when_none_is_configured(): void
+    {
+        $original = env('RESOURCES_DISK');
+        unset($_SERVER['RESOURCES_DISK'], $_ENV['RESOURCES_DISK']);
+        putenv('RESOURCES_DISK');
+
+        try {
+            $filesystems = require config_path('filesystems.php');
+            $livewire = require config_path('livewire.php');
+        } finally {
+            if ($original !== null) {
+                $_SERVER['RESOURCES_DISK'] = $_ENV['RESOURCES_DISK'] = $original;
+                putenv("RESOURCES_DISK={$original}");
+            }
+        }
+
+        $this->assertSame('local', $filesystems['resources']);
+        $this->assertSame('local', $livewire['temporary_file_upload']['disk']);
+    }
+
     public function test_uploads_up_to_the_same_size_pass_every_limit(): void
     {
         $this->assertContains('max:'.intdiv(config('media-library.max_file_size'), 1024), config('livewire.temporary_file_upload.rules'));
