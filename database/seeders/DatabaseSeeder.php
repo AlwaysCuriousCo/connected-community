@@ -3,10 +3,12 @@
 namespace Database\Seeders;
 
 use App\Enums\MembershipMode;
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission as PermissionModel;
 use Spatie\Permission\Models\Role as RoleModel;
 
 class DatabaseSeeder extends Seeder
@@ -19,6 +21,10 @@ class DatabaseSeeder extends Seeder
     {
         foreach (Role::cases() as $role) {
             RoleModel::findOrCreate($role->value);
+        }
+
+        foreach (Permission::cases() as $permission) {
+            PermissionModel::findOrCreate($permission->value);
         }
 
         if (MembershipMode::chargesDues()) {

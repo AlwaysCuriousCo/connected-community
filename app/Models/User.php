@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CredentialType;
 use App\Enums\MembershipMode;
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Events\MemberJoined;
 use App\Filament\Member\Resources\Directory\DirectoryResource;
@@ -258,6 +259,23 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
     public function isActiveAdmin(): bool
     {
         return ! $this->isSuspended() && $this->hasAnyRole([Role::Admin]);
+    }
+
+    /** Admins, and the community managers an admin chose, may add and suspend members. */
+    public function managesMembers(): bool
+    {
+        return $this->isActiveAdmin()
+            || ($this->managesCommunity() && $this->checkPermissionTo(Permission::ManageMembers));
+    }
+
+    /**
+     * Only admins may shut out or let back in someone with a staff role.
+     * Nobody can suspend themselves: it would lock them out of undoing it.
+     */
+    public function canSuspend(self $user): bool
+    {
+        return ! $user->is($this)
+            && ($this->isActiveAdmin() || ($this->managesMembers() && $user->roles->isEmpty()));
     }
 
     /**

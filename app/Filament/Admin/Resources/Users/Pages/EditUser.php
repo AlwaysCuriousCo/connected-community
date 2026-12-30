@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Users\Pages;
 
+use App\Enums\Role;
 use App\Filament\Admin\Resources\Users\Actions\ImpersonateAction;
 use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
 use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
@@ -21,6 +22,16 @@ class EditUser extends EditRecord
         $record->forceFill($data)->save();
 
         return $record;
+    }
+
+    /** The extra rights go with the role, so giving it back later does not quietly return them. */
+    protected function afterSave(): void
+    {
+        $user = $this->getRecord()->refresh();
+
+        if (! $user->hasRole(Role::CommunityManager)) {
+            $user->syncPermissions([]);
+        }
     }
 
     protected function getHeaderActions(): array
