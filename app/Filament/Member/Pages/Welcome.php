@@ -57,7 +57,7 @@ class Welcome extends Page
 
     public function mount(): void
     {
-        $this->canGreet = WelcomeSupport::greetingType() !== null && $this->user()->canTakePart() && ! $this->hasGreeted();
+        $this->canGreet = WelcomeSupport::greetingType() !== null && WelcomeSupport::isNew($this->user()) && $this->user()->canTakePart() && ! $this->hasGreeted();
         $this->form->fill(['directory_visible' => $this->user()->directory_visible ? 'yes' : null]);
     }
 
@@ -113,7 +113,7 @@ class Welcome extends Page
                         ->description('Where you meet people')
                         ->schema([
                             View::make('filament.member.first-events')
-                                ->viewData(fn (): array => ['events' => Event::query()->suggestedToNewcomers()->with('location')->get()]),
+                                ->viewData(fn (): array => ['events' => Event::query()->suggestedToNewcomers($this->user())->with('location')->get()]),
                         ]),
                 ])
                     ->submitAction(Action::make('finish')->label('Done')->submit('finish')),

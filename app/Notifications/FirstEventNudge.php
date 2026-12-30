@@ -24,7 +24,7 @@ class FirstEventNudge extends CommunityNotification
 
     protected function isStillWanted(User $notifiable): bool
     {
-        return Feature::Welcome->enabled() && ! $notifiable->registrations()->exists();
+        return Feature::Welcome->enabled() && ! $notifiable->registrations()->exists() && Event::query()->suggestedToNewcomers($notifiable)->exists();
     }
 
     protected function title(User $notifiable): string
@@ -46,7 +46,7 @@ class FirstEventNudge extends CommunityNotification
     {
         $message->line('You joined a week ago, and we would like to meet you. Nobody expects you to know anything or anyone yet.');
 
-        foreach (Event::query()->suggestedToNewcomers()->get() as $event) {
+        foreach (Event::query()->suggestedToNewcomers($notifiable)->get() as $event) {
             $message->line(MailText::html('<a href="'.e(route('events.show', $event)).'">'.e($event->title).'</a><br>'.e(EventTimes::for($event, $notifiable)->short())));
         }
 
