@@ -6,6 +6,7 @@ use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\ResourceController;
+use App\Http\Controllers\Public\SignInController;
 use App\Support\Impersonation;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,18 @@ Route::get('/news/{announcement}', [AnnouncementController::class, 'show'])->nam
 
 Route::get('/resources', [ResourceController::class, 'index'])->name('resources.index');
 Route::get('/resources/{resource}/file', [ResourceController::class, 'file'])->name('resources.file');
+
+Route::get('/sign-in', [SignInController::class, 'start'])->name('sign-in');
+// Not /join: communities use that for a page of their own.
+Route::get('/sign-in/new', [SignInController::class, 'start'])->name('join');
+Route::middleware('throttle:20,1')->group(function () {
+    Route::get('/sign-in/link', [SignInController::class, 'linkForm'])->name('sign-in.link');
+    Route::post('/sign-in/link', [SignInController::class, 'sendLink']);
+    Route::get('/sign-in/link/{token}', [SignInController::class, 'confirmLink'])->name('sign-in.link.use');
+    Route::post('/sign-in/link/{token}', [SignInController::class, 'useLink']);
+    Route::get('/sign-in/google', [SignInController::class, 'google'])->name('sign-in.google');
+    Route::get('/sign-in/google/callback', [SignInController::class, 'googleCallback'])->name('sign-in.google.callback');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

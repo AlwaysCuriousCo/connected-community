@@ -7,7 +7,7 @@
         <div class="mt-6 flex gap-3">
             <flux:button variant="primary" :href="route('events.index')" wire:navigate>See upcoming events</flux:button>
             @guest
-                <flux:button :href="route('filament.member.auth.register')">Become a member</flux:button>
+                <flux:button :href="route('join')">Become a member</flux:button>
             @endguest
         </div>
     </section>

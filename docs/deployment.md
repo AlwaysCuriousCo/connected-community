@@ -24,6 +24,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `RESEND_API_KEY` | | Needed for `resend` |
 | `MAIL_FROM_NAME` | leave unset | Sender name on emails. Uses `APP_NAME` when unset |
 | `MAIL_FROM_ADDRESS` | `hello@your-domain.org` | Must be on a domain verified in Resend |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Optional. Both set shows **Continue with Google**. See below |
 
 ## Deploy command
 
@@ -40,6 +41,12 @@ In the Admin panel, **Users > Invite user** creates the account and emails a lin
 ## Seeing the site as a member
 
 In the Admin panel, open the actions menu on a row in **Users** and choose **Impersonate**. It signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
+
+## Ways to sign in
+
+People can use a password, or have a sign-in link emailed to them. The link works once, for 20 minutes.
+
+To add **Continue with Google**, create an OAuth client of type *Web application* in the Google Cloud console, add `https://your-domain.org/sign-in/google/callback` as an authorized redirect URI, and set the two variables above. A Google sign-in opens the existing account with the same address, or creates one. It only trusts addresses Google has verified.
 
 ## Turning features on and off
 

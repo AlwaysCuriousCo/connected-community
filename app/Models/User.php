@@ -10,6 +10,7 @@ use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -32,7 +33,7 @@ use Spatie\Permission\Traits\HasRoles;
 use Throwable;
 
 #[Fillable(['name', 'email', 'password', 'bio', 'location', 'timezone', 'directory_visible'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'google_id'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -124,6 +125,26 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     public function displayTimezone(): string
     {
         return $this->timezone ?? config('app.timezone');
+    }
+
+    /**
+     * For ways in that prove the address is theirs. On an account that was
+     * never verified, the password may be a stranger's who signed up with
+     * this address first, so it stops working.
+     */
+    public function confirmEmailOwnership(): void
+    {
+        if ($this->hasVerifiedEmail()) {
+            return;
+        }
+
+        $this->forceFill([
+            'email_verified_at' => now(),
+            'password' => Str::password(40),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        event(new Verified($this));
     }
 
     public function isActiveAdmin(): bool

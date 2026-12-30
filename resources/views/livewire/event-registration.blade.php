@@ -10,7 +10,7 @@
     @if ($rsvp)
         <flux:text>No registration needed, just come along. Tell us if you plan to, and we'll remind you the day before.</flux:text>
         @guest
-            <flux:button variant="primary" :href="route('filament.member.auth.login')" class="w-full">Sign in to answer</flux:button>
+            <flux:button variant="primary" :href="route('sign-in', ['next' => route('events.show', $event, absolute: false)])" class="w-full">Sign in to answer</flux:button>
         @elseif ($event->detailsVisibleTo(auth()->user()))
             @php($answer = $this->registration?->state)
             <div class="grid grid-cols-2 gap-2">
@@ -33,7 +33,9 @@
     @elseif (! $event->registration_open)
         <flux:text>{{ $event->isDropIn() ? 'No registration needed — just come along.' : 'Registration is closed.' }}</flux:text>
     @elseif (auth()->guest())
-        <flux:button variant="primary" :href="route('filament.member.auth.login')" class="w-full">Sign in to register</flux:button>
+        <flux:button variant="primary" wire:click="signIn" class="w-full">Sign in to register</flux:button>
+        <flux:button wire:click="signIn(true)" class="w-full">Create an account</flux:button>
+        <flux:text size="sm">We'll bring you back here and finish registering you.</flux:text>
     @elseif ($ineligibilityReason)
         <flux:callout variant="warning" icon="exclamation-triangle" :text="$ineligibilityReason" />
     @else
