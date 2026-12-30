@@ -369,9 +369,9 @@ class Event extends Model implements Feedable, HasMedia
             $this->helpSlots->each(fn (HelpSlot $slot) => $slot->replicate()->event()->associate($copy)->save());
 
             if ($this->poll) {
-                // As long before the new date as before this one.
+                // As long before the new date as before this one, or if that is too soon, when it starts.
                 $closesAt = $this->poll->closes_at ? $startsAt->copy()->sub($this->poll->closes_at->diff($this->starts_at)) : null;
-                $copy->setPoll($this->poll->question, $this->poll->answers->pluck('label')->implode("\n"), $this->poll->is_multiple, $this->poll->is_anonymous, $closesAt?->isFuture() ? $closesAt : null);
+                $copy->setPoll($this->poll->question, $this->poll->answers->pluck('label')->implode("\n"), $this->poll->is_multiple, $this->poll->is_anonymous, $closesAt?->isPast() ? $startsAt : $closesAt);
             }
 
             $this->getFirstMedia('cover')?->copy($copy, 'cover');
