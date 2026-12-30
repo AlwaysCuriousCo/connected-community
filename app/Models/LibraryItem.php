@@ -6,6 +6,7 @@ use App\Enums\ResourceCategory;
 use App\Enums\ResourceType;
 use App\Enums\Role;
 use App\Events\ResourceShared;
+use App\Support\MemberFeed;
 use Database\Factories\LibraryItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -86,7 +87,9 @@ class LibraryItem extends Model implements Feedable, HasMedia
     /** Where the story feed links to. */
     public static function feedMedia(FeedContext $context): ?FeedMedia
     {
-        return FeedMedia::make(route('filament.community.resources.resources.edit', ['record' => $context->routeKey()]));
+        return FeedMedia::make($context->feed() === MemberFeed::name()
+            ? $context->model()?->openUrl()
+            : route('filament.community.resources.resources.edit', ['record' => $context->routeKey()]));
     }
 
     public function registerMediaCollections(): void

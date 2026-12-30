@@ -3,11 +3,13 @@
 namespace App\Filament\Community\Resources\Pages;
 
 use App\Filament\Community\Concerns\ForCommunityManagers;
+use App\Filament\Community\Pages\ManageNavigation;
 use App\Filament\Community\Resources\Pages\Pages\CreatePage;
 use App\Filament\Community\Resources\Pages\Pages\EditPage;
 use App\Filament\Community\Resources\Pages\Pages\ListPages;
 use App\Filament\Community\Resources\Pages\Support\Blocks;
 use App\Models\Page;
+use App\Support\Navigation;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteBulkAction;
@@ -19,8 +21,10 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -95,10 +99,19 @@ class PageResource extends Resource
                         ]),
                     Section::make('Navigation')
                         ->icon(Heroicon::OutlinedBars3)
-                        ->schema([
+                        ->schema(fn (): array => Navigation::isCustomised() ? [
+                            Text::make('The menu is arranged under Site menu, where you can add this page.'),
+                            Actions::make([
+                                Action::make('siteMenu')
+                                    ->label('Open Site menu')
+                                    ->color('gray')
+                                    ->url(fn (): string => ManageNavigation::getUrl())
+                                    ->openUrlInNewTab(),
+                            ]),
+                        ] : [
                             Toggle::make('show_in_nav')
                                 ->label('Show in the site menu')
-                                ->helperText('Appears after Events and News once the page is published. The page title is the menu label.')
+                                ->helperText('Appears after the built-in sections once the page is published. To change the order or add dropdowns, use Site menu.')
                                 ->live(),
                             TextInput::make('nav_order')
                                 ->label('Menu order')
@@ -135,7 +148,7 @@ class PageResource extends Resource
                 TextColumn::make('title')->searchable()->sortable(),
                 TextColumn::make('slug')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'published' ? 'success' : 'gray'),
-                IconColumn::make('show_in_nav')->label('In menu')->boolean()->toggleable(),
+                IconColumn::make('show_in_nav')->label('In menu')->boolean()->state(fn (Page $record): bool => Navigation::includes($record))->toggleable(),
                 TextColumn::make('author.name')->toggleable(),
                 TextColumn::make('published_at')->dateTime()->sortable(),
                 TextColumn::make('updated_at')->since()->sortable()->toggleable(),

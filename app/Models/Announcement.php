@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AnnouncementType;
 use App\Enums\NotificationTopic;
 use App\Notifications\NewsPublished;
+use App\Support\MemberFeed;
 use App\Support\MemberLists;
 use Database\Factories\AnnouncementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -81,7 +82,9 @@ class Announcement extends Model implements Feedable, HasMedia
     /** Where the story feed links to. */
     public static function feedMedia(FeedContext $context): ?FeedMedia
     {
-        return FeedMedia::make(route('filament.community.resources.announcements.edit', ['record' => $context->routeKey()]));
+        return FeedMedia::make($context->feed() === MemberFeed::name()
+            ? route('news.show', $context->routeKey())
+            : route('filament.community.resources.announcements.edit', ['record' => $context->routeKey()]));
     }
 
     /**

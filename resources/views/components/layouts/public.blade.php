@@ -32,7 +32,15 @@
 
                 <flux:menu>
                     @foreach ($navigation as $item)
-                        <flux:menu.item :href="$item['url']" :aria-current="$item['current'] ? 'page' : null" wire:navigate>{{ $item['label'] }}</flux:menu.item>
+                        @if ($item['children'])
+                            <flux:menu.group :heading="$item['label']">
+                                @foreach ($item['children'] as $child)
+                                    <flux:menu.item :href="$child['url']" :aria-current="$child['current'] ? 'page' : null" :wire:navigate="$child['navigate']">{{ $child['label'] }}</flux:menu.item>
+                                @endforeach
+                            </flux:menu.group>
+                        @else
+                            <flux:menu.item :href="$item['url']" :aria-current="$item['current'] ? 'page' : null" :wire:navigate="$item['navigate']">{{ $item['label'] }}</flux:menu.item>
+                        @endif
                     @endforeach
                 </flux:menu>
             </flux:dropdown>
@@ -46,7 +54,19 @@
 
             <flux:navbar class="-mb-px max-lg:hidden">
                 @foreach ($navigation as $item)
-                    <flux:navbar.item :href="$item['url']" :current="$item['current']" wire:navigate>{{ $item['label'] }}</flux:navbar.item>
+                    @if ($item['children'])
+                        <flux:dropdown>
+                            <flux:navbar.item :current="$item['current']" icon:trailing="chevron-down">{{ $item['label'] }}</flux:navbar.item>
+
+                            <flux:navmenu>
+                                @foreach ($item['children'] as $child)
+                                    <flux:navmenu.item :href="$child['url']" :aria-current="$child['current'] ? 'page' : null" :wire:navigate="$child['navigate']">{{ $child['label'] }}</flux:navmenu.item>
+                                @endforeach
+                            </flux:navmenu>
+                        </flux:dropdown>
+                    @else
+                        <flux:navbar.item :href="$item['url']" :current="$item['current']" :wire:navigate="$item['navigate']">{{ $item['label'] }}</flux:navbar.item>
+                    @endif
                 @endforeach
             </flux:navbar>
 
