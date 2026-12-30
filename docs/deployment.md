@@ -129,6 +129,12 @@ Changing the time or place of a published event emails everyone signed up, with 
 
 ## Members and safety class records
 
+In the member panel, **Members** shows a card for each person who chose to be listed: photo, name, town and the start of their bio. The card opens their profile with the full bio, their skills and other terms, and a gallery. A term there finds everyone else who has it. With **Show, tell and ask** on, the profile also has their recent posts, the photos in them and the questions they solved; with **Who is going** on, the events they are going to.
+
+Members add up to 12 gallery photos in their own profile. The first is the cover of their card. The photos are kept like the ones in conversations, so the field only shows when `RESOURCES_DISK` is set.
+
+In code, link a name with `$person->profileUrl($viewer)`. It is null when that person is not listed or the viewer may not look.
+
 In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them.
 
 A community manager can also add and suspend members once an admin allows it: in the Admin panel, edit the person in **Users** and check **Add and suspend members** below their role. It is off until then; admins always can. They then get:

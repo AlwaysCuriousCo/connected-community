@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Storage;
 use Spatie\Image\Enums\Fit;
 use Spatie\Image\Image;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -35,14 +36,15 @@ trait HasPhotos
      * Drawn again before it is kept, which shrinks it and drops what phones
      * add, such as where it was taken.
      */
-    public function addPhoto(string $path): void
+    public function addPhoto(string $path): Media
     {
         $directory = TemporaryDirectory::make();
 
         try {
             $copy = $directory->path('photo.jpg');
             Image::load($path)->fit(Fit::Max, 1600, 1600)->save($copy);
-            $this->addMedia($copy)->toMediaCollection('photos');
+
+            return $this->addMedia($copy)->toMediaCollection('photos');
         } finally {
             $directory->delete();
         }
