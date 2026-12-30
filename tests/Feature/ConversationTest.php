@@ -87,14 +87,15 @@ class ConversationTest extends TestCase
         $author = User::factory()->create();
         $listed = User::factory()->create(['name' => 'Lena Listed', 'directory_visible' => true]);
         $private = User::factory()->create(['name' => 'Lena Private']);
+        $shorter = User::factory()->create(['name' => 'Len', 'directory_visible' => true]);
         $thread = Livewire::actingAs($author)->test(ConversationThread::class, ['subject' => Event::factory()->create()]);
 
         $thread->call('people', 'lena')->assertReturned([['id' => $listed->id, 'name' => 'Lena Listed']]);
-        $thread->set('body', 'Ask @Lena Listed or @Lena Private <script>')->set('mentions', [$listed->id, $private->id])->call('post')
+        $thread->set('body', 'Ask @Lena Listed or @Lena Private <script>')->set('mentions', [$listed->id, $private->id, $shorter->id])->call('post')
             ->assertSeeHtml('<strong>@Lena Listed</strong> or @Lena Private &lt;script&gt;');
 
         Notification::assertSentTo($listed, fn (CommentPosted $sent): bool => $sent->isMention);
-        Notification::assertNotSentTo($private, CommentPosted::class);
+        Notification::assertNotSentTo([$private, $shorter], CommentPosted::class);
     }
 
     public function test_photos_are_redrawn_and_only_served_to_people_who_can_read_the_conversation(): void
@@ -116,6 +117,8 @@ class ConversationTest extends TestCase
 
         $this->get(route('comments.photo', [$comment, $photo->id]))->assertOk();
         $this->actingAs(User::factory()->unverified()->create())->get(route('comments.photo', [$comment, $photo->id]))->assertNotFound();
+        auth()->logout();
+        $this->get(route('comments.photo', [$comment, $photo->id]))->assertNotFound();
 
         $event->delete();
         $this->assertDatabaseEmpty('media');

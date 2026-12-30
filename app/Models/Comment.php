@@ -56,10 +56,10 @@ class Comment extends Model implements HasMedia
         return $this->user_id === $user->getKey();
     }
 
-    /** Whether the text says @Their Name. */
+    /** Whether the text says @Their Name, and not the start of a longer one. */
     public function names(User $user): bool
     {
-        return Str::contains($this->body, "@{$user->name}");
+        return Str::isMatch('/@'.preg_quote($user->name, '/').'(?![\p{L}\p{N}])/u', $this->body);
     }
 
     /**
