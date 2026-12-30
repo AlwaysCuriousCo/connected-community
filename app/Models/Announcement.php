@@ -56,9 +56,15 @@ class Announcement extends Model implements Feedable, HasMedia
         return route('news.show', $this);
     }
 
+    /** Answers to a message for certain people would show them who else got it. */
+    public function hasOpenAudience(): bool
+    {
+        return $this->is_public || $this->lists->isEmpty();
+    }
+
     public function conversationOpenTo(User $user): bool
     {
-        return $user->canTakePart() && static::query()->published()->visibleTo($user)->whereKey($this)->exists();
+        return $this->hasOpenAudience() && $user->canTakePart() && static::query()->published()->visibleTo($user)->whereKey($this)->exists();
     }
 
     /** @return array<int, int> */

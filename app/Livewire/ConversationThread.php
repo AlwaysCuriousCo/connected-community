@@ -179,7 +179,7 @@ class ConversationThread extends Component
     {
         $user = $this->reader();
 
-        return $this->aboutSubject()->mentionable()
+        return $this->aboutSubject()->mentionable($user)
             ->whereKeyNot($user)
             ->whereLike('name', '%'.addcslashes($search, '%_\\').'%')
             ->orderBy('name')

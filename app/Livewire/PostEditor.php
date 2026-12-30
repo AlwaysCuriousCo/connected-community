@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Enums\Feature;
 use App\Livewire\Concerns\UploadsPhotos;
 use App\Models\Post;
 use App\Models\PostType;
@@ -116,7 +117,7 @@ class PostEditor extends Component
     private function writer(): User
     {
         $user = auth()->user();
-        abort_unless($user !== null && ($this->post ? $this->post->isOpenTo($user) && $this->post->isBy($user) : $user->canTakePart()), 403);
+        abort_unless($user !== null && Feature::Posts->enabled() && ($this->post ? $this->post->isOpenTo($user) && $this->post->isBy($user) : $user->canTakePart()), 403);
 
         return $user;
     }

@@ -18,7 +18,7 @@
             {!! str($announcement->body)->sanitizeHtml() !!}
         </div>
 
-        @if (\App\Enums\Feature::Conversations->enabled())
+        @if (\App\Enums\Feature::Conversations->enabled() && $announcement->hasOpenAudience())
             <livewire:conversation-thread :subject="$announcement" />
         @endif
     </article>
