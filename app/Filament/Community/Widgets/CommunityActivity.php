@@ -3,29 +3,18 @@
 namespace App\Filament\Community\Widgets;
 
 use App\Enums\Role;
+use App\Filament\Widgets\ActivityFeed;
 use Filament\Facades\Filament;
-use Filament\Widgets\Widget;
-use Illuminate\Support\Collection;
-use Livewire\Attributes\Locked;
 use Storyfeed\Facades\Storyfeed;
-use Storyfeed\Support\FeedItem;
+use Storyfeed\FeedBuilder;
 
 /**
- * What has been happening, newest first. For staff: it names members-only
- * events, resources waiting for review and everyone who registers.
+ * Every story, for staff: it names members-only events, resources waiting
+ * for review and everyone who registers. Members get MemberActivity.
  */
-class CommunityActivity extends Widget
+class CommunityActivity extends ActivityFeed
 {
-    private const PAGE_SIZE = 15;
-
     protected static ?int $sort = 1;
-
-    protected string $view = 'filament.community.widgets.community-activity';
-
-    protected int|string|array $columnSpan = 'full';
-
-    #[Locked]
-    public int $limit = self::PAGE_SIZE;
 
     /** Asked here as well as at the panel door, which may open to people who should not see everyone. */
     public static function canView(): bool
@@ -33,21 +22,13 @@ class CommunityActivity extends Widget
         return (bool) Filament::auth()->user()?->hasAnyRole(Role::panels()['community']);
     }
 
-    public function showMore(): void
+    protected function feed(): FeedBuilder
     {
-        $this->limit += self::PAGE_SIZE;
+        return Storyfeed::feed();
     }
 
-    /**
-     * @return array{stories: Collection<int, FeedItem>, hasMore: bool}
-     */
-    protected function getViewData(): array
+    protected function emptyMessage(): string
     {
-        $stories = Storyfeed::feed()->limit($this->limit + 1)->get();
-
-        return [
-            'stories' => $stories->take($this->limit),
-            'hasMore' => $stories->count() > $this->limit,
-        ];
+        return 'Nothing yet. New registrations, events, news, resources and members will show up here.';
     }
 }

@@ -19,6 +19,7 @@ enum Feature: string implements HasLabel
     case FinancePanel = 'finance_panel';
     case Attendees = 'attendees';
     case EventRecaps = 'event_recaps';
+    case ActivityFeed = 'activity_feed';
     case Conversations = 'conversations';
     case Posts = 'posts';
     case AskWhoKnows = 'ask_who_knows';
@@ -34,6 +35,7 @@ enum Feature: string implements HasLabel
             self::FinancePanel => 'Create separate finance control panel',
             self::Attendees => 'Who is going',
             self::EventRecaps => 'Event follow-ups',
+            self::ActivityFeed => 'Activity on the member dashboard',
             self::Conversations => 'Conversations',
             self::Posts => 'Show, tell and ask',
             self::AskWhoKnows => 'Ask the people who know',
@@ -52,6 +54,7 @@ enum Feature: string implements HasLabel
                 .(MembershipMode::chargesDues() ? '' : ' It makes no difference now, because this community does not collect dues.'),
             self::Attendees => 'Members see who is coming on each event page, and can answer Going or Maybe to drop-in events. Only people listed in the directory are named.',
             self::EventRecaps => 'The morning after an event, people who came are invited to share photos and what they learned, and the presenter is asked for slides.',
+            self::ActivityFeed => 'Members see new events, news, resources and members on their dashboard, and who is going when that is switched on. Only people listed in the directory are named, and each member sees only what is open to them.',
             self::Conversations => 'Members can talk about each event, news item and resource, with photos and mentions. Only people who can see the page itself can read what is said there.',
             self::Posts => 'Members post what they made or learned, or ask for help, with photos. Only members see it. The kinds of post are under Post types.',
             self::AskWhoKnows => 'A question can name the skills it is about. A few members who listed one are invited to answer, taking turns. If nobody has after a day, a few more are asked and community managers are told.',

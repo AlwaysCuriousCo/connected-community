@@ -5,8 +5,11 @@ namespace App\Models;
 use App\Events\RegistrationChanged;
 use App\States\Registration\Cancelled;
 use App\States\Registration\RegistrationState;
+use App\States\Registration\Waitlisted;
 use Database\Factories\RegistrationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,6 +57,18 @@ class Registration extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * On a waitlist and able to move up. Suspended members are passed over.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function waitingInLine(Builder $query): void
+    {
+        $query->whereState('state', Waitlisted::class)
+            ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'));
     }
 
     /**

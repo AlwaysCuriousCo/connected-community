@@ -11,7 +11,7 @@ class ListDirectory extends ListRecords
 {
     protected static string $resource = DirectoryResource::class;
 
-    protected static ?string $title = 'Member directory';
+    protected static ?string $title = 'Members';
 
     protected function getHeaderActions(): array
     {

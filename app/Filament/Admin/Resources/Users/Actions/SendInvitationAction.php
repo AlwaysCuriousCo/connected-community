@@ -20,12 +20,12 @@ class SendInvitationAction
             ->icon('heroicon-o-envelope')
             ->requiresConfirmation()
             ->modalDescription(fn (User $record): string => "Email {$record->email} a new link to choose their password. Earlier links stop working.")
-            ->visible(fn (User $record): bool => ! $record->hasVerifiedEmail() && ! $record->isSuspended())
+            ->visible(fn (User $record): bool => ! $record->hasVerifiedEmail() && ! $record->isSuspended() && (bool) auth()->user()?->managesMembers())
             ->action(fn (User $record) => self::send($record));
     }
 
     /**
-     * Send the invitation and tell the signed-in admin how it went.
+     * Send the invitation and tell whoever is signed in how it went.
      */
     public static function send(User $user): void
     {

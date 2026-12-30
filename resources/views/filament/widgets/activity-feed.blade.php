@@ -4,9 +4,10 @@
             :page="$stories"
             rail="actor"
             :viewer="auth()->user()"
+            :timezone="$timezone"
             :renderers="['glyph' => fn (string $glyph): string => svg('heroicon-o-'.$glyph)->toHtml()]"
         >
-            <x-slot name="empty">Nothing yet. New registrations, events, news, resources and members will show up here.</x-slot>
+            <x-slot name="empty">{{ $emptyMessage }}</x-slot>
         </x-storyfeed::feed>
 
         @if ($hasMore)

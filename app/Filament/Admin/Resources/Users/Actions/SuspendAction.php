@@ -17,8 +17,7 @@ final class SuspendAction
             ->modalHeading(fn (User $record): string => "Suspend {$record->name}?")
             ->modalDescription('They are signed out and cannot sign in or register for events. Their registrations, memberships and safety records are kept, and you can restore them at any time.')
             ->modalSubmitActionLabel('Suspend')
-            // Suspending yourself would lock you out of the only screen that undoes it.
-            ->visible(fn (User $record): bool => ! $record->isSuspended() && ! $record->is(auth()->user()))
+            ->visible(fn (User $record): bool => ! $record->isSuspended() && (bool) auth()->user()?->canSuspend($record))
             ->action(fn (User $record) => $record->suspend())
             ->successNotificationTitle('Member suspended');
     }

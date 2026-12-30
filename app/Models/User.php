@@ -4,10 +4,13 @@ namespace App\Models;
 
 use App\Enums\CredentialType;
 use App\Enums\MembershipMode;
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Events\MemberJoined;
+use App\Filament\Member\Resources\Directory\DirectoryResource;
 use App\Notifications\UserInvitation;
 use App\States\Registration\Attended;
+use App\Support\MemberFeed;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -118,10 +121,32 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
         return $this->getFirstMediaUrl('avatar', 'thumb') ?: null;
     }
 
-    /** Their picture in the story feed. Without one the feed draws initials. */
+    /**
+     * Where the story feed links to, and their picture. Without one the feed
+     * draws initials. In the member feed, people the viewer may not look up,
+     * such as unlisted staff who published something, go unnamed.
+     */
     public static function feedMedia(FeedContext $context): ?FeedMedia
     {
-        return FeedMedia::make(icon: $context->model(with: ['media'])?->getFilamentAvatarUrl());
+        $user = $context->model(with: ['media']);
+
+        if ($context->feed() !== MemberFeed::name()) {
+            return FeedMedia::make(
+                route('filament.community.resources.members.view', ['record' => $context->routeKey()]),
+                icon: $user?->getFilamentAvatarUrl(),
+            );
+        }
+
+        $viewer = auth()->user();
+
+        if ($user === null || ! MemberFeed::mayName($user, $viewer)) {
+            return FeedMedia::make(label: 'An organizer', initials: 'O');
+        }
+
+        return FeedMedia::make(
+            $user->isInDirectory() && DirectoryResource::isOpenTo($viewer) ? DirectoryResource::getUrl(parameters: ['search' => $user->name], panel: 'member') : null,
+            icon: $user->getFilamentAvatarUrl(),
+        );
     }
 
     /**
@@ -234,6 +259,23 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
     public function isActiveAdmin(): bool
     {
         return ! $this->isSuspended() && $this->hasAnyRole([Role::Admin]);
+    }
+
+    /** Admins, and the community managers an admin chose, may add and suspend members. */
+    public function managesMembers(): bool
+    {
+        return $this->isActiveAdmin()
+            || ($this->managesCommunity() && $this->checkPermissionTo(Permission::ManageMembers));
+    }
+
+    /**
+     * Only admins may shut out or let back in someone with a staff role.
+     * Nobody can suspend themselves: it would lock them out of undoing it.
+     */
+    public function canSuspend(self $user): bool
+    {
+        return ! $user->is($this)
+            && ($this->isActiveAdmin() || ($this->managesMembers() && $user->roles->isEmpty()));
     }
 
     /**
