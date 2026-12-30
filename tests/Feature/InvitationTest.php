@@ -82,14 +82,23 @@ class InvitationTest extends TestCase
     public function test_a_mail_failure_keeps_the_account_and_tells_the_admin(): void
     {
         $this->actAsAdmin();
-        $this->mock(Dispatcher::class)->shouldReceive('send')->andThrow(new RuntimeException('Mail is down'));
+        $mailIsDown = true;
+        $this->mock(Dispatcher::class)->shouldReceive('send')->twice()->andReturnUsing(function () use (&$mailIsDown): void {
+            throw_if($mailIsDown, new RuntimeException('Mail is down'));
+        });
 
         Livewire::test(CreateUser::class)
             ->fillForm(['name' => 'Nick', 'email' => 'nick@example.com'])
             ->call('create')
             ->assertNotified('The invitation could not be sent');
 
-        $this->assertDatabaseHas('users', ['email' => 'nick@example.com']);
+        $nick = User::where('email', 'nick@example.com')->sole();
+
+        // Mail works again: resending at once must not be throttled.
+        $mailIsDown = false;
+        Livewire::test(ListUsers::class)
+            ->callTableAction('sendInvitation', $nick)
+            ->assertNotified('Invitation sent to nick@example.com');
     }
 
     public function test_accepting_sets_the_password_verifies_the_email_and_signs_in(): void
