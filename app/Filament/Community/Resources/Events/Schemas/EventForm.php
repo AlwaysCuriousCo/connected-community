@@ -3,9 +3,13 @@
 namespace App\Filament\Community\Resources\Events\Schemas;
 
 use App\Enums\TaxonomySubject;
+use App\Filament\Community\Resources\Credentials\CredentialResource;
+use App\Filament\Community\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\Forms\TaxonomyFields;
 use App\Models\Event;
+use App\Models\Location;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -16,6 +20,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 class EventForm
 {
@@ -34,13 +39,25 @@ class EventForm
                             ->columnSpanFull(),
                         ...TaxonomyFields::for(TaxonomySubject::Events),
                         Select::make('location_id')
-                            ->relationship('location', 'name')
+                            ->relationship('location', 'name', fn (Builder $query) => $query->unless(
+                                auth()->user()->managesCommunity(),
+                                fn (Builder $query) => $query->whereKey(auth()->user()->managedLocations->modelKeys()),
+                            ))
+                            ->getOptionLabelFromRecordUsing(fn (Location $record): string => $record->is_public ? $record->name : "{$record->name} (private)")
+                            ->required(fn (): bool => ! auth()->user()->managesCommunity())
                             ->searchable()
                             ->preload()
                             ->createOptionForm([
                                 TextInput::make('name')->required(),
                                 TextInput::make('address'),
-                            ]),
+                                LocationForm::publicToggle(),
+                            ])
+                            ->createOptionUsing(function (array $data): int {
+                                Gate::authorize('create', Location::class);
+
+                                return Location::create($data)->getKey();
+                            })
+                            ->createOptionAction(fn (Action $action) => $action->visible(fn (): bool => Gate::allows('create', Location::class))),
                         DateTimePicker::make('starts_at')
                             ->required()
                             ->seconds(false),
@@ -77,7 +94,15 @@ class EventForm
                             ->default(0)
                             ->required(),
                         Toggle::make('members_only'),
-                        Toggle::make('requires_safety_class'),
+                        Toggle::make('requires_safety_class')
+                            ->helperText('Only people with a current safety class on record can register.')
+                            ->hintAction(
+                                Action::make('credentials')
+                                    ->label('View records')
+                                    ->url(fn (): string => CredentialResource::getUrl())
+                                    ->visible(fn (): bool => CredentialResource::canAccess())
+                                    ->openUrlInNewTab(),
+                            ),
                         TextInput::make('stream_url')
                             ->label('Live stream URL')
                             ->url(),

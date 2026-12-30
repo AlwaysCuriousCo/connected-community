@@ -2,6 +2,7 @@
 
 namespace App\Filament\Community\Pages;
 
+use App\Filament\Community\Concerns\ForCommunityManagers;
 use App\Filament\Forms\TaxonomyFields;
 use App\Models\Taxonomy;
 use App\Models\Term;
@@ -29,12 +30,11 @@ use function Filament\Support\original_request;
 
 /**
  * The terms of one taxonomy: add, rename, reorder, merge duplicates,
- * delete. Each taxonomy gets its own menu entry. The panel itself is only
- * open to admins and community managers; see Role::panels().
+ * delete. Each taxonomy gets its own menu entry.
  */
 class ManageTerms extends Page implements HasTable
 {
-    use InteractsWithTable;
+    use ForCommunityManagers, InteractsWithTable;
 
     protected static ?string $slug = 'taxonomies/{taxonomy}';
 

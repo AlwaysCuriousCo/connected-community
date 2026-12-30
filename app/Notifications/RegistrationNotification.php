@@ -53,6 +53,12 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             && (! $this->registration->event->startsWithinReminderWindow() || $this->claimReminder());
     }
 
+    /** This person now has the event's current time and place. */
+    public function afterSending(User $notifiable, string $channel, mixed $response): void
+    {
+        Registration::query()->whereKey($this->registration->getKey())->update(['informed_at' => now()]);
+    }
+
     /**
      * The email did not go out, so let the hourly run send a reminder.
      */
@@ -111,7 +117,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     {
         $event = $this->registration->event;
         $showDetails = $event->detailsVisibleTo($notifiable);
-        $location = $showDetails ? $event->location : null;
+        $location = $event->locationVisibleTo($notifiable) ? $event->location : null;
 
         $times = EventTimes::for($event, $notifiable);
         $when = "{$times->day()}, {$times->hours()}";
@@ -136,7 +142,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             $message->line("**Live stream:** [Watch online]({$event->stream_url})");
         }
 
-        if ($event->price_cents > 0 && ! $this->registration->paid_at) {
+        if ($event->price_cents > 0 && ! $this->registration->paid_at && $this->registration->state->holdsSeat() && ! $event->isCancelled()) {
             $message->line("Payment of {$event->priceLabel()} is due before the event.");
         }
 

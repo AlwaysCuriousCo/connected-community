@@ -3,6 +3,7 @@
 use App\Http\Controllers\Public\AnnouncementController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\LocationController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\ResourceController;
@@ -16,6 +17,8 @@ Route::get('/events', [EventController::class, 'index'])->name('events.index');
 Route::get('/events/past', [EventController::class, 'index'])->name('events.past');
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 Route::get('/events/{event}/calendar.ics', [EventController::class, 'calendar'])->name('events.calendar');
+
+Route::get('/locations/{location}', [LocationController::class, 'show'])->name('locations.show');
 
 Route::get('/news', [AnnouncementController::class, 'index'])->name('news.index');
 Route::get('/news/{announcement}', [AnnouncementController::class, 'show'])->name('news.show');

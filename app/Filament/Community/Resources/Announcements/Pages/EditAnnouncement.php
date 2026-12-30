@@ -17,6 +17,9 @@ class EditAnnouncement extends EditRecord
 {
     protected static string $resource = AnnouncementResource::class;
 
+    /** The item and who it is for are saved together, so it is never briefly visible to everyone. */
+    protected ?bool $hasDatabaseTransactions = true;
+
     protected function afterSave(): void
     {
         AnnouncementForm::saveLists($this->getRecord(), $this->data);

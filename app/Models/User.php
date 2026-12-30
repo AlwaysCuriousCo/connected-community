@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CredentialType;
 use App\Enums\MembershipMode;
 use App\Enums\Role;
+use App\Events\MemberJoined;
 use App\Notifications\UserInvitation;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -30,14 +32,18 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
+use Storyfeed\Concerns\InteractsWithFeed;
+use Storyfeed\Contracts\Feedable;
+use Storyfeed\FeedContext;
+use Storyfeed\FeedMedia;
 use Throwable;
 
 #[Fillable(['name', 'email', 'password', 'bio', 'location', 'timezone', 'directory_visible'])]
 #[Hidden(['password', 'remember_token', 'google_id'])]
-class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
+class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Concerns\ChoosesNotifications, Concerns\HasTerms, HasFactory, HasRoles, InteractsWithMedia, Notifiable;
+    use Concerns\ChoosesNotifications, Concerns\HasTerms, HasFactory, HasRoles, InteractsWithFeed, InteractsWithMedia, Notifiable;
 
     /** Password broker for invitation links (config/auth.php). */
     public const INVITATION_BROKER = 'invitations';
@@ -57,10 +63,21 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updated(function (self $user): void {
+            if ($user->hasVerifiedEmail() && $user->getOriginal('email_verified_at') === null) {
+                MemberJoined::dispatch($user);
+            }
+        });
+    }
+
     /**
      * Panels bypass the web middleware group, so this is the one place
      * panel access is decided. The member panel is open to any user, and
      * finance is closed to everyone while the community collects no dues.
+     * The community panel also lets in location managers; what they find there
+     * is limited by the policies and ForCommunityManagers.
      * Filament also checks this at sign-in and password reset, so a
      * suspended user is refused there too.
      */
@@ -72,6 +89,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
 
         if ($panel->getId() === 'finance' && ! MembershipMode::chargesDues()) {
             return false;
+        }
+
+        if ($panel->getId() === 'community') {
+            return $this->managesEvents();
         }
 
         $roles = Role::panels()[$panel->getId()] ?? null;
@@ -94,6 +115,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
         return $this->getFirstMediaUrl('avatar', 'thumb') ?: null;
     }
 
+    /** Their picture in the story feed. Without one the feed draws initials. */
+    public static function feedMedia(FeedContext $context): ?FeedMedia
+    {
+        return FeedMedia::make(icon: $context->model(with: ['media'])?->getFilamentAvatarUrl());
+    }
+
     /**
      * People other members may look up: opted in, verified, not suspended.
      *
@@ -105,6 +132,30 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
         $query->where('directory_visible', true)
             ->whereNotNull('email_verified_at')
             ->whereNull('suspended_at');
+    }
+
+    /** The single-person form of the inDirectory() query. */
+    public function isInDirectory(): bool
+    {
+        return $this->directory_visible && $this->hasVerifiedEmail() && ! $this->isSuspended();
+    }
+
+    /**
+     * The query form of isMember(): keep the two in step.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function members(Builder $query): void
+    {
+        $query->whereNull('suspended_at');
+
+        match (MembershipMode::current()) {
+            MembershipMode::Account => $query->whereNotNull('email_verified_at'),
+            MembershipMode::Paid => $query->whereHas('currentMembership', fn (Builder $query) => $query
+                ->whereDate('starts_at', '<=', today())
+                ->whereDate('expires_at', '>=', today())),
+        };
     }
 
     /**
@@ -145,6 +196,24 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
         ])->save();
 
         event(new Verified($this));
+    }
+
+    /** Admins and community managers: everything in the community panel. */
+    public function managesCommunity(): bool
+    {
+        return ! $this->isSuspended() && $this->hasAnyRole(Role::panels()['community']);
+    }
+
+    /** Whether there are any events they could manage: all, or those at their locations. */
+    public function managesEvents(): bool
+    {
+        return $this->managesCommunity() || (! $this->isSuspended() && $this->managedLocations->isNotEmpty());
+    }
+
+    /** Whether they manage this location and its events. Null is an event without a location. */
+    public function managesLocation(?int $locationId): bool
+    {
+        return $this->managesCommunity() || (! $this->isSuspended() && $this->managedLocations->contains($locationId));
     }
 
     public function isActiveAdmin(): bool
@@ -220,6 +289,14 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     public function credentials(): HasMany
     {
         return $this->hasMany(Credential::class);
+    }
+
+    /**
+     * @return BelongsToMany<Location, $this>
+     */
+    public function managedLocations(): BelongsToMany
+    {
+        return $this->belongsToMany(Location::class)->withTimestamps();
     }
 
     /**

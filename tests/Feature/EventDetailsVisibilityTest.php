@@ -110,9 +110,31 @@ class EventDetailsVisibilityTest extends TestCase
     {
         $event = $this->membersOnlyEvent();
         $event->update(['members_only' => false]);
+        $event->location->update(['is_public' => true]);
 
         $this->get(route('events.show', $event))->assertOk()->assertSee('12 Secret Lane')->assertSee('stream.example.com');
         $this->get('/events')->assertOk()->assertSee('Hidden Barn');
+    }
+
+    public function test_a_private_location_is_hidden_from_guests_and_non_members_even_on_an_open_event(): void
+    {
+        $event = $this->membersOnlyEvent();
+        $event->update(['members_only' => false]);
+        $outsider = User::factory()->create();
+        $seated = User::factory()->create();
+        $event->registrations()->forceCreate(['user_id' => $seated->id, 'state' => Confirmed::class]);
+
+        foreach ([null, $outsider] as $viewer) {
+            $viewer && $this->actingAs($viewer);
+
+            foreach (['/', '/events', route('events.show', $event), route('events.calendar', $event)] as $url) {
+                $this->get($url)->assertOk()->assertSee('Shop Night')->assertDontSee(['Hidden Barn', '12 Secret Lane', 'Secret+Lane']);
+            }
+        }
+
+        foreach ([$this->member(), $seated] as $viewer) {
+            $this->actingAs($viewer)->get(route('events.show', $event))->assertSee('12 Secret Lane');
+        }
     }
 
     public function test_locations_without_an_address_have_no_map_link(): void

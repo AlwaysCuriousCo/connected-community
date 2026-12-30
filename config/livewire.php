@@ -19,4 +19,14 @@ return [
         'cleanup' => true,
     ],
 
+    // Livewire allows 10 levels, which rejects every edit to formatted text in
+    // the page builder: a list in a tab in a section column is over 30 deep.
+    // These replace the package's whole payload list, so all are repeated.
+    'payload' => [
+        'max_size' => 1024 * 1024,
+        'max_nesting_depth' => 50,
+        'max_calls' => 50,
+        'max_components' => 200,
+    ],
+
 ];

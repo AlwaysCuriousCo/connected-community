@@ -40,9 +40,9 @@ class EditEvent extends EditRecord
                 ])
                 ->action(fn (Event $record, array $data) => $record->cancel($data['note']))
                 ->successNotificationTitle('Event cancelled'),
-            // Deleting tells nobody, so it is only offered when nobody is waiting for the event.
+            // Deleting tells nobody, so it is only offered when nobody is waiting for the event, also while it is unpublished.
             DeleteAction::make()
-                ->visible(fn (Event $record): bool => ! $record->isExpected() || $record->peopleExpectingIt()->doesntExist()),
+                ->visible(fn (Event $record): bool => $record->isCancelled() || $record->starts_at->isPast() || $record->peopleExpectingIt()->doesntExist()),
         ];
     }
 }
