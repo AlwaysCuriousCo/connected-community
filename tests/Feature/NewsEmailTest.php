@@ -79,6 +79,20 @@ class NewsEmailTest extends TestCase
         $this->assertSame([1, 1, 1], $people->map(fn (User $user): int => $user->notifications()->count())->all());
     }
 
+    public function test_turning_the_email_off_stops_what_is_still_waiting_to_go_out(): void
+    {
+        config(['queue.default' => 'database']);
+        User::factory(2)->create();
+        $news = Announcement::factory()->create(['email_members' => true]);
+        $this->artisan('news:send-emails');
+
+        $news->update(['email_members' => false]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
+
+        $this->assertEmpty(Mail::mailer()->getSymfonyTransport()->messages());
+        $this->assertNull($news->fresh()->emailed_at);
+    }
+
     public function test_the_email_carries_the_whole_item_without_anything_unsafe(): void
     {
         User::factory()->create();

@@ -9,6 +9,12 @@ use Illuminate\Notifications\Messages\MailMessage;
 
 class EventCancelled extends RegistrationNotification
 {
+    /** Unlike the reminder, there is no later email to fall back on, so try again. */
+    public int $tries = 3;
+
+    /** @var array<int, int> */
+    public array $backoff = [60, 600];
+
     public function shouldSend(User $notifiable, string $channel): bool
     {
         return $this->registration->event->isCancelled()
@@ -17,7 +23,6 @@ class EventCancelled extends RegistrationNotification
             && ! $notifiable->isSuspended();
     }
 
-    /** Unlike the reminder, there is no later email to fall back on. */
     public function failed(): void
     {
         //

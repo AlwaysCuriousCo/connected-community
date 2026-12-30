@@ -77,16 +77,17 @@ class Event extends Model implements Feedable, HasMedia
                 return;
             }
 
+            // First, so "you have a seat" is the email these people get, and it already has any new time or place.
+            if ($event->wasChanged(['capacity', 'published_at'])) {
+                DB::transaction(fn () => static::query()->lockForUpdate()->findOrFail($event->getKey())->promoteFromWaitlist());
+            }
+
             if ($event->wasChanged(EventChanged::DETAILS)) {
                 $before = Arr::map(array_flip(EventChanged::DETAILS), fn (int $index, string $detail): mixed => $event->getRawOriginal($detail));
 
                 $event->peopleExpectingIt()->eachById(
                     fn (Registration $registration) => $registration->user->notify(new EventChanged($registration, $before)),
                 );
-            }
-
-            if ($event->wasChanged('capacity')) {
-                DB::transaction(fn () => static::query()->lockForUpdate()->findOrFail($event->getKey())->promoteFromWaitlist());
             }
         });
     }
@@ -177,6 +178,12 @@ class Event extends Model implements Feedable, HasMedia
         return ! $this->isCancelled() && $this->published_at?->isPast() && $this->starts_at->isFuture();
     }
 
+    /** Deleting tells nobody, so not while people are waiting for the event, also when it is unpublished. */
+    public function canBeDeleted(): bool
+    {
+        return $this->isCancelled() || $this->starts_at->isPast() || $this->peopleExpectingIt()->doesntExist();
+    }
+
     /**
      * Took place already, the latest first.
      *
@@ -244,7 +251,7 @@ class Event extends Model implements Feedable, HasMedia
     {
         return DB::transaction(function () use ($startsAt, $title): self {
             // Read fresh so counts selected by a table query are not copied as columns.
-            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note', 'recap_invited_at']);
+            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note', 'recap_invited_at', 'slides_asked_of']);
             $copy->title = $title ?? $this->title;
             $copy->starts_at = $startsAt;
             $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;
