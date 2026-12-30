@@ -48,4 +48,18 @@ class Announcement extends Model implements HasMedia
     {
         $query->whereNotNull('published_at')->where('published_at', '<=', now());
     }
+
+    /**
+     * Members-only news is for anyone signed in with a verified email,
+     * the same people who can open the member panel.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, ?User $user): void
+    {
+        if (! $user?->hasVerifiedEmail()) {
+            $query->where('is_public', true);
+        }
+    }
 }
