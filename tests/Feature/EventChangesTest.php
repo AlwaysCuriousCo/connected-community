@@ -181,7 +181,7 @@ class EventChangesTest extends TestCase
 
     private function work(): void
     {
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
     }
 
     private function clearMail(): void

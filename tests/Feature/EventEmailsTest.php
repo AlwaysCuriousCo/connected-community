@@ -150,7 +150,7 @@ class EventEmailsTest extends TestCase
         $this->artisan('events:send-reminders');
         $this->artisan('events:send-reminders');
         $this->assertDatabaseCount('jobs', 2);
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
 
         $this->assertDatabaseCount('jobs', 0);
         $this->assertMailCount(1);
@@ -163,12 +163,12 @@ class EventEmailsTest extends TestCase
         $this->artisan('events:send-reminders');
 
         $registration->event->update(['starts_at' => now()->addMinutes(30)]);
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->artisan('events:send-reminders');
 
         // The notice of the change waits a few minutes, and is dropped because the reminder said it.
         $this->travel(6)->minutes();
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
 
         $this->assertDatabaseCount('jobs', 0);
         $this->assertMailCount(1);
@@ -182,12 +182,12 @@ class EventEmailsTest extends TestCase
         $this->artisan('events:send-reminders');
 
         $registration->event->update(['starts_at' => now()->addWeek()]);
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->assertMailCount(0);
 
         $this->travel(6)->days();
         $this->artisan('events:send-reminders');
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->assertMailCount(1);
     }
 
@@ -202,13 +202,13 @@ class EventEmailsTest extends TestCase
 
         config(['mail.default' => 'broken', 'mail.mailers.broken' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 1]]);
         $this->artisan('events:send-reminders')->assertSuccessful();
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->assertDatabaseCount('failed_jobs', 1);
         $this->assertNull($registration->fresh()->reminded_for);
 
         config(['mail.default' => 'array']);
         $this->artisan('events:send-reminders');
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->assertMailCount(1);
     }
 
@@ -220,7 +220,7 @@ class EventEmailsTest extends TestCase
 
         $event->update(['starts_at' => now()->addHours(22)]);
         $this->travel(6)->minutes();
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->artisan('events:send-reminders');
 
         $this->assertDatabaseCount('jobs', 0);
@@ -233,7 +233,7 @@ class EventEmailsTest extends TestCase
         $registration = Event::factory()->create(['starts_at' => now()->addHours(20)])->register(User::factory()->create());
 
         $registration->user->notifyNow(new EventReminder($registration));
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
 
         $this->assertDatabaseCount('jobs', 0);
         $this->assertMailCount(1);
@@ -248,12 +248,12 @@ class EventEmailsTest extends TestCase
             'mail.mailers.broken' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 1],
         ]);
         Event::factory()->create(['starts_at' => now()->addHours(20)])->register(User::factory()->create());
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->assertDatabaseCount('failed_jobs', 1);
 
         config(['mail.default' => 'array']);
         $this->artisan('events:send-reminders');
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
 
         $this->assertMailCount(1);
     }
