@@ -166,6 +166,10 @@ class ConversationTest extends TestCase
 
         $this->actingAs($member)->get(route('news.show', $message))->assertOk()->assertDontSee('Start the conversation');
         $this->assertFalse(Conversation::about($message->fresh())->isOpenTo($member));
+
+        // To everyone but one person says nothing about who that is.
+        $message->setLists([], ['user:'.User::factory()->create()->id]);
+        $this->assertTrue(Conversation::about($message->fresh())->isOpenTo($member));
     }
 
     public function test_a_guest_with_a_seat_cannot_search_the_directory(): void
