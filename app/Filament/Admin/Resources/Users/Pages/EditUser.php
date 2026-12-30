@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Users\Pages;
 
+use App\Filament\Admin\Resources\Users\Actions\ImpersonateAction;
 use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
 use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
 use App\Filament\Admin\Resources\Users\UserResource;
@@ -24,6 +25,7 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ImpersonateAction::make(),
             SuspendAction::make(),
             RestoreAction::make(),
             DeleteAction::make(),

@@ -116,6 +116,22 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
         return $this->timezone ?? config('app.timezone');
     }
 
+    public function isActiveAdmin(): bool
+    {
+        return ! $this->isSuspended() && $this->hasAnyRole([Role::Admin]);
+    }
+
+    /**
+     * Admins may use the site as anyone who can sign in, except each other:
+     * what one admin does must never look like another did it.
+     */
+    public function canImpersonate(self $user): bool
+    {
+        return $this->isActiveAdmin()
+            && ! $user->isSuspended()
+            && ! $user->isActiveAdmin();
+    }
+
     public function isSuspended(): bool
     {
         return $this->suspended_at !== null;

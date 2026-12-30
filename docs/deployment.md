@@ -36,6 +36,10 @@ Both are safe on every deployment: the seeder adds what is missing and never ove
 
 In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can invite and manage users.
 
+## Seeing the site as a member
+
+In the Admin panel, **Users > Impersonate** signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
+
 ## Settings in code
 
 Community settings live in `config/community.php`. Read them with `config()`, never `env()`: once the config is cached, `env()` returns nothing.

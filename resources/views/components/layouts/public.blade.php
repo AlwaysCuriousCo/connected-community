@@ -83,6 +83,8 @@
             <flux:text size="sm">&copy; {{ now()->year }} {{ config('app.name') }}</flux:text>
         </flux:footer>
 
+        @include('filament.impersonation-bar')
+
         @livewireScripts
         @fluxScripts
         @stack('scripts')
