@@ -11,6 +11,7 @@ use App\Filament\Community\Resources\Events\Pages\ListEvents;
 use App\Filament\Community\Resources\Events\RelationManagers\RegistrationsRelationManager;
 use App\Filament\Community\Resources\Locations\LocationResource;
 use App\Filament\Community\Resources\Locations\Pages\EditLocation;
+use App\Filament\Community\Widgets\CommunityActivity;
 use App\Models\Event;
 use App\Models\Location;
 use App\Models\Page;
@@ -46,7 +47,7 @@ class LocationManagerTest extends TestCase
 
     public function test_they_reach_only_locations_and_events_in_the_community_panel(): void
     {
-        $this->actingAs($this->manager)->get('/community')->assertOk();
+        $this->actingAs($this->manager)->get('/community')->assertOk()->assertDontSeeLivewire(CommunityActivity::class);
         $this->get('/admin')->assertForbidden();
         $this->get('/finance')->assertForbidden();
 
@@ -70,7 +71,7 @@ class LocationManagerTest extends TestCase
 
         Livewire::test(ListEvents::class)->assertCanSeeTableRecords([$event])->assertCanNotSeeTableRecords([$foreign, $unplaced]);
 
-        $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertOk();
+        $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertOk()->assertDontSee('View records');
         $this->get(EventResource::getUrl('edit', ['record' => $foreign]))->assertNotFound();
         $this->get(EventResource::getUrl('edit', ['record' => $unplaced]))->assertNotFound();
         $this->get(LocationResource::getUrl('edit', ['record' => $this->mine]))->assertOk();

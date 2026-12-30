@@ -3,6 +3,7 @@
 namespace App\Filament\Community\Resources\Events\Schemas;
 
 use App\Enums\TaxonomySubject;
+use App\Filament\Community\Resources\Credentials\CredentialResource;
 use App\Filament\Community\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\Forms\TaxonomyFields;
@@ -81,7 +82,15 @@ class EventForm
                             ->default(0)
                             ->required(),
                         Toggle::make('members_only'),
-                        Toggle::make('requires_safety_class'),
+                        Toggle::make('requires_safety_class')
+                            ->helperText('Only people with a current safety class on record can register.')
+                            ->hintAction(
+                                Action::make('credentials')
+                                    ->label('View records')
+                                    ->url(fn (): string => CredentialResource::getUrl())
+                                    ->visible(fn (): bool => CredentialResource::canAccess())
+                                    ->openUrlInNewTab(),
+                            ),
                         TextInput::make('stream_url')
                             ->label('Live stream URL')
                             ->url(),

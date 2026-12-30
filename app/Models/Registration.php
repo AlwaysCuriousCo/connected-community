@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Events\RegistrationChanged;
 use App\States\Registration\Cancelled;
 use App\States\Registration\RegistrationState;
 use Database\Factories\RegistrationFactory;
@@ -25,6 +26,17 @@ class Registration extends Model
             'paid_at' => 'datetime',
             'reminded_for' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::created(fn (self $registration) => RegistrationChanged::dispatch($registration));
+
+        static::updated(function (self $registration): void {
+            if ($registration->wasChanged('state')) {
+                RegistrationChanged::dispatch($registration, $registration->getOriginal('state'));
+            }
+        });
     }
 
     /**
