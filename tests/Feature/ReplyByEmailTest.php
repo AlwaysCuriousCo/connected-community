@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Feature;
+use App\Jobs\PostEmailReply;
 use App\Models\Comment;
 use App\Models\Conversation;
 use App\Models\Event;
@@ -11,6 +12,7 @@ use App\Notifications\CommentPosted;
 use App\Notifications\ReplyNotPosted;
 use App\Support\ReplyAddress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -33,7 +35,7 @@ class ReplyByEmailTest extends TestCase
         config([
             'community.membership' => 'account',
             'services.resend.key' => 're_test',
-            'services.resend.reply_domain' => 'reply.example.org',
+            'services.resend.reply_domain' => 'Reply.Example.org',
             'services.resend.webhook_secret' => 'whsec_'.base64_encode('secret'),
         ]);
         Feature::Conversations->switch(true);
@@ -85,6 +87,23 @@ class ReplyByEmailTest extends TestCase
         Notification::assertSentTo($this->member, ReplyNotPosted::class);
     }
 
+    public function test_photos_that_cannot_be_fetched_do_not_lose_the_text(): void
+    {
+        config(['filesystems.resources' => 'local']);
+        Http::fake([
+            '*/attachments*' => Http::response(status: 500),
+            '*' => Http::response(['from' => 'pat@example.com', 'text' => 'I will bring clamps.']),
+        ]);
+        $job = (new PostEmailReply('in_1', [ReplyAddress::for($this->conversation, $this->member)]))->withFakeQueueInteractions();
+
+        $this->assertThrows(fn () => $job->handle(), RequestException::class);
+        $this->assertDatabaseEmpty('comments');
+
+        $job->job->attempts = 3;
+        $job->handle();
+        $this->assertSame('I will bring clamps.', Comment::query()->sole()->body);
+    }
+
     public function test_out_of_office_messages_are_ignored(): void
     {
         $this->fakeEmail(['text' => 'I am away', 'headers' => ['Auto-Submitted' => 'auto-replied']]);
@@ -114,7 +133,7 @@ class ReplyByEmailTest extends TestCase
     private function fakeEmail(array $email, array $attachments = [], string $file = ''): void
     {
         Http::fake([
-            'api.resend.com/emails/receiving/in_1/attachments' => Http::response(['data' => $attachments]),
+            'api.resend.com/emails/receiving/in_1/attachments?limit=100' => Http::response(['data' => $attachments]),
             'api.resend.com/emails/receiving/in_1' => Http::response(['from' => 'Pat <Pat@example.com>', 'headers' => [], ...$email]),
             'files.example.com/1' => Http::response($file),
         ]);

@@ -57,10 +57,11 @@ class EmailReply
             return true;
         }
 
-        // "On Tue, Jan 5, 2027 at 9:00 AM Name <address> wrote:", which can wrap, then the quoted text.
-        $introduction = trim($line.' '.trim($lines[$index + 1] ?? '').' '.trim($lines[$index + 2] ?? ''));
+        // "On Tue, Jan 5, 2027 at 9:00 AM Name <address> wrote:", which can wrap. A person writing
+        // "On Sunday Sam wrote:" gives no year, time or address.
+        $introduction = implode("\n", array_map(trim(...), array_slice($lines, $index, 3)));
 
-        if (preg_match('/^On .{6,300}? wrote:/i', $introduction)) {
+        if (preg_match('/\AOn (.{6,300}?) wrote:$/ims', $introduction, $match) && preg_match('/\d{4}|\d:\d\d|@/', $match[1])) {
             return true;
         }
 

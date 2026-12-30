@@ -12,9 +12,11 @@ use DomainException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Str;
 
 /**
@@ -71,7 +73,17 @@ class PostEmailReply implements ShouldBeUnique, ShouldQueue
         }
 
         $text = EmailReply::text($email['text'] ?? null, $email['html'] ?? null);
-        $photos = $this->photos();
+
+        try {
+            $photos = $this->photos();
+        } catch (HttpClientException $exception) {
+            // What they wrote matters more than the photos, so do not hold it back for long.
+            if ($text === '' || $this->attempts() < 3) {
+                throw $exception;
+            }
+
+            $photos = [];
+        }
 
         if ($text === '' && $photos === []) {
             $this->explain($user, 'We found no text above the email you answered. Please write your answer at the top.');
@@ -91,6 +103,13 @@ class PostEmailReply implements ShouldBeUnique, ShouldQueue
             $this->explain($user, $exception->getMessage());
         } finally {
             array_map(unlink(...), $photos);
+        }
+    }
+
+    public function failed(): void
+    {
+        if ($target = ReplyAddress::find($this->addresses)) {
+            $this->explain($target['user'], 'Something went wrong on our side. Please answer on the website instead.');
         }
     }
 
@@ -128,11 +147,11 @@ class PostEmailReply implements ShouldBeUnique, ShouldQueue
             return [];
         }
 
-        return collect($this->resend()->get("emails/receiving/{$this->emailId}/attachments")->throw()->json('data'))
+        // Lazy, so it stops downloading once there are enough good ones.
+        return LazyCollection::make($this->resend()->get("emails/receiving/{$this->emailId}/attachments", ['limit' => 100])->throw()->json('data'))
             ->filter(fn (array $file): bool => in_array($file['content_type'] ?? null, ['image/jpeg', 'image/png', 'image/webp'], true)
                 && (int) ($file['size'] ?? 0) >= self::MIN_PHOTO_BYTES
                 && (int) ($file['size'] ?? 0) <= self::MAX_PHOTO_BYTES)
-            ->take(Comment::MAX_PHOTOS)
             ->map(function (array $file): ?string {
                 $path = tempnam(sys_get_temp_dir(), 'reply');
                 file_put_contents($path, Http::timeout(30)->get($file['download_url'])->throw()->body());
@@ -147,6 +166,7 @@ class PostEmailReply implements ShouldBeUnique, ShouldQueue
                 return null;
             })
             ->filter()
+            ->take(Comment::MAX_PHOTOS)
             ->values()
             ->all();
     }

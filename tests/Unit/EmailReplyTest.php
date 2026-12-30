@@ -33,7 +33,7 @@ class EmailReplyTest extends TestCase
 
     public function test_ordinary_text_is_not_cut(): void
     {
-        $text = "On Sunday I wrote a list:\n- clamps\n- glue\n\n> Do we need glue?\nYes.\n\nFrom: the shop, to: the hall.";
+        $text = "On Sunday I wrote a list:\n- clamps\n- glue\n\nOn Monday the 4th Sam wrote:\nBring 12 clamps.\n\n> Do we need glue?\nYes.\n\nFrom: the shop, to: the hall.";
 
         $this->assertSame($text, EmailReply::text($text, null));
     }
