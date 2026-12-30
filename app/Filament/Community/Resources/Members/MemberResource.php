@@ -11,8 +11,9 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Read-only list of current members for staff, including those who are not
- * in the member directory. Accounts are managed in the admin panel.
+ * Current members for staff, including those who are not in the member
+ * directory. Managers who may manage members also find everyone else here,
+ * and can add, suspend and restore people. The rest is in the admin panel.
  */
 class MemberResource extends Resource
 {
@@ -31,7 +32,14 @@ class MemberResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->members()->with(['terms', 'media']);
+        return parent::getEloquentQuery()
+            ->unless(self::managesMembers(), fn (Builder $query) => $query->members())
+            ->with(['terms', 'media', 'roles']);
+    }
+
+    public static function managesMembers(): bool
+    {
+        return (bool) auth()->user()?->managesMembers();
     }
 
     public static function canCreate(): bool

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Users\Schemas;
 
+use App\Enums\Permission;
 use App\Enums\TaxonomySubject;
 use App\Models\Taxonomy;
 use App\Models\User;
@@ -39,6 +40,11 @@ class UserInfolist
                             ->badge()
                             ->formatStateUsing(fn (string $state): string => Str::headline($state))
                             ->placeholder('No staff role'),
+                        TextEntry::make('permissions.name')
+                            ->label('Also allowed to')
+                            ->badge()
+                            ->formatStateUsing(fn (string $state): string => Permission::tryFrom($state)?->getLabel() ?? Str::headline($state))
+                            ->visible(fn (User $record): bool => $record->managesCommunity() && $record->permissions->isNotEmpty()),
                         TextEntry::make('suspended_at')
                             ->label('Suspended')
                             ->dateTime('M j, Y g:i A')

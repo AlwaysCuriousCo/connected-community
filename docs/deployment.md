@@ -36,7 +36,7 @@ Both are safe on every deployment: the seeder adds what is missing and never ove
 
 ## Inviting people
 
-In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can invite and manage users.
+In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can manage users there. Community managers can add members too, if an admin allows it: see [Members](#members-and-safety-class-records).
 
 ## Locations and their managers
 
@@ -96,7 +96,13 @@ Changing the time or place of a published event emails everyone signed up, with 
 
 ## Members and safety class records
 
-In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them. Suspended accounts are only in the Admin panel.
+In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them.
+
+A community manager can also add and suspend members once an admin allows it: in the Admin panel, edit the person in **Users** and check **Add and suspend members** below their role. It is off until then; admins always can. They then get:
+
+- **Add member**, which emails an invitation. It creates an ordinary account, never a staff one.
+- **Suspend** and **Restore** in the menu on each person, for as long as needed. They cannot do this to anyone with a staff role, or to themselves.
+- The **Not members** list, with people who have not accepted their invitation or have no current dues, and the **Suspended** list.
 
 Safety class and other credential records are not in the menu. Open them from **View records** beside **Requires safety class** when you edit an event, or at `/community/credentials`.
 
