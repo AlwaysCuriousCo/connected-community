@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Feature;
+use App\Enums\Role;
+use App\Notifications\CommentPosted;
+use DomainException;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What people say about one record. It has no privacy of its own: whoever
+ * the record is open to can read it and join in.
+ */
+#[Fillable(['subject_type', 'subject_id'])]
+class Conversation extends Model
+{
+    protected function casts(): array
+    {
+        return ['locked_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // One by one, so their photos are deleted too.
+        static::deleting(fn (self $conversation) => $conversation->comments()->eachById(fn (Comment $comment) => $comment->delete()));
+    }
+
+    /** The conversation about a record, made now if nobody has written yet. */
+    public static function about(Model $subject): self
+    {
+        return static::query()->createOrFirst([
+            'subject_type' => $subject->getMorphClass(),
+            'subject_id' => $subject->getKey(),
+        ])->setRelation('subject', $subject);
+    }
+
+    /**
+     * @return MorphTo<Model, $this>
+     */
+    public function subject(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /**
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function participants(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withPivot('muted_at');
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->locked_at !== null;
+    }
+
+    public function isOpenTo(User $user): bool
+    {
+        return Feature::Conversations->enabled()
+            && ! $user->isSuspended()
+            && (bool) $this->subject?->conversationOpenTo($user);
+    }
+
+    /**
+     * Add a comment, follow the conversation, and tell the people in it.
+     *
+     * @param  array<int, int>  $mentions  ids of people picked with @
+     * @param  array<int, string>  $photos  paths of image files
+     *
+     * @throws DomainException when this person cannot write here
+     */
+    public function post(User $author, string $body, array $mentions = [], array $photos = []): Comment
+    {
+        if (! $this->isOpenTo($author)) {
+            throw new DomainException('You cannot take part in this conversation.');
+        }
+
+        if ($this->isLocked() && ! $this->subject->conversationManagedBy($author)) {
+            throw new DomainException('This conversation is closed.');
+        }
+
+        return DB::transaction(function () use ($author, $body, $mentions, $photos): Comment {
+            $isFirst = $this->comments()->doesntExist();
+            $comment = new Comment(['body' => trim($body)]);
+            $comment->conversation()->associate($this);
+            $comment->author()->associate($author);
+            $mentioned = $this->mentionable()->whereKey(array_slice($mentions, 0, 10))->whereKeyNot($author)->get()
+                ->filter(fn (User $user): bool => $comment->names($user) && $this->isOpenTo($user));
+            $comment->mentions = $mentioned->map(fn (User $user): array => ['id' => $user->getKey(), 'name' => $user->name])->values()->all();
+            $comment->save();
+
+            foreach ($photos as $photo) {
+                $comment->addPhoto($photo);
+            }
+
+            $this->follow($author);
+            $this->tell($comment, $mentioned, $isFirst);
+
+            return $comment;
+        });
+    }
+
+    public function follow(User $user): void
+    {
+        $this->participants()->syncWithoutDetaching([$user->getKey() => ['muted_at' => null]]);
+    }
+
+    public function mute(User $user): void
+    {
+        $this->participants()->syncWithoutDetaching([$user->getKey() => ['muted_at' => now()]]);
+    }
+
+    public function isFollowedBy(User $user): bool
+    {
+        return $this->followers()->whereKey($user)->exists();
+    }
+
+    /**
+     * Everyone who joined in or belongs to the record, except who asked not to hear about it.
+     *
+     * @return Builder<User>
+     */
+    public function followers(): Builder
+    {
+        $rows = fn () => DB::table('conversation_user')->where('conversation_id', $this->getKey())->select('user_id');
+
+        return User::query()
+            ->where(fn (Builder $query) => $query
+                ->whereIn('id', $rows())
+                ->orWhereIn('id', $this->subject->conversationFollowerIds()))
+            ->whereNotIn('id', $rows()->whereNotNull('muted_at'));
+    }
+
+    /**
+     * People who can be named with @: those who wrote here, and members who
+     * chose to be listed. Nobody finds out this way that an unlisted person is around.
+     *
+     * @return Builder<User>
+     */
+    public function mentionable(): Builder
+    {
+        return User::query()->reachable()->where(fn (Builder $query) => $query
+            ->whereIn('id', $this->comments()->select('user_id'))
+            ->when(Feature::Directory->enabled(), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->inDirectory())));
+    }
+
+    /**
+     * @param  Collection<int, User>  $mentioned
+     */
+    private function tell(Comment $comment, Collection $mentioned, bool $isFirst): void
+    {
+        $mentioned->each(fn (User $user) => $user->notify(new CommentPosted($comment, isMention: true)));
+
+        $this->followers()->reachable()
+            ->whereKeyNot([$comment->user_id, ...$mentioned->modelKeys()])
+            ->eachById(fn (User $user) => $user->notify(new CommentPosted($comment)));
+
+        // Somebody asking the first question should not wait for a stranger to notice.
+        if ($isFirst) {
+            User::query()->reachable()
+                ->whereHas('roles', fn (Builder $query) => $query->whereIn('name', array_map(fn (Role $role): string => $role->value, Role::panels()['community'])))
+                ->whereKeyNot([$comment->user_id, ...$mentioned->modelKeys(), ...$this->followers()->pluck('id')])
+                ->whereNotIn('id', DB::table('conversation_user')->where('conversation_id', $this->getKey())->whereNotNull('muted_at')->select('user_id'))
+                ->eachById(fn (User $user) => $user->notify(new CommentPosted($comment)));
+        }
+    }
+}

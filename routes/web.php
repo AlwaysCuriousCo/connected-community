@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Public\AnnouncementController;
 use App\Http\Controllers\Public\CalendarSubscriptionController;
+use App\Http\Controllers\Public\CommentPhotoController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
@@ -31,6 +32,7 @@ Route::get('/news', [AnnouncementController::class, 'index'])->name('news.index'
 Route::get('/news/{announcement}', [AnnouncementController::class, 'show'])->name('news.show');
 
 Route::get('/resources', [ResourceController::class, 'index'])->name('resources.index');
+Route::get('/resources/{resource}', [ResourceController::class, 'show'])->middleware('feature:conversations')->name('resources.show');
 Route::get('/resources/{resource}/file', [ResourceController::class, 'file'])->name('resources.file');
 
 Route::get('/sign-in', [SignInController::class, 'start'])->name('sign-in');
@@ -50,6 +52,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read');
     Route::get('/notifications/open/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
 });
+
+Route::get('/comments/{comment}/photos/{photo}', CommentPhotoController::class)
+    ->whereNumber('photo')->middleware('feature:conversations')->name('comments.photo');
 
 // Linked from emails, so they work without signing in.
 Route::middleware(['signed', 'throttle:60,1'])->group(function () {

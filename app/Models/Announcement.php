@@ -25,7 +25,7 @@ use Storyfeed\FeedMedia;
 class Announcement extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<AnnouncementFactory> */
-    use Concerns\AnnouncesPublishing, Concerns\HasCover, HasFactory, InteractsWithFeed;
+    use Concerns\AnnouncesPublishing, Concerns\HasConversation, Concerns\HasCover, HasFactory, InteractsWithFeed;
 
     protected function casts(): array
     {
@@ -44,6 +44,27 @@ class Announcement extends Model implements Feedable, HasMedia
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
+    }
+
+    public function conversationTitle(): string
+    {
+        return $this->title;
+    }
+
+    public function conversationUrl(): string
+    {
+        return route('news.show', $this);
+    }
+
+    public function conversationOpenTo(User $user): bool
+    {
+        return $user->canTakePart() && static::query()->published()->visibleTo($user)->whereKey($this)->exists();
+    }
+
+    /** @return array<int, int> */
+    public function conversationFollowerIds(): array
+    {
+        return array_filter([$this->author_id]);
     }
 
     public function getRouteKeyName(): string

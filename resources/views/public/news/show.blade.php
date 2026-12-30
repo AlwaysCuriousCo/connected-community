@@ -17,5 +17,9 @@
         <div class="space-y-4 leading-relaxed [&_a]:underline [&_ul]:list-disc [&_ul]:ps-6">
             {!! str($announcement->body)->sanitizeHtml() !!}
         </div>
+
+        @if (\App\Enums\Feature::Conversations->enabled())
+            <livewire:conversation-thread :subject="$announcement" />
+        @endif
     </article>
 </x-layouts.public>

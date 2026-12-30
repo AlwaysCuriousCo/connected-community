@@ -31,7 +31,7 @@ use Storyfeed\FeedMedia;
 class LibraryItem extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<LibraryItemFactory> */
-    use HasFactory, InteractsWithFeed, InteractsWithMedia;
+    use Concerns\HasConversation, HasFactory, InteractsWithFeed, InteractsWithMedia;
 
     public const MEDIA_COLLECTION = 'file';
 
@@ -94,6 +94,27 @@ class LibraryItem extends Model implements Feedable, HasMedia
         $this->addMediaCollection(self::MEDIA_COLLECTION)
             ->useDisk(config('filesystems.resources') ?? 'local')
             ->singleFile();
+    }
+
+    public function conversationTitle(): string
+    {
+        return $this->title;
+    }
+
+    public function conversationUrl(): string
+    {
+        return route('resources.show', $this);
+    }
+
+    public function conversationOpenTo(User $user): bool
+    {
+        return $this->isApproved() && $user->canTakePart() && $this->isVisibleTo($user);
+    }
+
+    /** @return array<int, int> */
+    public function conversationFollowerIds(): array
+    {
+        return array_filter([$this->submitted_by]);
     }
 
     /**

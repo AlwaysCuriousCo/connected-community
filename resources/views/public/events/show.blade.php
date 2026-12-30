@@ -12,7 +12,7 @@
         />
     </x-slot:head>
 
-    <div class="grid gap-8 py-8 lg:grid-cols-3">
+    <div class="grid gap-8 py-8 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
         <article class="space-y-4 lg:col-span-2">
             <x-cover banner :url="$detailsVisible ? $event->coverUrl() : null" />
 
@@ -29,7 +29,7 @@
 
             @if ($event->isCancelled())
                 <flux:callout variant="danger" icon="x-circle" heading="This event is cancelled">
-                    @if ($event->cancellation_note)
+                    @if ($detailsVisible && $event->cancellation_note)
                         <flux:callout.text>{{ $event->cancellation_note }}</flux:callout.text>
                     @endif
                 </flux:callout>
@@ -60,7 +60,7 @@
             <x-event-resources :event="$event" />
         </article>
 
-        <aside class="space-y-4">
+        <aside class="space-y-4 lg:row-span-2">
             <flux:card class="space-y-3">
                 <div>
                     <flux:subheading>When</flux:subheading>
@@ -117,5 +117,11 @@
                 <livewire:event-registration :event="$event" />
             @endunless
         </aside>
+
+        @if (\App\Enums\Feature::Conversations->enabled())
+            <div class="lg:col-span-2">
+                <livewire:conversation-thread :subject="$event" />
+            </div>
+        @endif
     </div>
 </x-layouts.public>

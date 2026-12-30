@@ -19,6 +19,7 @@ use App\States\Registration\Waitlisted;
 use Carbon\CarbonInterface;
 use Database\Factories\EventFactory;
 use DomainException;
+use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,7 +41,7 @@ use Storyfeed\FeedMedia;
 class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
-    use Concerns\AnnouncesPublishing, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
+    use Concerns\AnnouncesPublishing, Concerns\HasConversation, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
 
     /** Pages of their own at /events/…, so no event can have these. */
     public const RESERVED_SLUGS = ['past', 'subscribe'];
@@ -282,6 +283,40 @@ class Event extends Model implements Feedable, HasMedia
     public function hasSeatAvailable(): bool
     {
         return $this->capacity === null || $this->seatsRemaining() > 0;
+    }
+
+    public function conversationTitle(): string
+    {
+        return $this->title;
+    }
+
+    public function conversationUrl(): string
+    {
+        return route('events.show', $this);
+    }
+
+    /** From when it is published, and on after the event. Also for people with a seat who are not members. */
+    public function conversationOpenTo(User $user): bool
+    {
+        return $this->published_at?->isPast()
+            && $user->hasVerifiedEmail()
+            && ($this->isOpenTo($user) || $user->managesLocation($this->location_id));
+    }
+
+    public function conversationManagedBy(User $user): bool
+    {
+        return $user->managesLocation($this->location_id);
+    }
+
+    /** Everyone signed up, and the presenter. */
+    public function conversationFollowerIds(): QueryBuilder
+    {
+        return User::query()
+            ->whereKey($this->presenter_id)
+            ->orWhereIn('id', $this->registrations()
+                ->whereState('state', [Confirmed::class, Waitlisted::class, Maybe::class, Attended::class])
+                ->select('user_id'))
+            ->select('id');
     }
 
     /** Free seats go to the waitlist first, so there must be more seats than people waiting. */

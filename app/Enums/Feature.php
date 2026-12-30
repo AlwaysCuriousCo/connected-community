@@ -19,6 +19,7 @@ enum Feature: string implements HasLabel
     case FinancePanel = 'finance_panel';
     case Attendees = 'attendees';
     case EventRecaps = 'event_recaps';
+    case Conversations = 'conversations';
 
     public function getLabel(): string
     {
@@ -27,6 +28,7 @@ enum Feature: string implements HasLabel
             self::FinancePanel => 'Create separate finance control panel',
             self::Attendees => 'Who is going',
             self::EventRecaps => 'Event follow-ups',
+            self::Conversations => 'Conversations',
         };
     }
 
@@ -38,6 +40,7 @@ enum Feature: string implements HasLabel
                 .(MembershipMode::chargesDues() ? '' : ' It makes no difference now, because this community does not collect dues.'),
             self::Attendees => 'Members see who is coming on each event page, and can answer Going or Maybe to drop-in events. Only people listed in the directory are named.',
             self::EventRecaps => 'The morning after an event, people who came are invited to share photos and what they learned, and the presenter is asked for slides.',
+            self::Conversations => 'Members can talk about each event, news item and resource, with photos and mentions. Only people who can see the page itself can read what is said there.',
         };
     }
 
