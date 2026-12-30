@@ -16,7 +16,6 @@ use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Str;
 
 /**
@@ -74,25 +73,17 @@ class PostEmailReply implements ShouldBeUnique, ShouldQueue
 
         $text = EmailReply::text($email['text'] ?? null, $email['html'] ?? null);
 
-        try {
-            $photos = $this->photos();
-        } catch (HttpClientException $exception) {
-            // What they wrote matters more than the photos, so do not hold it back for long.
-            if ($text === '' || $this->attempts() < 3) {
-                throw $exception;
-            }
-
-            $photos = [];
-        }
-
-        if ($text === '' && $photos === []) {
-            $this->explain($user, 'We found no text above the email you answered. Please write your answer at the top.');
+        if (Str::length($text) > Comment::MAX_LENGTH) {
+            $this->explain($user, 'It is longer than '.number_format(Comment::MAX_LENGTH).' characters.');
 
             return;
         }
 
-        if (Str::length($text) > Comment::MAX_LENGTH) {
-            $this->explain($user, 'It is longer than '.number_format(Comment::MAX_LENGTH).' characters.');
+        // What they wrote matters more than the photos, so do not hold it back for long.
+        $photos = $this->photos(skipFailed: $text !== '' && $this->attempts() >= 3);
+
+        if ($text === '' && $photos === []) {
+            $this->explain($user, 'We found no text above the email you answered. Please write your answer at the top.');
 
             return;
         }
@@ -141,34 +132,67 @@ class PostEmailReply implements ShouldBeUnique, ShouldQueue
     /**
      * @return array<int, string> paths of downloaded files
      */
-    private function photos(): array
+    private function photos(bool $skipFailed): array
     {
         if (! LibraryItem::acceptsFiles()) {
             return [];
         }
 
-        // Lazy, so it stops downloading once there are enough good ones.
-        return LazyCollection::make($this->resend()->get("emails/receiving/{$this->emailId}/attachments", ['limit' => 100])->throw()->json('data'))
-            ->filter(fn (array $file): bool => in_array($file['content_type'] ?? null, ['image/jpeg', 'image/png', 'image/webp'], true)
-                && (int) ($file['size'] ?? 0) >= self::MIN_PHOTO_BYTES
-                && (int) ($file['size'] ?? 0) <= self::MAX_PHOTO_BYTES)
-            ->map(function (array $file): ?string {
-                $path = tempnam(sys_get_temp_dir(), 'reply');
-                file_put_contents($path, Http::timeout(30)->get($file['download_url'])->throw()->body());
-                $size = @getimagesize($path);
+        $paths = [];
 
-                if ($size && max($size[0], $size[1]) <= Comment::MAX_PHOTO_PIXELS) {
-                    return $path;
+        try {
+            $files = $this->resend()->get("emails/receiving/{$this->emailId}/attachments", ['limit' => 100])->throw()->json('data');
+
+            foreach (array_filter($files, $this->mayBePhoto(...)) as $file) {
+                if (count($paths) === Comment::MAX_PHOTOS) {
+                    break;
                 }
 
-                unlink($path);
+                if ($path = $this->download($file['download_url'], $skipFailed)) {
+                    $paths[] = $path;
+                }
+            }
+        } catch (HttpClientException $exception) {
+            if (! $skipFailed) {
+                array_map(unlink(...), $paths);
 
-                return null;
-            })
-            ->filter()
-            ->take(Comment::MAX_PHOTOS)
-            ->values()
-            ->all();
+                throw $exception;
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
+     * @param  array<string, mixed>  $file
+     */
+    private function mayBePhoto(array $file): bool
+    {
+        $size = (int) ($file['size'] ?? 0);
+
+        return in_array($file['content_type'] ?? null, ['image/jpeg', 'image/png', 'image/webp'], true)
+            && $size >= self::MIN_PHOTO_BYTES
+            && $size <= self::MAX_PHOTO_BYTES;
+    }
+
+    /** Null when it is not a usable photo, or could not be fetched and may be skipped. */
+    private function download(string $url, bool $skipFailed): ?string
+    {
+        try {
+            $content = Http::timeout(30)->get($url)->throw()->body();
+        } catch (HttpClientException $exception) {
+            return $skipFailed ? null : throw $exception;
+        }
+
+        $size = @getimagesizefromstring($content);
+
+        if (! $size || max($size[0], $size[1]) > Comment::MAX_PHOTO_PIXELS) {
+            return null;
+        }
+
+        file_put_contents($path = tempnam(sys_get_temp_dir(), 'reply'), $content);
+
+        return $path;
     }
 
     private function resend(): PendingRequest

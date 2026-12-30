@@ -61,7 +61,7 @@ class EmailReply
         // "On Sunday Sam wrote:" gives no year, time or address.
         $introduction = implode("\n", array_map(trim(...), array_slice($lines, $index, 3)));
 
-        if (preg_match('/\AOn (.{6,300}?) wrote:$/ims', $introduction, $match) && preg_match('/\d{4}|\d:\d\d|@/', $match[1])) {
+        if (preg_match('/\AOn (.{6,300}?)\s+wrote:$/ims', $introduction, $match) && preg_match('/\d{4}|\d:\d\d|@/', $match[1])) {
             return true;
         }
 
