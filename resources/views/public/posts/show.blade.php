@@ -23,7 +23,7 @@
             </div>
             <flux:heading size="xl" level="1">{{ $post->title }}</flux:heading>
             <div class="flex items-center gap-3">
-                <flux:avatar size="sm" circle :name="$post->author->name ?? '?'" :src="$post->author?->getFilamentAvatarUrl()" />
+                <flux:avatar size="sm" circle :name="$post->author->name ?? '?'" :src="$isMember ? $post->author?->getFilamentAvatarUrl() : null" />
                 <div>
                     <span class="font-medium">{{ $post->author->name ?? 'A former member' }}</span>
                     <flux:text size="sm">{{ $post->created_at->diffForHumans() }}@if ($post->edited_at) · edited @endif</flux:text>
