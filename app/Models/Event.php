@@ -36,11 +36,14 @@ use Storyfeed\Contracts\Feedable;
 use Storyfeed\FeedContext;
 use Storyfeed\FeedMedia;
 
-#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at'])]
+#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at', 'presenter_id'])]
 class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
     use Concerns\AnnouncesPublishing, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
+
+    /** Pages of their own at /events/…, so no event can have these. */
+    public const RESERVED_SLUGS = ['past'];
 
     /**
      * How long before the start the reminder email goes out.
@@ -59,6 +62,7 @@ class Event extends Model implements Feedable, HasMedia
             'registration_open' => 'boolean',
             'published_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'recap_invited_at' => 'datetime',
         ];
     }
 
@@ -120,6 +124,16 @@ class Event extends Model implements Feedable, HasMedia
     }
 
     /**
+     * Who is leading or presenting, when that is a member.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function presenter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'presenter_id');
+    }
+
+    /**
      * @return HasMany<Registration, $this>
      */
     public function registrations(): HasMany
@@ -168,6 +182,17 @@ class Event extends Model implements Feedable, HasMedia
     public function canBeDeleted(): bool
     {
         return $this->isCancelled() || $this->starts_at->isPast() || $this->peopleExpectingIt()->doesntExist();
+    }
+
+    /**
+     * Took place already, the latest first.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function past(Builder $query): void
+    {
+        $query->where('starts_at', '<', now())->whereNull('cancelled_at')->latest('starts_at');
     }
 
     /**
@@ -226,7 +251,7 @@ class Event extends Model implements Feedable, HasMedia
     {
         return DB::transaction(function () use ($startsAt, $title): self {
             // Read fresh so counts selected by a table query are not copied as columns.
-            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note']);
+            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note', 'recap_invited_at', 'slides_asked_of']);
             $copy->title = $title ?? $this->title;
             $copy->starts_at = $startsAt;
             $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;

@@ -18,6 +18,7 @@ enum Feature: string implements HasLabel
     case Directory = 'directory';
     case FinancePanel = 'finance_panel';
     case Attendees = 'attendees';
+    case EventRecaps = 'event_recaps';
 
     public function getLabel(): string
     {
@@ -25,6 +26,7 @@ enum Feature: string implements HasLabel
             self::Directory => 'Member directory',
             self::FinancePanel => 'Create separate finance control panel',
             self::Attendees => 'Who is going',
+            self::EventRecaps => 'Event follow-ups',
         };
     }
 
@@ -35,6 +37,7 @@ enum Feature: string implements HasLabel
             self::FinancePanel => 'Plans and memberships move to their own panel at /finance. While this is off, they are part of this admin panel, where treasurers see nothing else.'
                 .(MembershipMode::chargesDues() ? '' : ' It makes no difference now, because this community does not collect dues.'),
             self::Attendees => 'Members see who is coming on each event page, and can answer Going or Maybe to drop-in events. Only people listed in the directory are named.',
+            self::EventRecaps => 'The morning after an event, people who came are invited to share photos and what they learned, and the presenter is asked for slides.',
         };
     }
 

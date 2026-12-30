@@ -64,6 +64,15 @@ class EventForm
                         DateTimePicker::make('ends_at')
                             ->seconds(false)
                             ->after('starts_at'),
+                        Select::make('presenter_id')
+                            ->label('Presenter')
+                            ->relationship('presenter', 'name', fn (Builder $query, ?Event $record) => $query->where(fn (Builder $query) => $query
+                                ->where(fn (Builder $query) => $query->reachable()
+                                    // As with registering people: only staff see every account.
+                                    ->unless(auth()->user()->managesCommunity(), fn (Builder $query) => $query->inDirectory()))
+                                ->orWhere($query->qualifyColumn('id'), $record?->presenter_id)))
+                            ->searchable()
+                            ->helperText('Optional. Their name shows on the event page.'),
                         Textarea::make('summary')
                             ->rows(2)
                             ->columnSpanFull(),
@@ -106,6 +115,7 @@ class EventForm
                             ->helperText('Hidden from the public site until this time. Empty = draft. To call off an event, use "Cancel event" instead, so people are told.'),
                         TextInput::make('slug')
                             ->helperText('Generated from the title and date when left empty.')
+                            ->notIn(Event::RESERVED_SLUGS)
                             ->unique(ignoreRecord: true),
                     ]),
             ]);

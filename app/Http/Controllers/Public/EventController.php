@@ -24,13 +24,25 @@ class EventController extends Controller
     public function index(Request $request): View
     {
         $chosenView = is_string($request->query('view')) ? EventView::tryFrom($request->query('view')) : null;
-        $view = $chosenView ?? EventView::default();
+        $showsPast = $request->routeIs('events.past');
+
+        // Past events are a list or cards. The calendar already goes back.
+        if ($showsPast && $chosenView === EventView::Calendar) {
+            $chosenView = null;
+        }
+
+        $default = EventView::default();
+        $view = $chosenView ?? ($showsPast && $default === EventView::Calendar ? EventView::Cards : $default);
         $month = $view === EventView::Calendar
             ? EventMonth::for(is_string($request->query('month')) ? $request->query('month') : null, $request->user())
             : null;
 
         // The calendar shows its month, past events included.
-        $inView = fn ($query) => $month ? $month->constrain($query) : $query->upcoming();
+        $inView = fn ($query) => match (true) {
+            $month !== null => $month->constrain($query),
+            $showsPast => $query->past(),
+            default => $query->upcoming(),
+        };
 
         $taxonomies = Taxonomy::for(TaxonomySubject::Events)
             ->where('show_in_filters', true)
@@ -61,11 +73,12 @@ class EventController extends Controller
             'month' => $month,
             // What links on the page carry along, so a filter does not undo the view.
             'keep' => array_filter([
-                'view' => $chosenView?->value,
+                'view' => $chosenView?->value ?? ($view === $default ? null : $view->value),
                 'month' => $month && $request->filled('month') ? $month->start->format('Y-m') : null,
             ]),
             'taxonomies' => $taxonomies,
             'selected' => $selected,
+            'showsPast' => $showsPast,
         ]);
     }
 

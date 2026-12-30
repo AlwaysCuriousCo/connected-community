@@ -96,6 +96,13 @@
                     </div>
                 @endif
 
+                @if ($event->presenter && $detailsVisible)
+                    <div>
+                        <flux:subheading>Presented by</flux:subheading>
+                        <flux:text class="font-medium">{{ $event->presenter->name }}</flux:text>
+                    </div>
+                @endif
+
                 <div>
                     <flux:subheading>Cost</flux:subheading>
                     <flux:text class="font-medium">{{ $event->priceLabel() }}</flux:text>
