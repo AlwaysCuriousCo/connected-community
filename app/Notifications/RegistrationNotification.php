@@ -123,7 +123,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             $message->line("**Live stream:** [Watch online]({$event->stream_url})");
         }
 
-        if ($event->price_cents > 0 && ! $this->registration->paid_at) {
+        if ($event->price_cents > 0 && ! $this->registration->paid_at && $this->registration->state->holdsSeat()) {
             $message->line("Payment of {$event->priceLabel()} is due before the event.");
         }
 
