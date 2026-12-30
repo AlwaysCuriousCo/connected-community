@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
+use App\Filament\Member\Resources\Events\Actions\ViewEventAction;
 use App\Filament\Member\Resources\Events\Pages\ListEvents;
 use App\Models\Event;
 use App\Models\Location;
 use App\Models\Membership;
 use App\Models\Taxonomy;
 use App\Models\User;
+use App\States\Registration\Cancelled;
+use App\States\Registration\Confirmed;
+use App\States\Registration\Maybe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -91,12 +96,95 @@ class MemberEventsTest extends TestCase
             ->assertSee('February Meeting');
     }
 
-    public function test_only_your_own_registration_is_shown(): void
+    public function test_one_click_registers_and_only_you_see_it(): void
     {
         $event = Event::factory()->create();
-        $event->register($registered = User::factory()->create());
+        $this->actingAs($member = User::factory()->create());
 
-        $this->actingAs($registered)->get('/member/events')->assertSee('Confirmed');
-        $this->actingAs(User::factory()->create())->get('/member/events')->assertDontSee('Confirmed');
+        Livewire::test(ListEvents::class)
+            ->assertDontSee("You're registered")
+            ->callTableAction('register', $event)
+            ->assertSee("You're registered")
+            ->assertTableActionHidden('register', $event);
+
+        $this->assertTrue($event->registrations()->whereBelongsTo($member)->sole()->state->holdsSeat());
+
+        $this->actingAs(User::factory()->create())->get('/member/events')->assertDontSee("You're registered");
+    }
+
+    public function test_a_full_event_offers_the_waitlist(): void
+    {
+        $event = Event::factory()->withCapacity(1)->create();
+        $event->register(User::factory()->create());
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListEvents::class)
+            ->assertSee('Join the waitlist')
+            ->callTableAction('register', $event)
+            ->assertSee("You're on the waitlist");
+    }
+
+    public function test_nobody_registers_from_the_list_when_the_event_page_would_refuse(): void
+    {
+        $event = Event::factory()->membersOnly()->create();
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListEvents::class)
+            ->assertTableActionHidden('register', $event)
+            ->assertTableActionVisible('status', $event);
+    }
+
+    #[DataProvider('views')]
+    public function test_the_popup_shows_details_and_cancels(string $view): void
+    {
+        $event = Event::factory()->create(['body' => '<p>Bring a sharp plane.</p>']);
+        $event->register($member = User::factory()->create());
+
+        $this->actingAs($member);
+
+        Livewire::test(ListEvents::class, ['activeTab' => $view])
+            ->set('month', $event->starts_at->format('Y-m'))
+            ->mountTableAction(ViewEventAction::NAME, $event)
+            ->assertMountedActionModalSee('Bring a sharp plane.')
+            ->assertMountedActionModalSee("You're registered.")
+            ->callAction('cancel')
+            ->assertActionNotMounted()
+            ->assertDontSee(["You're registered", 'Confirmed']);
+
+        $this->assertFalse($event->registrations()->sole()->state->holdsSeat());
+    }
+
+    public function test_a_drop_in_event_asks_who_is_coming(): void
+    {
+        Feature::Attendees->switch(true);
+        $event = Event::factory()->create(['registration_open' => false]);
+
+        $this->actingAs(User::factory()->create());
+
+        $page = Livewire::test(ListEvents::class)->assertSee("I'm going");
+
+        foreach (['maybe' => Maybe::class, 'confirm' => Confirmed::class, 'cancel' => Cancelled::class] as $answer => $state) {
+            $page->mountTableAction(ViewEventAction::NAME, $event)->callAction($answer);
+
+            $this->assertTrue($event->registrations()->sole()->state->equals($state));
+        }
+    }
+
+    public function test_the_popup_keeps_members_only_details_private(): void
+    {
+        $event = Event::factory()->membersOnly()->create([
+            'body' => '<p>Bring a sharp plane.</p>',
+            'stream_url' => 'https://example.com/secret-stream',
+            'location_id' => Location::factory()->create(['name' => 'Hidden Barn'])->id,
+        ]);
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ListEvents::class)
+            ->mountTableAction(ViewEventAction::NAME, $event)
+            ->assertMountedActionModalSee('Shown to members')
+            ->assertMountedActionModalDontSee(['Bring a sharp plane.', 'secret-stream', 'Hidden Barn']);
     }
 }
