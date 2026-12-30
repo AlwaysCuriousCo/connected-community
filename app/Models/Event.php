@@ -266,7 +266,8 @@ class Event extends Model implements Feedable, HasMedia
                     ->where(fn (Builder $query) => $query->whereNull('capacity')->orWhere('capacity', '>', Registration::query()
                         ->selectRaw('count(*)')
                         ->whereColumn('event_id', 'events.id')
-                        ->whereState('state', [Confirmed::class, Attended::class])))))
+                        // A free seat goes to whoever is waiting.
+                        ->whereState('state', [Confirmed::class, Attended::class, Waitlisted::class])))))
             ->limit(3);
     }
 
@@ -362,6 +363,10 @@ class Event extends Model implements Feedable, HasMedia
             $copy->save();
             $copy->terms()->attach($this->terms()->pluck('terms.id'));
             $this->helpSlots->each(fn (HelpSlot $slot) => $slot->replicate()->event()->associate($copy)->save());
+
+            if ($this->poll) {
+                $copy->setPoll($this->poll->question, $this->poll->answers->pluck('label')->implode("\n"), $this->poll->is_multiple, $this->poll->is_anonymous);
+            }
 
             $this->getFirstMedia('cover')?->copy($copy, 'cover');
 

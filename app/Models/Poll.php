@@ -92,9 +92,32 @@ class Poll extends Model
 
             $picked = $poll->answers()->whereKey($answerIds)->limit($poll->is_multiple ? self::MAX_ANSWERS : 1)->get();
 
+            // The answers changed while their page was open. What they said before still stands.
+            if ($answerIds !== [] && $picked->isEmpty()) {
+                throw new DomainException('These answers have changed. Please reload the page and pick again.');
+            }
+
+            // Told now that nobody sees their name, so it stays that way when more people may read it later.
+            if (! $poll->is_anonymous && ! $poll->subject->pollCanShowNames()) {
+                $poll->update(['is_anonymous' => true]);
+            }
+
             DB::table('poll_votes')->where('user_id', $user->getKey())->whereIn('poll_answer_id', $poll->answers()->reorder()->pluck('id'))->delete();
             $picked->each(fn (PollAnswer $answer) => $answer->voters()->attach($user));
         });
+    }
+
+    /** Down to one answer for each person: the first of those they picked. */
+    public function keepOnePickEach(): void
+    {
+        $answerIds = $this->answers()->pluck('id');
+        $votes = fn () => DB::table('poll_votes')->whereIn('poll_answer_id', $answerIds);
+
+        foreach ($votes()->groupBy('user_id')->havingRaw('count(*) > 1')->pluck('user_id') as $userId) {
+            $picks = $votes()->where('user_id', $userId)->pluck('poll_answer_id');
+            $first = $answerIds->first(fn (int $id): bool => $picks->contains($id));
+            $votes()->where('user_id', $userId)->where('poll_answer_id', '!=', $first)->delete();
+        }
     }
 
     /**

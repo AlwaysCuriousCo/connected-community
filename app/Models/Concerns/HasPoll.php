@@ -58,9 +58,14 @@ trait HasPoll
             if (blank($question) || count($labels) < 2) {
                 $this->poll()->delete();
             } else {
-                $this->poll()->updateOrCreate([], [
+                $poll = $this->poll()->updateOrCreate([], [
                     'question' => trim($question), 'is_multiple' => $isMultiple, 'is_anonymous' => $isAnonymous, 'closes_at' => $closesAt,
-                ])->setAnswers($labels);
+                ]);
+                $poll->setAnswers($labels);
+
+                if (! $isMultiple) {
+                    $poll->keepOnePickEach();
+                }
             }
         });
 

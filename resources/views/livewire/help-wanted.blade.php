@@ -24,7 +24,7 @@
                             @if ($slot->note)
                                 <flux:text>{{ $slot->note }}</flux:text>
                             @endif
-                            @auth
+                            @if ($mayHelp || $seesNames)
                                 @if ($slot->offers->isNotEmpty())
                                     <flux:text size="sm">
                                         {{ ucfirst($slot->offers->sortBy(fn ($offer) => $offer->user->isNot(auth()->user()))->map(fn ($offer) => match (true) {
@@ -34,7 +34,7 @@
                                         })->countBy()->map(fn ($count, $name) => $name === 'a member' && $count > 1 ? "{$count} members" : $name)->join(', ', ' and ')) }}
                                     </flux:text>
                                 @endif
-                            @endauth
+                            @endif
                             @if ($open && $slot->needed > 1)
                                 <flux:text size="sm">{{ $open }} of {{ $slot->needed }} still needed</flux:text>
                             @endif

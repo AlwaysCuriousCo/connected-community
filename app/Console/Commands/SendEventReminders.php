@@ -49,18 +49,22 @@ class SendEventReminders extends Command
                 }
             });
 
-        // Whoever helps hears earlier. HelperNotice skips those who were reminded already.
+        // Helpers hear earlier than guests. Before that, those an organizer put down while
+        // the event was a draft hear that they are helping. HelperNotice skips who knows already.
         Event::query()->published()->upcoming()
             ->whereNull('cancelled_at')
-            ->where('starts_at', '<=', now()->addHours(Event::HELP_REMINDER_HOURS))
+            ->whereHas('helpOffers')
             ->get()
             ->each(function (Event $event) use (&$queued, &$failed): void {
-                User::query()->whereIn('id', $event->helpOffers()
-                    ->where(fn ($query) => $query->whereNull('reminded_for')->orWhere('reminded_for', '!=', $event->starts_at))
-                    ->select('help_offers.user_id'))
-                    ->eachById(function (User $user) use ($event, &$queued, &$failed): void {
+                $isAlmostTime = $event->starts_at->lte(now()->addHours(Event::HELP_REMINDER_HOURS));
+                $toTell = $isAlmostTime
+                    ? $event->helpOffers()->where(fn ($query) => $query->whereNull('reminded_for')->orWhere('reminded_for', '!=', $event->starts_at))
+                    : $event->helpOffers()->whereNull('informed_of')->where('help_offers.created_at', '<', $event->published_at);
+
+                User::query()->whereIn('id', $toTell->select('help_offers.user_id'))
+                    ->eachById(function (User $user) use ($event, $isAlmostTime, &$queued, &$failed): void {
                         try {
-                            $user->notify(new HelperNotice($event, HelperNotice::REMINDER));
+                            $user->notify(new HelperNotice($event, $isAlmostTime ? HelperNotice::REMINDER : HelperNotice::CONFIRMED));
                             $queued++;
                         } catch (Throwable $exception) {
                             report($exception);
