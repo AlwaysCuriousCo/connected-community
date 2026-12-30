@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Enums;
+
+use App\Models\Setting;
+use Filament\Support\Contracts\HasLabel;
+
+/**
+ * Parts of the site an admin can switch on and off under Admin > Features.
+ *
+ * To add one: add a case with its label, description and default. Then ask
+ * Feature::Thing->enabled() where it shows, and put the "feature:thing"
+ * middleware on its routes. New features that change what members see start
+ * off, so a deployment never surprises a community.
+ */
+enum Feature: string implements HasLabel
+{
+    case Directory = 'directory';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::Directory => 'Member directory',
+        };
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::Directory => 'Members can look up other members who chose to be listed.',
+        };
+    }
+
+    public function enabledByDefault(): bool
+    {
+        return match ($this) {
+            self::Directory => true,
+        };
+    }
+
+    /** A feature this one is built on. It is off whenever that one is. */
+    public function requires(): ?self
+    {
+        return null;
+    }
+
+    public function enabled(): bool
+    {
+        return $this->isSwitchedOn() && ($this->requires()?->enabled() ?? true);
+    }
+
+    /** The switch itself, whatever the feature it depends on is set to. */
+    public function isSwitchedOn(): bool
+    {
+        return (bool) Setting::get($this->settingKey(), $this->enabledByDefault());
+    }
+
+    public function switch(bool $on): void
+    {
+        Setting::set($this->settingKey(), $on);
+    }
+
+    private function settingKey(): string
+    {
+        return "feature.{$this->value}";
+    }
+}

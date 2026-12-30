@@ -41,6 +41,12 @@ In the Admin panel, **Users > Invite user** creates the account and emails a lin
 
 In the Admin panel, open the actions menu on a row in **Users** and choose **Impersonate**. It signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
 
+## Turning features on and off
+
+In the Admin panel, **Features** has a switch for each part of the site a community may or may not want. Turning one off hides it and keeps its data. Features that change what members see start off, so a new release does not surprise anyone.
+
+In code, each switch is a case of `App\Enums\Feature`. Ask `Feature::Directory->enabled()`, or put the `feature:directory` middleware on a route.
+
 ## Skills, event categories and other taxonomies
 
 A taxonomy is a list the community sorts its members or events by. A new site starts with **Skills** and **Event categories**; both can be changed or deleted.

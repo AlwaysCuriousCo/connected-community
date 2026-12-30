@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\GuardImpersonation;
 use App\Http\Middleware\SignOutSuspendedUsers;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [GuardImpersonation::class, SignOutSuspendedUsers::class]);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: GuardImpersonation::class);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: SignOutSuspendedUsers::class);
+        $middleware->alias(['feature' => EnsureFeatureEnabled::class]);
         $middleware->redirectGuestsTo(fn () => route('filament.member.auth.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
