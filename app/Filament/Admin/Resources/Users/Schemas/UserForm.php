@@ -21,6 +21,7 @@ class UserForm
             ->columns(3)
             ->components([
                 Section::make('Account')
+                    ->description(fn (string $operation): ?string => $operation === 'create' ? 'They get an email with a link to choose their own password.' : null)
                     ->columnSpan(2)
                     ->columns(2)
                     ->schema([
@@ -34,11 +35,12 @@ class UserForm
                         TextInput::make('password')
                             ->password()
                             ->revealable()
-                            ->required(fn (string $operation): bool => $operation === 'create')
+                            ->hiddenOn('create')
                             ->dehydrated(fn (?string $state): bool => filled($state))
-                            ->helperText(fn (string $operation): ?string => $operation === 'edit' ? 'Leave empty to keep the current password.' : null),
+                            ->helperText('Leave empty to keep the current password.'),
                         DateTimePicker::make('email_verified_at')
-                            ->label('Email verified'),
+                            ->label('Email verified')
+                            ->hiddenOn('create'),
                         Select::make('roles')
                             ->relationship('roles', 'name')
                             ->getOptionLabelFromRecordUsing(fn ($record): string => Str::headline($record->name))

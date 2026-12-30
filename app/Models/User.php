@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\CredentialType;
+use App\Enums\MembershipMode;
 use App\Enums\Role;
+use App\Notifications\UserInvitation;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -20,12 +22,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
+use Throwable;
 
 #[Fillable(['name', 'email', 'password', 'bio', 'location', 'directory_visible'])]
 #[Hidden(['password', 'remember_token'])]
@@ -33,6 +38,9 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, InteractsWithMedia, Notifiable;
+
+    /** Password broker for invitation links (config/auth.php). */
+    public const INVITATION_BROKER = 'invitations';
 
     /**
      * Get the attributes that should be cast.
@@ -51,13 +59,18 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
 
     /**
      * Panels bypass the web middleware group, so this is the one place
-     * panel access is decided. The member panel is open to any user.
+     * panel access is decided. The member panel is open to any user, and
+     * finance is closed to everyone while the community collects no dues.
      * Filament also checks this at sign-in and password reset, so a
      * suspended user is refused there too.
      */
     public function canAccessPanel(Panel $panel): bool
     {
         if ($this->isSuspended()) {
+            return false;
+        }
+
+        if ($panel->getId() === 'finance' && ! MembershipMode::chargesDues()) {
             return false;
         }
 
@@ -100,8 +113,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     }
 
     /**
-     * Shut the account without touching its history, and end any session
-     * or "remember me" login that is already open.
+     * Shut the account without touching its history, and end any session,
+     * "remember me" login or unused invitation that is still open.
      */
     public function suspend(): void
     {
@@ -109,6 +122,9 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
             'suspended_at' => now(),
             'remember_token' => Str::random(60),
         ])->save();
+
+        // Accepting an invitation signs you in without a panel check.
+        Password::broker(self::INVITATION_BROKER)->deleteToken($this);
 
         if (config('session.driver') === 'database') {
             DB::connection(config('session.connection'))
@@ -174,13 +190,45 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
         return $this->hasMany(ShopVisit::class);
     }
 
+    /**
+     * Email a link to choose a first password. Returns a Password status.
+     *
+     * @throws Throwable when the mail cannot be sent
+     */
+    public function sendInvitation(): string
+    {
+        $broker = Password::broker(self::INVITATION_BROKER);
+
+        try {
+            return $broker->sendResetLink(
+                ['email' => $this->email],
+                fn (self $user, string $token) => $user->notify(new UserInvitation(
+                    URL::signedRoute('filament.member.invitation', ['email' => $user->email, 'token' => $token]),
+                    intdiv(config('auth.passwords.'.self::INVITATION_BROKER.'.expire'), 60 * 24),
+                )),
+            );
+        } catch (Throwable $exception) {
+            // The token was stored before the mail failed. Remove it, or an
+            // immediate retry is throttled as if this one had arrived.
+            $broker->deleteToken($this);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * The one definition of membership; see MembershipMode.
+     */
     public function isMember(): bool
     {
         if ($this->isSuspended()) {
             return false;
         }
 
-        return (bool) $this->currentMembership?->isActive();
+        return match (MembershipMode::current()) {
+            MembershipMode::Account => $this->hasVerifiedEmail(),
+            MembershipMode::Paid => (bool) $this->currentMembership?->isActive(),
+        };
     }
 
     public function hasValidCredential(CredentialType $type): bool

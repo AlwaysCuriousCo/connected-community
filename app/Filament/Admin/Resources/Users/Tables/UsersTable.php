@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Users\Tables;
 
 use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
+use App\Filament\Admin\Resources\Users\Actions\SendInvitationAction;
 use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -69,6 +70,7 @@ class UsersTable
                     ->nullable(),
             ])
             ->recordActions([
+                SendInvitationAction::make(),
                 EditAction::make(),
                 SuspendAction::make(),
                 RestoreAction::make(),

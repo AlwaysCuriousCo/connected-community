@@ -16,6 +16,7 @@ use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role as RoleModel;
 use Tests\TestCase;
@@ -108,6 +109,21 @@ class SuspensionTest extends TestCase
         foreach (Filament::getPanels() as $panel) {
             $this->assertFalse($user->canAccessPanel($panel));
         }
+    }
+
+    public function test_suspending_cancels_an_unused_invitation(): void
+    {
+        $this->actingAsAdmin();
+        $user = User::factory()->unverified()->create();
+        $broker = Password::broker(User::INVITATION_BROKER);
+        $token = $broker->createToken($user);
+
+        Livewire::test(ListUsers::class)->assertActionVisible(TestAction::make('sendInvitation')->table($user));
+
+        $user->suspend();
+
+        $this->assertFalse($broker->tokenExists($user, $token));
+        Livewire::test(ListUsers::class)->assertActionHidden(TestAction::make('sendInvitation')->table($user));
     }
 
     public function test_a_suspended_user_cannot_register_for_events(): void

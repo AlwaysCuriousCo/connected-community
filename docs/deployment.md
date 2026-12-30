@@ -1,0 +1,39 @@
+# Deploying a community
+
+Each community is its own deployment of this app. These notes assume Laravel Cloud.
+
+## Before the first deployment
+
+1. **Attach a MySQL or Postgres database.** Do not deploy on SQLite: Laravel Cloud resets its filesystem on every deployment, and the database file goes with it.
+2. **Attach a public storage bucket** and make it the default disk. Uploaded logos, covers and page images follow `FILESYSTEM_DISK`; set `MEDIA_DISK` only to send them somewhere else.
+3. **Run a queue worker.** Sign-up verification and "Forgot password" emails are queued and are not sent without one.
+4. **Set the environment variables** below.
+
+| Variable | Example | What it does |
+|---|---|---|
+| `APP_NAME` | `River City Woodworkers Guild` | Name shown on the site and in email |
+| `APP_TIMEZONE` | `America/New_York` | The community's clock. Event times are stored as typed, so set it before adding events |
+| `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and the finance panel are hidden. `paid`: members need an active membership record |
+| `ADMIN_EMAIL` | `you@example.com` | Platform admin created by the first seed |
+| `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
+| `MAIL_MAILER` | `resend` | The default, `log`, sends nothing |
+| `RESEND_API_KEY` | | Needed for `resend` |
+| `MAIL_FROM_ADDRESS` | `hello@your-domain.org` | Must be on a domain verified in Resend |
+
+## Deploy command
+
+```sh
+php artisan migrate --force && php artisan db:seed --force
+```
+
+Both are safe on every deployment: the seeder adds what is missing and never overwrites accounts or plans. Never use `migrate:fresh` or `migrate:refresh` here, because they delete all data.
+
+## Inviting people
+
+In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can invite and manage users.
+
+## Settings in code
+
+Community settings live in `config/community.php`. Read them with `config()`, never `env()`: once the config is cached, `env()` returns nothing.
+
+Ask `User::isMember()` whether someone is a member, and `MembershipMode::chargesDues()` whether to show anything about plans or payment.
