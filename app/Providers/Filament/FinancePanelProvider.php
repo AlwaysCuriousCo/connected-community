@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use AlwaysCurious\FilamentFluxTheme\FluxTheme;
+use App\Support\PanelLinks;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -29,6 +30,7 @@ class FinancePanelProvider extends PanelProvider
             ->brandName(config('app.name').' · Finance')
             ->viteTheme('resources/css/filament/theme.css')
             ->plugin(FluxTheme::make()->accent('sky'))
+            ->bootUsing(PanelLinks::addToUserMenu(...))
             ->discoverResources(in: app_path('Filament/Finance/Resources'), for: 'App\Filament\Finance\Resources')
             ->discoverPages(in: app_path('Filament/Finance/Pages'), for: 'App\Filament\Finance\Pages')
             ->pages([

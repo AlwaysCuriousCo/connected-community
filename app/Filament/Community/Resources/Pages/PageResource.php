@@ -23,6 +23,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -89,6 +90,27 @@ class PageResource extends Resource
                                 ->helperText('Future dates schedule the page.')
                                 ->visible(fn (Get $get) => $get('status') === 'published'),
                         ]),
+                    Section::make('Navigation')
+                        ->icon(Heroicon::OutlinedBars3)
+                        ->schema([
+                            Toggle::make('show_in_nav')
+                                ->label('Show in the site menu')
+                                ->helperText('Appears after Events and News once the page is published. The page title is the menu label.')
+                                ->live(),
+                            TextInput::make('nav_order')
+                                ->label('Menu order')
+                                ->integer()
+                                ->minValue(0)
+                                ->maxValue(999)
+                                ->default(0)
+                                ->required()
+                                ->helperText('Lower numbers come first.')
+                                ->visible(fn (Get $get) => (bool) $get('show_in_nav')),
+                            Toggle::make('nav_guests_only')
+                                ->label('Only for signed-out visitors')
+                                ->helperText('For pages such as Join that members no longer need.')
+                                ->visible(fn (Get $get) => (bool) $get('show_in_nav')),
+                        ]),
                     Section::make('SEO')
                         ->icon(Heroicon::OutlinedMagnifyingGlass)
                         ->description('Empty fields fall back to the title and excerpt.')
@@ -110,6 +132,7 @@ class PageResource extends Resource
                 TextColumn::make('title')->searchable()->sortable(),
                 TextColumn::make('slug')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'published' ? 'success' : 'gray'),
+                IconColumn::make('show_in_nav')->label('In menu')->boolean()->toggleable(),
                 TextColumn::make('author.name')->toggleable(),
                 TextColumn::make('published_at')->dateTime()->sortable(),
                 TextColumn::make('updated_at')->since()->sortable()->toggleable(),
@@ -137,7 +160,7 @@ class PageResource extends Resource
         return ReplicateAction::make()
             ->label('Duplicate')
             ->icon(Heroicon::OutlinedDocumentDuplicate)
-            ->excludeAttributes(['slug', 'status', 'published_at'])
+            ->excludeAttributes(['slug', 'status', 'published_at', 'show_in_nav'])
             ->beforeReplicaSaved(function (Page $replica): void {
                 $replica->title = 'Copy of '.$replica->title;
                 $replica->slug = Page::uniqueSlug(Str::slug($replica->title));

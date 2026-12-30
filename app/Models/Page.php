@@ -16,7 +16,7 @@ use Spatie\MediaLibrary\HasMedia;
  * A block-built standalone page served at /{slug}. News stays with
  * Announcement; pages are the evergreen content (about, join, safety).
  */
-#[Fillable(['user_id', 'title', 'slug', 'excerpt', 'meta_title', 'meta_description', 'noindex', 'blocks', 'status', 'published_at'])]
+#[Fillable(['user_id', 'title', 'slug', 'excerpt', 'meta_title', 'meta_description', 'noindex', 'blocks', 'status', 'published_at', 'show_in_nav', 'nav_order', 'nav_guests_only'])]
 class Page extends Model implements HasMedia
 {
     use Concerns\HasBlocks;
@@ -30,6 +30,9 @@ class Page extends Model implements HasMedia
     protected $attributes = [
         'blocks' => '[]',
         'status' => 'draft',
+        'show_in_nav' => false,
+        'nav_order' => 0,
+        'nav_guests_only' => false,
     ];
 
     protected function casts(): array
@@ -38,6 +41,9 @@ class Page extends Model implements HasMedia
             'blocks' => 'array',
             'noindex' => 'boolean',
             'published_at' => 'datetime',
+            'show_in_nav' => 'boolean',
+            'nav_order' => 'integer',
+            'nav_guests_only' => 'boolean',
         ];
     }
 
@@ -59,6 +65,16 @@ class Page extends Model implements HasMedia
         return $query->where('status', 'published')
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now());
+    }
+
+    /** Published pages for the site menu, in menu order. */
+    public function scopeInNavigation(Builder $query, bool $guest): Builder
+    {
+        return $query->published()
+            ->where('show_in_nav', true)
+            ->unless($guest, fn (Builder $query) => $query->where('nav_guests_only', false))
+            ->orderBy('nav_order')
+            ->orderBy('title');
     }
 
     public function isPublished(): bool

@@ -7,32 +7,61 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Page-builder blocks use brand-*; point it at whichever palette the community wears. */
-@theme inline {
-    --color-brand-50: var(--color-amber-50);
-    --color-brand-100: var(--color-amber-100);
-    --color-brand-300: var(--color-amber-300);
-    --color-brand-400: var(--color-amber-400);
-    --color-brand-500: var(--color-amber-500);
-    --color-brand-600: var(--color-amber-600);
-    --color-brand-700: var(--color-amber-700);
-    --color-brand-800: var(--color-amber-800);
-    --color-brand-900: var(--color-amber-900);
-}
-
+/*
+ * The community's palette, defined once: brand (navy) for buttons and links,
+ * forest for success and highlights, and a warm neutral that replaces Flux's
+ * cool zinc greys. config/brand.php repeats brand and forest for the Filament
+ * panels, which need them in PHP; BrandTest keeps the two in step.
+ */
 @theme {
+    --color-brand-50: #f2f6fb;
+    --color-brand-100: #e1eaf5;
+    --color-brand-200: #c5d6ea;
+    --color-brand-300: #9bb8d9;
+    --color-brand-400: #6a92c1;
+    --color-brand-500: #4672a6;
+    --color-brand-600: #2b5080;
+    --color-brand-700: #1f3b61;
+    --color-brand-800: #1a304e;
+    --color-brand-900: #14253d;
+    --color-brand-950: #0c1727;
+
+    --color-forest-50: #f1f7f2;
+    --color-forest-100: #deecdf;
+    --color-forest-200: #bfd9c3;
+    --color-forest-300: #93bd9b;
+    --color-forest-400: #629b6e;
+    --color-forest-500: #417d4f;
+    --color-forest-600: #2f643c;
+    --color-forest-700: #265031;
+    --color-forest-800: #204029;
+    --color-forest-900: #1a3522;
+    --color-forest-950: #0d1d12;
+
+    --color-zinc-50: #faf8f4;
+    --color-zinc-100: #f3efe7;
+    --color-zinc-200: #e6dfd3;
+    --color-zinc-300: #d3c9b8;
+    --color-zinc-400: #a89d8b;
+    --color-zinc-500: #736a5b;
+    --color-zinc-600: #595145;
+    --color-zinc-700: #443e35;
+    --color-zinc-800: #2b2721;
+    --color-zinc-900: #1c1916;
+    --color-zinc-950: #0f0d0b;
+
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    --color-accent: var(--color-amber-600);
-    --color-accent-content: var(--color-amber-700);
+    --color-accent: var(--color-brand-600);
+    --color-accent-content: var(--color-brand-700);
     --color-accent-foreground: var(--color-white);
 }
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-amber-500);
-        --color-accent-content: var(--color-amber-400);
-        --color-accent-foreground: var(--color-zinc-950);
+        --color-accent: var(--color-brand-500);
+        --color-accent-content: var(--color-brand-300);
+        --color-accent-foreground: var(--color-white);
     }
 }

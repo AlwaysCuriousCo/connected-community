@@ -1,4 +1,5 @@
 @props(['title' => null])
+@php($navigation = \App\Support\Navigation::items())
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -8,28 +9,39 @@
 
         <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name') }}</title>
 
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="{{ asset(config('brand.icon')) }}" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
         @fluxAppearance
         {{ $head ?? '' }}
     </head>
-    <body class="min-h-screen bg-white text-zinc-800 antialiased dark:bg-zinc-900 dark:text-zinc-200">
-        <flux:header container class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body class="min-h-screen bg-zinc-50 text-zinc-800 antialiased dark:bg-zinc-900 dark:text-zinc-200">
+        <flux:header container class="border-b border-zinc-200 bg-white py-2 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:dropdown class="lg:hidden" position="bottom" align="start">
                 <flux:button variant="ghost" icon="bars-2" aria-label="Menu" />
 
                 <flux:menu>
-                    <flux:menu.item :href="route('events.index')" wire:navigate>Events</flux:menu.item>
-                    <flux:menu.item :href="route('news.index')" wire:navigate>News</flux:menu.item>
+                    @foreach ($navigation as $item)
+                        <flux:menu.item :href="$item['url']" :aria-current="$item['current'] ? 'page' : null" wire:navigate>{{ $item['label'] }}</flux:menu.item>
+                    @endforeach
                 </flux:menu>
             </flux:dropdown>
 
-            <flux:brand :href="route('home')" :name="config('app.name')" class="me-4" wire:navigate />
+            {{-- The logo spells out the name, so phones drop the text beside it. --}}
+            <flux:brand :href="route('home')" :name="config('app.name')" :aria-label="config('app.name')" class="me-4 h-14 min-w-0 max-sm:[&>div:last-child]:hidden" wire:navigate>
+                <x-slot:logo class="h-14">
+                    <img src="{{ asset(config('brand.logo')) }}" alt="" width="62" height="56" class="h-14 w-auto">
+                </x-slot:logo>
+            </flux:brand>
 
             <flux:navbar class="-mb-px max-lg:hidden">
-                <flux:navbar.item :href="route('events.index')" :current="request()->routeIs('events.*')" wire:navigate>Events</flux:navbar.item>
-                <flux:navbar.item :href="route('news.index')" :current="request()->routeIs('news.*')" wire:navigate>News</flux:navbar.item>
+                @foreach ($navigation as $item)
+                    <flux:navbar.item :href="$item['url']" :current="$item['current']" wire:navigate>{{ $item['label'] }}</flux:navbar.item>
+                @endforeach
             </flux:navbar>
 
             <flux:spacer />
@@ -42,7 +54,7 @@
                         @foreach (\Filament\Facades\Filament::getPanels() as $panel)
                             @if (auth()->user()->canAccessPanel($panel))
                                 <flux:menu.item :href="$panel->getUrl()">
-                                    {{ $panel->getId() === 'member' ? 'My account' : str($panel->getId())->headline().' panel' }}
+                                    {{ \App\Support\PanelLinks::label($panel) }}
                                 </flux:menu.item>
                             @endif
                         @endforeach

@@ -1,6 +1,20 @@
+@php($detailsVisible = $event->detailsVisibleTo(auth()->user()))
+
 <x-layouts.public :title="$event->title">
+    <x-slot:head>
+        <x-share-meta
+            :title="$event->title"
+            :url="route('events.show', $event)"
+            :description="$detailsVisible ? $event->summary : 'Members-only event on '.$event->starts_at->format('l, F j, Y')"
+            :body="$detailsVisible ? $event->body : null"
+            :image="$detailsVisible ? $event->coverUrl() : null"
+        />
+    </x-slot:head>
+
     <div class="grid gap-8 py-8 lg:grid-cols-3">
         <article class="space-y-4 lg:col-span-2">
+            <x-cover banner :url="$detailsVisible ? $event->coverUrl() : null" />
+
             <div class="flex items-center gap-2">
                 <flux:badge size="sm">{{ $event->category->getLabel() }}</flux:badge>
                 @if ($event->members_only)
@@ -10,13 +24,27 @@
 
             <flux:heading size="xl" level="1">{{ $event->title }}</flux:heading>
 
-            @if ($event->summary)
-                <flux:text class="text-base">{{ $event->summary }}</flux:text>
-            @endif
+            @if ($detailsVisible)
+                @if ($event->summary)
+                    <flux:text class="text-base">{{ $event->summary }}</flux:text>
+                @endif
 
-            <div class="space-y-4 leading-relaxed [&_a]:underline [&_ul]:list-disc [&_ul]:ps-6">
-                {!! str($event->body)->sanitizeHtml() !!}
-            </div>
+                <div class="space-y-4 leading-relaxed [&_a]:underline [&_ul]:list-disc [&_ul]:ps-6">
+                    {!! str($event->body)->sanitizeHtml() !!}
+                </div>
+            @else
+                <flux:callout icon="lock-closed" heading="This event is for members">
+                    <flux:callout.text>
+                        @guest
+                            <flux:callout.link :href="route('filament.member.auth.login')">Sign in</flux:callout.link> to see the location and full details.
+                        @else
+                            {{ \App\Enums\MembershipMode::chargesDues()
+                                ? 'The location and full details are shown to members.'
+                                : 'Verify your email address to see the location and full details.' }}
+                        @endguest
+                    </flux:callout.text>
+                </flux:callout>
+            @endif
 
             <x-event-resources :event="$event" />
         </article>
@@ -34,8 +62,16 @@
                 @if ($event->location)
                     <div>
                         <flux:subheading>Where</flux:subheading>
-                        <flux:text class="font-medium">{{ $event->location->name }}</flux:text>
-                        <flux:text>{{ $event->location->address }}</flux:text>
+                        @if ($detailsVisible)
+                            <flux:text class="font-medium">{{ $event->location->name }}</flux:text>
+                            @if ($mapUrl = $event->location->mapUrl())
+                                <flux:link :href="$mapUrl" external class="text-sm">{{ $event->location->address }}</flux:link>
+                            @endif
+                        @elseif (auth()->guest())
+                            <flux:link :href="route('filament.member.auth.login')" class="text-sm">Sign in to see the location</flux:link>
+                        @else
+                            <flux:text>Shown to members</flux:text>
+                        @endif
                     </div>
                 @endif
 
@@ -44,7 +80,7 @@
                     <flux:text class="font-medium">{{ $event->priceLabel() }}</flux:text>
                 </div>
 
-                @if ($event->stream_url)
+                @if ($event->stream_url && $detailsVisible)
                     <flux:button :href="$event->stream_url" target="_blank" icon="play" class="w-full">Watch the live stream</flux:button>
                 @endif
             </flux:card>

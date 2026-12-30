@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use AlwaysCurious\FilamentFluxTheme\FluxTheme;
+use App\Support\PanelLinks;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -29,6 +30,7 @@ class CommunityPanelProvider extends PanelProvider
             ->brandName(config('app.name').' · Community')
             ->viteTheme('resources/css/filament/theme.css')
             ->plugin(FluxTheme::make()->accent('emerald'))
+            ->bootUsing(PanelLinks::addToUserMenu(...))
             ->discoverResources(in: app_path('Filament/Community/Resources'), for: 'App\Filament\Community\Resources')
             ->discoverPages(in: app_path('Filament/Community/Pages'), for: 'App\Filament\Community\Pages')
             ->pages([
@@ -51,6 +53,8 @@ class CommunityPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // After the theme plugin, so the community's own shades win.
+            ->colors(['primary' => config('brand.colors.forest')]);
     }
 }
