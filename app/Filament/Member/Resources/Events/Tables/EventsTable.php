@@ -145,11 +145,15 @@ class EventsTable
             ->label('My status')
             ->badge()
             ->state(function (Event $record): ?string {
+                if ($record->isCancelled()) {
+                    return 'Event cancelled';
+                }
+
                 $state = EventResource::registrationFor($record)?->state;
 
                 return $state?->equals(Cancelled::class) ? null : $state?->label();
             })
-            ->color(fn (Event $record): string => match (EventResource::registrationFor($record)?->state::class) {
+            ->color(fn (Event $record): string => $record->isCancelled() ? 'danger' : match (EventResource::registrationFor($record)?->state::class) {
                 Confirmed::class, Attended::class => 'success',
                 Waitlisted::class => 'warning',
                 default => 'gray',

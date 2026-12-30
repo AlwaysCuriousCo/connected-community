@@ -6,6 +6,7 @@ use App\Models\Registration;
 use App\Models\User;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Waitlisted;
+use Carbon\CarbonInterface;
 
 /**
  * The time or place is different from what this person was told. Waits a few
@@ -20,6 +21,8 @@ class EventChanged extends RegistrationNotification
     /** @var array<string, mixed> */
     public array $after;
 
+    public CarbonInterface $changedAt;
+
     /**
      * @param  array<string, mixed>  $before
      */
@@ -28,18 +31,20 @@ class EventChanged extends RegistrationNotification
         parent::__construct($registration);
 
         $this->after = $this->details();
+        $this->changedAt = now();
         $this->delay(now()->addMinutes(self::WAIT_MINUTES));
     }
 
     /**
      * Skipped when the event changed again, because a newer notice is on its
-     * way, or when a reminder already gave this person the new time.
+     * way, or when another email already gave this person the new details.
      */
     public function shouldSend(User $notifiable, string $channel): bool
     {
         if ($this->registration->state->equals(Cancelled::class)
             || $notifiable->isSuspended()
             || ! $this->registration->event->isExpected()
+            || $this->registration->informed_at?->gt($this->changedAt)
             || $this->details() != $this->after) {
             return false;
         }
