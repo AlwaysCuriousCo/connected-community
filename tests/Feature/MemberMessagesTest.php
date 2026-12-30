@@ -50,6 +50,7 @@ class MemberMessagesTest extends TestCase
             [['role:community_manager', "user:{$picked->id}"], [], [$this->manager, $picked]],
             [[], ['role:community_manager', "plan:{$gold->id}"], [$lapsed, $picked, $other]],
             [["plan:{$gold->id}", "user:{$picked->id}"], ["user:{$picked->id}"], [$onPlan]],
+            [["plan:{$gold->id}"], ["plan:{$gold->id}"], []],
         ];
 
         foreach ($cases as [$to, $hidden, $expected]) {
@@ -69,6 +70,21 @@ class MemberMessagesTest extends TestCase
             $this->get(route('news.show', $message))->assertNotFound();
             $message->delete();
         }
+    }
+
+    public function test_saving_an_older_message_keeps_a_level_that_is_no_longer_offered(): void
+    {
+        config(['community.membership' => 'paid']);
+        $plan = MembershipPlan::factory()->create(['is_active' => true]);
+        $message = Announcement::factory()->create(['is_public' => false]);
+        $message->setLists(["plan:{$plan->id}"], []);
+        $plan->update(['is_active' => false]);
+
+        Livewire::actingAs($this->manager)->test(EditAnnouncement::class, ['record' => $message->getRouteKey()])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(["plan:{$plan->id}"], $message->lists()->pluck('list')->all());
     }
 
     public function test_a_community_manager_sends_a_message_to_chosen_lists(): void

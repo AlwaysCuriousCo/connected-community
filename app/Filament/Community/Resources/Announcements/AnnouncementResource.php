@@ -2,6 +2,7 @@
 
 namespace App\Filament\Community\Resources\Announcements;
 
+use App\Filament\Community\Concerns\ForCommunityManagers;
 use App\Filament\Community\Resources\Announcements\Pages\CreateAnnouncement;
 use App\Filament\Community\Resources\Announcements\Pages\EditAnnouncement;
 use App\Filament\Community\Resources\Announcements\Pages\ListAnnouncements;
@@ -17,6 +18,8 @@ use UnitEnum;
 
 class AnnouncementResource extends Resource
 {
+    use ForCommunityManagers;
+
     protected static ?string $model = Announcement::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;

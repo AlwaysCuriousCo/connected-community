@@ -11,6 +11,9 @@ use App\Notifications\EventCancelled;
 use App\Notifications\EventChanged;
 use App\Notifications\EventReminder;
 use App\Notifications\MovedUpFromWaitlist;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\RegistrationNotification;
+use App\Notifications\WaitlistJoined;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Waitlisted;
 use DomainException;
@@ -45,6 +48,57 @@ class EventChangesTest extends TestCase
         $mail = collect(Mail::mailer('array')->getSymfonyTransport()->messages())->map->getOriginalMessage();
         $this->assertEqualsCanonicalizing([$seated->email, $waiting->email], $mail->map(fn ($message) => $message->getTo()[0]->getAddress())->all());
         $this->assertStringContainsString('New Hall', $mail->first()->getHtmlBody());
+    }
+
+    public function test_someone_already_told_the_new_details_is_not_told_again(): void
+    {
+        config(['queue.default' => 'database']);
+        $event = Event::factory()->withCapacity(1)->create(['starts_at' => now()->addWeek(), 'price_cents' => 1000]);
+        $event->register($seated = User::factory()->create());
+        $event->register($promoted = User::factory()->create());
+        $this->work();
+        $this->clearMail();
+        $this->travel(1)->minutes();
+
+        $event->update(['starts_at' => now()->addWeeks(2), 'capacity' => 2]);
+        $this->travel(1)->minutes();
+        $this->work();
+        $this->travel(6)->minutes();
+        $this->work();
+
+        $subjects = collect(Mail::mailer('array')->getSymfonyTransport()->messages())->map->getOriginalMessage()
+            ->mapToGroups(fn ($message) => [$message->getTo()[0]->getAddress() => $message->getSubject()]);
+        $this->assertSame(["You have a seat: {$event->title}"], $subjects[$promoted->email]->all());
+        $this->assertSame(["New time: {$event->title}"], $subjects[$seated->email]->all());
+    }
+
+    public function test_only_people_with_a_seat_are_asked_to_pay(): void
+    {
+        Notification::fake();
+        $event = Event::factory()->withCapacity(1)->create(['price_cents' => 1000]);
+        $seat = $event->register(User::factory()->create());
+        $waiting = $event->register(User::factory()->create());
+        $body = fn (RegistrationNotification $email): string => (string) $email->toMail($email->registration->user)->render();
+
+        $this->assertStringContainsString('is due before the event', $body(new RegistrationConfirmed($seat)));
+        $this->assertStringNotContainsString('is due before the event', $body(new WaitlistJoined($waiting)));
+
+        $event->cancel();
+        $this->assertStringNotContainsString('is due before the event', $body(new EventCancelled($seat->fresh())));
+    }
+
+    public function test_unpublishing_does_not_make_an_event_with_registrations_deletable(): void
+    {
+        Notification::fake();
+        RoleModel::findOrCreate(Role::CommunityManager->value);
+        $event = Event::factory()->create();
+        $event->register(User::factory()->create());
+        $event->update(['published_at' => null]);
+
+        Filament::setCurrentPanel('community');
+        Livewire::actingAs(User::factory()->create()->assignRole(Role::CommunityManager))
+            ->test(EditEvent::class, ['record' => $event->getRouteKey()])
+            ->assertActionHidden('delete');
     }
 
     public function test_drafts_and_past_events_change_quietly(): void

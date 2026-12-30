@@ -22,9 +22,36 @@ class MemberLists
     /**
      * Lists to offer. People picked by name are searched for instead.
      *
+     * @param  iterable<string>  $inUse  lists to offer even if they are no longer in use, so
+     *                                   that saving an older message does not change who it is for
      * @return array<string, string>
      */
-    public static function options(): array
+    public static function options(iterable $inUse = []): array
+    {
+        $offered = self::offered();
+
+        foreach ($inUse as $key) {
+            if (! Str::startsWith($key, 'user:') && ! isset($offered[$key])) {
+                $offered[$key] = self::label($key).' (no longer in use)';
+            }
+        }
+
+        return $offered;
+    }
+
+    private static function label(string $key): string
+    {
+        return match (true) {
+            $key === 'role:'.Role::Treasurer->value => 'Treasurers',
+            Str::startsWith($key, 'plan:') => (MembershipPlan::query()->whereKey(Str::after($key, 'plan:'))->value('name') ?? 'Deleted level').' members',
+            default => $key,
+        };
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function offered(): array
     {
         $roles = [
             'role:'.Role::CommunityManager->value => 'Community managers',
@@ -55,19 +82,6 @@ class MemberLists
             ...$user->roles->map(fn ($role): string => "role:{$role->name}")->all(),
             ...($membership?->isActive() ? ["plan:{$membership->membership_plan_id}"] : []),
         ];
-    }
-
-    /**
-     * Whether this person gets something sent to $to and hidden from $hidden.
-     *
-     * @param  list<string>  $to  empty for every member
-     * @param  list<string>  $hidden
-     */
-    public static function includes(User $user, array $to, array $hidden): bool
-    {
-        $keys = self::keysFor($user);
-
-        return ($to === [] || array_intersect($to, $keys) !== []) && array_intersect($hidden, $keys) === [];
     }
 
     /**

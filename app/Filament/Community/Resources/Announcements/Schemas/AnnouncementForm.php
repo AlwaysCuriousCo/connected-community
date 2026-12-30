@@ -100,13 +100,13 @@ class AnnouncementForm
         return [
             CheckboxList::make("{$name}_lists")
                 ->label($label)
-                ->options(MemberLists::options())
+                ->options(fn (?Announcement $record): array => MemberLists::options($stored($record)))
                 ->columns(2)
                 ->live()
                 ->dehydrated(false)
                 ->visible($visible)
                 ->afterStateHydrated(fn (CheckboxList $component, ?Announcement $record) => $component
-                    ->state($stored($record)->intersect(array_keys(MemberLists::options()))->values()->all())),
+                    ->state($stored($record)->reject(fn (string $list): bool => Str::startsWith($list, 'user:'))->values()->all())),
             Select::make("{$name}_people")
                 ->label("{$label} these people")
                 ->multiple()

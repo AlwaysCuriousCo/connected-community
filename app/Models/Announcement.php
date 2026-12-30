@@ -16,12 +16,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\HasMedia;
+use Storyfeed\Concerns\InteractsWithFeed;
+use Storyfeed\Contracts\Feedable;
+use Storyfeed\FeedContext;
+use Storyfeed\FeedMedia;
 
 #[Fillable(['title', 'slug', 'summary', 'body', 'type', 'is_public', 'published_at', 'author_id', 'email_members'])]
-class Announcement extends Model implements HasMedia
+class Announcement extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<AnnouncementFactory> */
-    use Concerns\HasCover, HasFactory;
+    use Concerns\AnnouncesPublishing, Concerns\HasCover, HasFactory, InteractsWithFeed;
 
     protected function casts(): array
     {
@@ -47,6 +51,12 @@ class Announcement extends Model implements HasMedia
         return 'slug';
     }
 
+    /** Where the story feed links to. */
+    public static function feedMedia(FeedContext $context): ?FeedMedia
+    {
+        return FeedMedia::make(route('filament.community.resources.announcements.edit', ['record' => $context->routeKey()]));
+    }
+
     /**
      * @return HasMany<AnnouncementList, $this>
      */
@@ -56,7 +66,8 @@ class Announcement extends Model implements HasMedia
     }
 
     /**
-     * The lists it goes to and is hidden from. Neither applies to public items.
+     * The lists it goes to and is hidden from, which wins for anyone in both.
+     * Neither applies to public items.
      *
      * @param  list<string>  $to
      * @param  list<string>  $hidden
@@ -67,9 +78,8 @@ class Announcement extends Model implements HasMedia
             $this->lists()->delete();
 
             if (! $this->is_public) {
-                // Hidden wins when a list is in both.
                 $this->lists()->createMany([
-                    ...array_map(fn (string $list): array => ['list' => $list], array_values(array_unique(array_diff($to, $hidden)))),
+                    ...array_map(fn (string $list): array => ['list' => $list], array_values(array_unique($to))),
                     ...array_map(fn (string $list): array => ['list' => $list, 'hidden' => true], array_values(array_unique($hidden))),
                 ]);
             }

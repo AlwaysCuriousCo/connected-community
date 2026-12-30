@@ -22,4 +22,9 @@ class LocationFactory extends Factory
             'address' => fake()->address(),
         ];
     }
+
+    public function public(): static
+    {
+        return $this->state(fn (): array => ['is_public' => true]);
+    }
 }

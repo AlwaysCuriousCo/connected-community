@@ -8,3 +8,33 @@
 @plugin '@tailwindcss/typography';
 @source '../../../app/Filament';
 @source '../../../resources/views/filament';
+
+/* Storyfeed UI ships Tailwind classes, and expects these colour names. */
+@source '../../../vendor/storyfeed/ui/resources/views';
+
+:root {
+    --sf-background: #fff;
+    --sf-foreground: var(--gray-950);
+    --sf-muted: var(--gray-100);
+    --sf-muted-foreground: var(--gray-500);
+    --sf-border: var(--gray-200);
+    --sf-rail: var(--sf-border);
+}
+
+.dark {
+    --sf-background: var(--gray-900);
+    --sf-foreground: #fff;
+    --sf-muted: var(--gray-800);
+    --sf-muted-foreground: var(--gray-400);
+    --sf-border: var(--gray-700);
+    --sf-rail: var(--sf-border);
+}
+
+@theme inline {
+    --color-background: var(--sf-background);
+    --color-foreground: var(--sf-foreground);
+    --color-muted: var(--sf-muted);
+    --color-muted-foreground: var(--sf-muted-foreground);
+    --color-border: var(--sf-border);
+    --color-ring: var(--primary-500);
+}
