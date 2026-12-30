@@ -37,6 +37,13 @@ class NewsPublished extends CommunityNotification
 
     protected function isStillWanted(User $notifiable): bool
     {
+        // Taken back before it went out. Let it be sent when it is published again.
+        if (! $this->announcement->published_at?->isPast()) {
+            Announcement::query()->whereKey($this->announcement->getKey())->update(['emailed_at' => null]);
+
+            return false;
+        }
+
         return Announcement::published()->visibleTo($notifiable)->whereKey($this->announcement->getKey())->exists();
     }
 

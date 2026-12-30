@@ -41,6 +41,7 @@ class EditProfile extends BaseEditProfile
                 ...TaxonomyFields::for(TaxonomySubject::Members),
                 Toggle::make('directory_visible')
                     ->label('Show me in the member directory')
+                    ->visible(fn (): bool => Feature::Directory->enabled() || Feature::Attendees->enabled())
                     ->helperText(fn (): string => 'Other members see your '.Arr::join([
                         'name', 'photo', 'location', 'bio',
                         ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->fieldLabel())),

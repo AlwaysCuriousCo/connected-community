@@ -8,8 +8,10 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
 use App\Notifications\EventReminder;
+use App\States\Registration\Attended;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Maybe;
+use App\States\Registration\Waitlisted;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -77,6 +79,16 @@ class WhosGoingTest extends TestCase
                 $this->assertSame(0, $event->registrations()->count());
             }
         }
+    }
+
+    public function test_answers_from_when_the_event_took_registrations_do_not_break_it(): void
+    {
+        $event = Event::factory()->create(['registration_open' => false]);
+        $waitlisted = Registration::factory()->for($event)->create(['state' => Waitlisted::class]);
+        $attended = Registration::factory()->for($event)->create(['state' => Attended::class]);
+
+        $this->assertTrue($event->rsvp($waitlisted->user, maybe: true)->state->equals(Maybe::class));
+        $this->assertTrue($event->rsvp($attended->user, maybe: true)->state->equals(Attended::class));
     }
 
     public function test_a_maybe_can_still_register_once_the_event_takes_registrations(): void
