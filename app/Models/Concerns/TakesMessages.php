@@ -36,14 +36,20 @@ trait TakesMessages
             ->exists();
     }
 
-    /** For a first message. Only people who chose to be listed can be found and written to. */
+    /** Only people who chose to be listed can be found, and new members by the one asked to greet them. */
+    public function canBeFoundBy(User $other): bool
+    {
+        return (Feature::Directory->enabled() && $this->isInDirectory())
+            || ($this->greeter_id !== null && $this->greeter_id === $other->getKey() && ! $this->isSuspended());
+    }
+
+    /** For a first message. */
     public function takesMessagesFrom(User $sender): bool
     {
         return Feature::Messages->enabled()
-            && Feature::Directory->enabled()
             && ! $this->is($sender)
             && $this->accepts_messages
-            && $this->isInDirectory()
+            && $this->canBeFoundBy($sender)
             && $this->canTakePart()
             && $sender->canTakePart()
             && ! $this->isBlockedWith($sender);

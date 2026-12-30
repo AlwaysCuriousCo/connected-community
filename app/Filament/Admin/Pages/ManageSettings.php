@@ -6,6 +6,7 @@ use App\Enums\EventView;
 use App\Enums\Feature;
 use App\Models\User;
 use App\Support\WeeklyDigest;
+use App\Support\Welcome;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -45,7 +46,7 @@ class ManageSettings extends Page
 
     public function mount(): void
     {
-        $this->form->fill(['default_event_view' => EventView::default(), 'digest_day' => WeeklyDigest::day()]);
+        $this->form->fill(['default_event_view' => EventView::default(), 'digest_day' => WeeklyDigest::day(), 'greeters' => Welcome::greeterIds()]);
     }
 
     public function form(Schema $schema): Schema
@@ -72,6 +73,16 @@ class ManageSettings extends Page
                             ->selectablePlaceholder(false)
                             ->required(),
                     ]),
+                Section::make('Welcoming new members')
+                    ->visible(fn (): bool => Feature::Welcome->enabled())
+                    ->schema([
+                        Select::make('greeters')
+                            ->label('Who says hello')
+                            ->helperText('They take turns, one for each new member. Leave it empty and community managers do it.')
+                            ->multiple()
+                            ->getSearchResultsUsing(fn (string $search): array => User::query()->reachable()->whereLike('name', '%'.addcslashes($search, '%_\\').'%')->orderBy('name')->limit(20)->pluck('name', 'id')->all())
+                            ->getOptionLabelsUsing(fn (array $values): array => User::query()->whereKey($values)->pluck('name', 'id')->all()),
+                    ]),
             ]);
     }
 
@@ -94,6 +105,10 @@ class ManageSettings extends Page
 
         if (isset($settings['digest_day'])) {
             WeeklyDigest::sendOn((int) $settings['digest_day']);
+        }
+
+        if (isset($settings['greeters'])) {
+            Welcome::chooseGreeters($settings['greeters']);
         }
 
         Notification::make()->success()->title('Settings saved')->send();

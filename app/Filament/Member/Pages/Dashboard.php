@@ -2,7 +2,9 @@
 
 namespace App\Filament\Member\Pages;
 
+use App\Filament\Member\Pages\Welcome as WelcomePage;
 use App\Filament\Pages\Dashboard as BaseDashboard;
+use App\Support\Welcome;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Support\Icons\Heroicon;
@@ -13,6 +15,14 @@ use Filament\Support\Icons\Heroicon;
  */
 class Dashboard extends BaseDashboard
 {
+    /** New members start with a few first steps, until they finish or skip them. */
+    public function mount(): void
+    {
+        if (Welcome::isDue(auth()->user())) {
+            $this->redirect(WelcomePage::getUrl());
+        }
+    }
+
     /**
      * @return array<string, int>
      */

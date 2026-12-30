@@ -43,8 +43,8 @@ class PostTypeResource extends Resource
         return $schema->columns(1)->components([
             TextInput::make('name')->required()->maxLength(60)->placeholder('I made this'),
             TextInput::make('prompt')->maxLength(200)->helperText('A question above the text box that helps people start.'),
-            Toggle::make('is_question')->label('It asks for help')->helperText('It can be marked as solved, and community managers hear about it.'),
-            Toggle::make('is_active')->label('Members can pick it')->default(true)->helperText('Turn it off to retire it. Posts that have it stay.'),
+            Toggle::make('is_question')->hidden(fn (?PostType $record): bool => (bool) $record?->is_greeting)->label('It asks for help')->helperText('It can be marked as solved, and community managers hear about it.'),
+            Toggle::make('is_active')->label('Members can pick it')->default(true)->helperText(fn (?PostType $record): string => $record?->is_greeting ? 'New members introduce themselves with it in their first steps. Turn it off to leave that out.' : 'Turn it off to retire it. Posts that have it stay.'),
         ]);
     }
 

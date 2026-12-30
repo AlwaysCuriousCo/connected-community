@@ -113,7 +113,7 @@ class AskWhoKnowsTest extends TestCase
     public function test_changing_what_a_post_is(): void
     {
         $manager = User::factory()->create()->assignRole(Role::CommunityManager);
-        $types = PostType::query()->pluck('id', 'is_question');
+        $types = PostType::query()->where('is_greeting', false)->pluck('id', 'is_question');
         $post = Post::factory()->create(['post_type_id' => $types[0]]);
         $change = fn (int $type) => Livewire::actingAs($post->author)->test(PostEditor::class, ['post' => $post->fresh()])->set('type', $type)->set('skill', $this->skills->termNamed('Turning')->id)->call('save')->assertHasNoErrors();
 
