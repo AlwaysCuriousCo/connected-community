@@ -50,12 +50,12 @@ class NewsEmailTest extends TestCase
 
         $this->artisan('news:send-emails');
         $news->update(['published_at' => null]);
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->assertCount(0, Mail::mailer()->getSymfonyTransport()->messages());
 
         $news->fresh()->update(['published_at' => now()]);
         $this->artisan('news:send-emails');
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->assertCount(1, Mail::mailer()->getSymfonyTransport()->messages());
     }
 
@@ -64,7 +64,7 @@ class NewsEmailTest extends TestCase
         config(['queue.default' => 'database']);
         $people = User::factory(3)->create();
         $news = Announcement::factory()->create(['email_members' => true]);
-        $work = fn (array $options) => $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, ...$options]);
+        $work = fn (array $options) => $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024, ...$options]);
 
         $this->artisan('news:send-emails');
         $work(['--max-jobs' => 2]);
