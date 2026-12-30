@@ -64,6 +64,12 @@ class PastEventsTest extends TestCase
         Notification::assertSentToTimes($missed, EventRecapInvite::class, 1);
         Notification::assertSentToTimes($came, EventRecapInvite::class, 1);
 
+        // The presenter was corrected afterwards.
+        $event->update(['presenter_id' => $missed->id]);
+        $this->artisan('events:invite-recaps');
+        $this->artisan('events:invite-recaps');
+        Notification::assertSentToTimes($missed, PresenterSlidesRequest::class, 1);
+
         // Switched off before the queue got to it.
         Feature::EventRecaps->switch(false);
         $this->assertFalse((new EventRecapInvite($event))->shouldSend($came, 'mail'));

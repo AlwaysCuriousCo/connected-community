@@ -49,8 +49,8 @@ class SendRecapInvites extends Command
         DB::transaction(function () use ($event): void {
             $isFirstRun = Event::query()->whereKey($event)->whereNull('recap_invited_at')->toBase()->update(['recap_invited_at' => now()]) === 1;
 
-            if ($isFirstRun) {
-                $event->presenter?->notify(new PresenterSlidesRequest($event));
+            if ($event->presenter && $this->claimSlidesRequest($event)) {
+                $event->presenter->notify(new PresenterSlidesRequest($event));
             }
 
             $attended = $event->registrations()->whereState('state', Attended::class);
@@ -67,5 +67,14 @@ class SendRecapInvites extends Command
                 }
             });
         });
+    }
+
+    /** False when this presenter was already asked. */
+    private function claimSlidesRequest(Event $event): bool
+    {
+        return Event::query()->whereKey($event)
+            ->where(fn (Builder $query) => $query->whereNull('slides_asked_of')->orWhere('slides_asked_of', '!=', $event->presenter_id))
+            ->toBase()
+            ->update(['slides_asked_of' => $event->presenter_id]) === 1;
     }
 }

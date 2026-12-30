@@ -251,7 +251,7 @@ class Event extends Model implements Feedable, HasMedia
     {
         return DB::transaction(function () use ($startsAt, $title): self {
             // Read fresh so counts selected by a table query are not copied as columns.
-            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note', 'recap_invited_at']);
+            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note', 'recap_invited_at', 'slides_asked_of']);
             $copy->title = $title ?? $this->title;
             $copy->starts_at = $startsAt;
             $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;

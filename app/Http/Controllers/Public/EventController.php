@@ -21,6 +21,7 @@ class EventController extends Controller
     public function index(Request $request): View
     {
         $showsPast = $request->routeIs('events.past');
+        $events = Event::published()->when($showsPast, fn ($query) => $query->past(), fn ($query) => $query->upcoming());
 
         $taxonomies = Taxonomy::for(TaxonomySubject::Events)
             ->where('show_in_filters', true)
@@ -34,14 +35,13 @@ class EventController extends Controller
 
         $taxonomies = $taxonomies
             ->each(fn (Taxonomy $taxonomy) => $taxonomy->hide_empty && $taxonomy->setRelation('terms', $taxonomy->termsToFilter(
-                Event::published()->upcoming(),
+                $events,
                 $selected->has($taxonomy->slug) ? [$selected->get($taxonomy->slug)->id] : [],
             )))
             ->filter(fn (Taxonomy $taxonomy): bool => $taxonomy->terms->isNotEmpty());
 
         return view('public.events.index', [
-            'events' => Event::published()
-                ->when($showsPast, fn ($query) => $query->past(), fn ($query) => $query->upcoming())
+            'events' => $events
                 ->tap(fn ($query) => $selected->each(fn (Term $term) => $query->withAnyTerm($term->id)))
                 ->with(['location', 'media', 'terms'])
                 ->paginate(12)
