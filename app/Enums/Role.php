@@ -5,6 +5,7 @@ namespace App\Enums;
 /**
  * Staff roles (Spatie permission role names). Members carry no role:
  * being signed in with a verified email is what makes someone a member.
+ * Location managers have none either: they are attached to a location.
  */
 enum Role: string
 {

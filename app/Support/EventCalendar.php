@@ -34,7 +34,7 @@ class EventCalendar
             'SEQUENCE:'.max(0, (int) $event->created_at?->diffInSeconds($event->updated_at)),
             $event->isCancelled() ? 'STATUS:CANCELLED' : null,
             'SUMMARY:'.static::escape($event->title),
-            $showDetails && $event->location
+            $event->locationVisibleTo($user)
                 ? 'LOCATION:'.static::escape(collect([$event->location->name, $event->location->address])->filter()->join(', '))
                 : null,
             'DESCRIPTION:'.static::escape(collect([
