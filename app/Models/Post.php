@@ -5,9 +5,11 @@ namespace App\Models;
 use App\Enums\Feature;
 use App\Enums\ReactionKind;
 use App\Enums\Role;
+use App\Models\Concerns\AsksWhoKnows;
 use App\Models\Concerns\HasConversation;
 use App\Models\Concerns\HasPhotos;
 use App\Models\Concerns\HasReactions;
+use App\Models\Concerns\HasTerms;
 use App\Models\Concerns\Moderated;
 use App\Notifications\QuestionAsked;
 use App\Support\MemberText;
@@ -27,11 +29,11 @@ use Spatie\MediaLibrary\HasMedia;
 class Post extends Model implements HasMedia
 {
     /** @use HasFactory<PostFactory> */
-    use HasConversation, HasFactory, HasPhotos, HasReactions, Moderated;
+    use AsksWhoKnows, HasConversation, HasFactory, HasPhotos, HasReactions, HasTerms, Moderated;
 
     protected function casts(): array
     {
-        return ['solved_at' => 'datetime', 'hidden_at' => 'datetime', 'edited_at' => 'datetime'];
+        return ['solved_at' => 'datetime', 'hidden_at' => 'datetime', 'edited_at' => 'datetime', 'asked_again_at' => 'datetime'];
     }
 
     /**
@@ -127,13 +129,20 @@ class Post extends Model implements HasMedia
         return $user->managesCommunity();
     }
 
+    protected function isStillToAnnounce(): bool
+    {
+        return $this->type->is_question && $this->asked_at === null;
+    }
+
     /** A question should not wait for somebody to come across it. */
     public function announce(): void
     {
         if ($this->type->is_question) {
+            $this->forceFill(['asked_at' => now()])->save();
             User::query()->reachable()->withRole(Role::panels()['community'])
                 ->whereKeyNot($this->user_id)
                 ->eachById(fn (User $user) => $user->notify(new QuestionAsked($this)));
+            $this->askWhoKnows();
         }
     }
 }

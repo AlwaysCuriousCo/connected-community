@@ -42,12 +42,12 @@ use Storyfeed\FeedContext;
 use Storyfeed\FeedMedia;
 use Throwable;
 
-#[Fillable(['name', 'email', 'password', 'bio', 'location', 'timezone', 'directory_visible'])]
+#[Fillable(['name', 'email', 'password', 'bio', 'location', 'timezone', 'directory_visible', 'accepts_messages'])]
 #[Hidden(['password', 'remember_token', 'google_id', 'calendar_token'])]
 class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Concerns\ChoosesNotifications, Concerns\HasTerms, HasFactory, HasRoles, InteractsWithFeed, InteractsWithMedia, Notifiable;
+    use Concerns\ChoosesNotifications, Concerns\HasTerms, Concerns\TakesMessages, HasFactory, HasRoles, InteractsWithFeed, InteractsWithMedia, Notifiable;
 
     /** Password broker for invitation links (config/auth.php). */
     public const INVITATION_BROKER = 'invitations';

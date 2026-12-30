@@ -112,6 +112,8 @@ class ModerationResource extends Resource
                 Action::make('open')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->color('gray')
+                    // A private message can be reported, but its conversation stays closed to organizers.
+                    ->visible(fn (ModerationCase $record): bool => (bool) $record->subject?->moderatedBy(self::reviewer()))
                     ->url(fn (ModerationCase $record): ?string => $record->subject?->url())
                     ->openUrlInNewTab(),
             ])

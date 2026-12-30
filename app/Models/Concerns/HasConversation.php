@@ -38,6 +38,18 @@ trait HasConversation
     /** Who may read it and join in. Never wider than who may see the record itself. */
     abstract public function conversationOpenTo(User $user): bool;
 
+    /** Whether someone who may read it can also write now. */
+    public function conversationTakesWritingFrom(User $user): bool
+    {
+        return true;
+    }
+
+    /** Between the people in it only: no organizers, no names from the directory, no review beforehand. */
+    public function conversationIsPrivate(): bool
+    {
+        return false;
+    }
+
     /** Who may lock it and remove what others wrote. */
     public function conversationManagedBy(User $user): bool
     {

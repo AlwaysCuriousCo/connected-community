@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 class EmailReply
 {
     /** Printed in our emails. Everything from here down is ours. */
-    public const MARKER = 'Reply to this email to answer everyone';
+    public const MARKER = 'Reply to this email to answer';
 
     private const CUT_AT = [
         '/^-{2,}\s*(original message|forwarded message)\s*-*$/i',

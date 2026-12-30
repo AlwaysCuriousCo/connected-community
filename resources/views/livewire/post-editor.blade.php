@@ -9,6 +9,28 @@
 
     <flux:textarea wire:model="body" label="Tell us about it" :description="$this->types->firstWhere('id', $type)?->prompt" rows="8" />
 
+    @if ($this->taxonomies->isNotEmpty())
+        <div class="space-y-2">
+            @if (count($skills) < \App\Livewire\PostEditor::MAX_SKILLS)
+                <flux:select wire:model.live="skill" label="What do people need to know to help you?" description="Optional, up to three. We ask a few members who listed it.">
+                    <flux:select.option value="">Choose one</flux:select.option>
+                    @foreach ($this->taxonomies as $taxonomy)
+                        <optgroup label="{{ $taxonomy->name }}">
+                            @foreach ($taxonomy->terms->whereNotIn('id', $skills) as $term)
+                                <flux:select.option :value="$term->id">{{ $term->name }}</flux:select.option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </flux:select>
+            @endif
+            <div class="flex flex-wrap gap-2">
+                @foreach ($this->taxonomies->pluck('terms')->collapse()->whereIn('id', $skills) as $term)
+                    <flux:button wire:key="skill-{{ $term->id }}" wire:click="dropSkill({{ $term->id }})" size="sm" icon:trailing="x-mark" aria-label="Remove {{ $term->name }}">{{ $term->name }}</flux:button>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @if ($post?->getMedia('photos')->whereNotIn('id', $removed)->isNotEmpty())
         <div class="flex flex-wrap gap-3">
             @foreach ($post->getMedia('photos')->whereNotIn('id', $removed) as $photo)

@@ -3,9 +3,11 @@
 namespace App\Livewire;
 
 use App\Enums\Feature;
+use App\Enums\TaxonomySubject;
 use App\Livewire\Concerns\UploadsPhotos;
 use App\Models\Post;
 use App\Models\PostType;
+use App\Models\Taxonomy;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,8 @@ class PostEditor extends Component
 {
     use UploadsPhotos;
 
+    public const MAX_SKILLS = 3;
+
     private const PER_HOUR = 6;
 
     #[Locked]
@@ -38,12 +42,17 @@ class PostEditor extends Component
     /** @var array<int, int> */
     public array $removed = [];
 
+    /** What a question is about: ids of terms members describe themselves with. */
+    public array $skills = [];
+
+    public ?int $skill = null;
+
     public function mount(): void
     {
         $this->writer();
 
         if ($this->post) {
-            $this->fill($this->post->only('title', 'body'));
+            $this->fill([...$this->post->only('title', 'body'), 'skills' => $this->post->terms->modelKeys()]);
         }
 
         $this->type = $this->post->post_type_id ?? $this->types->firstWhere('id', request()->integer('type'))->id ?? $this->types->first()?->id;
@@ -58,6 +67,35 @@ class PostEditor extends Component
         return PostType::query()->orderedByPreference()
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $this->post?->post_type_id))
             ->get();
+    }
+
+    /**
+     * Grouped by taxonomy. Empty when this is not a question or nobody would be asked.
+     *
+     * @return Collection<int, Taxonomy>
+     */
+    #[Computed]
+    public function taxonomies(): Collection
+    {
+        if (! Feature::AskWhoKnows->enabled() || ! $this->types->firstWhere('id', $this->type)?->is_question) {
+            return collect();
+        }
+
+        return Taxonomy::for(TaxonomySubject::Members)->load('terms')->filter(fn (Taxonomy $taxonomy): bool => $taxonomy->terms->isNotEmpty());
+    }
+
+    public function updatedSkill(?int $id): void
+    {
+        if ($id && count($this->skills) < self::MAX_SKILLS) {
+            $this->skills = array_values(array_unique([...$this->skills, $id]));
+        }
+
+        $this->skill = null;
+    }
+
+    public function dropSkill(int $id): void
+    {
+        $this->skills = array_values(array_diff($this->skills, [$id]));
     }
 
     public function save(): void
@@ -80,22 +118,36 @@ class PostEditor extends Component
 
         $isNew = $this->post === null;
         $post = DB::transaction(function () use ($user, $isNew): Post {
-            $post = $this->post ?? (new Post)->author()->associate($user);
+            // Read again, because an organizer can hide or show it while someone edits.
+            $post = $isNew ? (new Post)->author()->associate($user) : Post::query()->lockForUpdate()->findOrFail($this->post->getKey());
             $post->fill(['title' => trim($this->title), 'body' => trim($this->body), 'post_type_id' => $this->type]);
 
             if (! $isNew && $post->isDirty(['title', 'body'])) {
                 $post->edited_at = now();
             }
 
-            $post->save();
+            $post->unsetRelation('type')->save();
             $post->getMedia('photos')->whereIn('id', $this->removed)->each->delete();
 
             foreach ($this->photoPaths() as $path) {
                 $post->addPhoto($path);
             }
 
+            if (! $post->type->is_question) {
+                $post->terms()->detach();
+            } elseif ($this->taxonomies->isNotEmpty()) {
+                $post->terms()->sync($this->taxonomies->pluck('terms')->collapse()->whereIn('id', $this->skills)->take(self::MAX_SKILLS)->pluck('id')->all());
+            }
+
+            $post->unsetRelation('terms');
+
             if ($isNew) {
                 $post->publishOrHold();
+            } elseif ($post->type->is_question && ! $post->isHidden() && ! $post->asked_at) {
+                // It was something else before.
+                $post->announce();
+            } elseif ($post->invites()->doesntExist()) {
+                $post->askWhoKnows();
             }
 
             return $post;
@@ -117,7 +169,9 @@ class PostEditor extends Component
     private function writer(): User
     {
         $user = auth()->user();
-        abort_unless($user !== null && Feature::Posts->enabled() && ($this->post ? $this->post->isOpenTo($user) && $this->post->isBy($user) : $user->canTakePart()), 403);
+        abort_unless($user !== null && Feature::Posts->enabled() && $user->canTakePart(), 403);
+        // Not found, so nobody learns that a hidden post exists.
+        abort_unless($this->post === null || ($this->post->isOpenTo($user) && $this->post->isBy($user)), 404);
 
         return $user;
     }

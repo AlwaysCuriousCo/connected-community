@@ -22,7 +22,9 @@ enum Feature: string implements HasLabel
     case ActivityFeed = 'activity_feed';
     case Conversations = 'conversations';
     case Posts = 'posts';
+    case AskWhoKnows = 'ask_who_knows';
     case Reactions = 'reactions';
+    case Messages = 'messages';
     case HoldFirstPosts = 'hold_first_posts';
     case WeeklyDigest = 'weekly_digest';
 
@@ -36,7 +38,9 @@ enum Feature: string implements HasLabel
             self::ActivityFeed => 'Activity on the member dashboard',
             self::Conversations => 'Conversations',
             self::Posts => 'Show, tell and ask',
+            self::AskWhoKnows => 'Ask the people who know',
             self::Reactions => 'Reactions',
+            self::Messages => 'Messages between members',
             self::HoldFirstPosts => 'Review first posts',
             self::WeeklyDigest => 'Weekly summary',
         };
@@ -53,7 +57,9 @@ enum Feature: string implements HasLabel
             self::ActivityFeed => 'Members see new events, news, resources and members on their dashboard, and who is going when that is switched on. Only people listed in the directory are named, and each member sees only what is open to them.',
             self::Conversations => 'Members can talk about each event, news item and resource, with photos and mentions. Only people who can see the page itself can read what is said there.',
             self::Posts => 'Members post what they made or learned, or ask for help, with photos. Only members see it. The kinds of post are under Post types.',
+            self::AskWhoKnows => 'A question can name the skills it is about. A few members who listed one are invited to answer, taking turns. If nobody has after a day, a few more are asked and community managers are told.',
             self::Reactions => "One tap on a comment or post says Nice work, Helpful or I'd come to this. Members see who tapped.",
+            self::Messages => 'Members can write to someone in the directory. It arrives by email, and neither sees the other\'s address. Only the two of them can read it, and anyone can turn it off or block someone.',
             self::HoldFirstPosts => 'The first thing a new person writes waits until a community manager approves it. People who came to an event, pay dues or were approved before post right away.',
             self::WeeklyDigest => 'One email a week with what is coming up, news, open questions and new members. Nobody gets one in a quiet week. Choose the day under Settings.',
         };
@@ -71,7 +77,8 @@ enum Feature: string implements HasLabel
     public function requires(): ?self
     {
         return match ($this) {
-            self::Posts, self::Reactions, self::HoldFirstPosts => self::Conversations,
+            self::AskWhoKnows => self::Posts,
+            self::Posts, self::Reactions, self::Messages, self::HoldFirstPosts => self::Conversations,
             default => null,
         };
     }
