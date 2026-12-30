@@ -46,8 +46,6 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        // Without a password nobody can guess their way in: the admin sets
-        // one through "Forgot password" on the member sign-in page.
         $password = config('community.admin.password') ?: (app()->isLocal() ? 'password' : Str::password(40));
 
         $admin = User::query()->where('email', $email)->first() ?? User::forceCreate([
@@ -58,5 +56,11 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $admin->assignRole(Role::Admin);
+
+        // No password configured: let the admin choose one. A mail failure is
+        // reported but must not fail the deployment.
+        if ($admin->wasRecentlyCreated && ! app()->isLocal() && ! config('community.admin.password')) {
+            rescue(fn () => $admin->sendInvitation());
+        }
     }
 }
