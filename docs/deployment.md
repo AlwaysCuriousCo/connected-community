@@ -47,6 +47,12 @@ In the Admin panel, **Features** has a switch for each part of the site a commun
 
 In code, each switch is a case of `App\Enums\Feature`. Ask `Feature::Directory->enabled()`, or put the `feature:directory` middleware on a route.
 
+## What people get emailed
+
+Each person picks, per topic, whether to get an email, under **Email choices** in their menu. Everything also shows under the bell on the site. Emails about events someone signed up for always go out.
+
+In code, extend `App\Notifications\CommunityNotification` for anything optional. It applies the person's choice, skips suspended accounts, and adds the unsubscribe link and headers. Add a case to `App\Enums\NotificationTopic` for a new kind of activity.
+
 ## Skills, event categories and other taxonomies
 
 A taxonomy is a list the community sorts its members or events by. A new site starts with **Skills** and **Event categories**; both can be changed or deleted.
