@@ -30,10 +30,10 @@ class PastEventsTest extends TestCase
         Event::factory()->create(['title' => 'Snowed Off', 'starts_at' => now()->subWeek()])->forceFill(['cancelled_at' => now()->subWeeks(2)])->save();
 
         $this->get(route('events.past'))->assertSee('Spring Turning')->assertDontSee(['Next Turning', 'Unannounced', 'Snowed Off']);
+        $this->get(route('events.index'))->assertSee('Next Turning')->assertDontSee('Spring Turning');
 
         EventView::Calendar->makeDefault();
         $this->get(route('events.past', ['view' => 'calendar']))->assertSee('Spring Turning')->assertSee(route('events.index', ['view' => 'cards']));
-        $this->get(route('events.index'))->assertSee('Next Turning')->assertDontSee('Spring Turning');
     }
 
     public function test_the_morning_after_people_who_came_are_invited_once(): void
