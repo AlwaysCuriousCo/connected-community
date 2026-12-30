@@ -10,7 +10,7 @@
     <figure class="space-y-2 {{ $width }}">
         @if (filled($data['link'] ?? null))<a href="{{ $data['link'] }}">@endif
         <img src="{{ $responsive ? $media->getUrl('large') : $media->getUrl() }}"
-             @if ($responsive && ($srcset = $media->getSrcset('large')) !== '') srcset="{{ $srcset }}" sizes="{{ $sizes }}" @endif
+             @if ($responsive && ($srcset = \App\Support\MediaUrlGenerator::srcset($media, 'large')) !== '') srcset="{{ $srcset }}" sizes="{{ $sizes }}" @endif
              @if ($largest) width="{{ $largest->width() }}" height="{{ $largest->height() }}" @endif
              alt="{{ $data['alt'] ?? '' }}" loading="lazy" decoding="async" class="h-auto w-full rounded-2xl">
         @if (filled($data['link'] ?? null))</a>@endif

@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\MediaUrlGenerator;
+
 /*
 | Only the keys we change; the package fills in the rest.
 |
@@ -12,6 +14,9 @@ $default = env('FILESYSTEM_DISK', 'local');
 
 return [
     'disk_name' => env('MEDIA_DISK', $default === 'local' ? 'public' : $default),
+
+    // Images still load if the bucket turns out to be private.
+    'url_generator' => MediaUrlGenerator::class,
 
     // Presentations full of photos run past the default 10 MB. Keep the
     // upload rule in config/livewire.php at the same size.
