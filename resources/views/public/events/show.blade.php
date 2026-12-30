@@ -108,6 +108,13 @@
                     </div>
                 @endif
 
+                @if (\App\Enums\Feature::Groups->enabled() && $event->group && $detailsVisible && auth()->user()?->canTakePart())
+                    <div>
+                        <flux:subheading>Group</flux:subheading>
+                        <flux:link :href="route('groups.show', $event->group)" wire:navigate>{{ $event->group->name }}</flux:link>
+                    </div>
+                @endif
+
                 <div>
                     <flux:subheading>Cost</flux:subheading>
                     <flux:text class="font-medium">{{ $event->priceLabel() }}</flux:text>

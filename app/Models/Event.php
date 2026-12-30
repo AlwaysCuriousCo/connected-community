@@ -42,7 +42,7 @@ use Storyfeed\Contracts\Feedable;
 use Storyfeed\FeedContext;
 use Storyfeed\FeedMedia;
 
-#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at', 'presenter_id'])]
+#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at', 'presenter_id', 'group_id'])]
 class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
@@ -143,6 +143,16 @@ class Event extends Model implements Feedable, HasMedia
     public function presenter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'presenter_id');
+    }
+
+    /**
+     * The group it is for. That does not change who can see the event.
+     *
+     * @return BelongsTo<Group, $this>
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
     }
 
     /**

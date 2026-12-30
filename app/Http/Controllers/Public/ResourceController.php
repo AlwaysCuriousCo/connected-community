@@ -23,7 +23,7 @@ class ResourceController extends Controller
         return view('public.resources.index', [
             'resources' => LibraryItem::visibleTo($request->user())
                 ->when($category, fn ($query) => $query->where('category', $category))
-                ->with(['media', 'event'])
+                ->with(['media', 'event', 'group'])
                 ->latest('approved_at')
                 ->latest('id')
                 ->paginate(24)

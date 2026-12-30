@@ -28,7 +28,7 @@ use Storyfeed\FeedMedia;
  * manager approves it. Files sit on a private disk and are only served
  * through resources.file, which checks isVisibleTo().
  */
-#[Fillable(['title', 'description', 'category', 'type', 'url', 'event_id', 'submitted_by', 'is_public', 'approved_at'])]
+#[Fillable(['title', 'description', 'category', 'type', 'url', 'event_id', 'submitted_by', 'is_public', 'approved_at', 'group_id'])]
 class LibraryItem extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<LibraryItemFactory> */
@@ -64,6 +64,10 @@ class LibraryItem extends Model implements Feedable, HasMedia
     {
         // Switching between file and link leaves nothing behind.
         static::saving(function (self $resource): void {
+            if ($resource->is_public && Group::query()->whereKey($resource->group_id)->where('is_private', true)->exists()) {
+                $resource->is_public = false;
+            }
+
             if ($resource->type === ResourceType::File) {
                 $resource->url = null;
             }
@@ -129,6 +133,16 @@ class LibraryItem extends Model implements Feedable, HasMedia
     }
 
     /**
+     * The group it was shared with. When that is private, so is this.
+     *
+     * @return BelongsTo<Group, $this>
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function submitter(): BelongsTo
@@ -156,14 +170,17 @@ class LibraryItem extends Model implements Feedable, HasMedia
 
     /**
      * What this visitor finds in the library: approved items only, and
-     * members-only ones just for members and community managers.
+     * members-only ones just for members and community managers. What is in
+     * a private group is only for the people in it.
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
     protected function visibleTo(Builder $query, ?User $user): void
     {
-        $query->approved();
+        $query->approved()->where(fn (Builder $query) => $query
+            ->whereNull('group_id')
+            ->orWhereHas('group', fn (Builder $query) => $query->openTo($user)));
 
         if (! self::seesMembersOnly($user)) {
             $query->where('is_public', true);
@@ -180,7 +197,9 @@ class LibraryItem extends Model implements Feedable, HasMedia
             return true;
         }
 
-        return $this->isApproved() && ($this->is_public || self::seesMembersOnly($user));
+        return $this->isApproved()
+            && ($this->is_public || self::seesMembersOnly($user))
+            && (! $this->group?->is_private || ($user !== null && $this->group->hasMember($user)));
     }
 
     public static function seesMembersOnly(?User $user): bool

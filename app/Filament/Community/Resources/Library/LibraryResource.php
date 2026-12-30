@@ -76,9 +76,11 @@ class LibraryResource extends Resource
             ->icon(Heroicon::OutlinedCheck)
             ->color('success')
             ->requiresConfirmation()
-            ->modalDescription(fn (LibraryItem $record): string => $record->is_public
-                ? 'Everyone will be able to see this, including people who are not signed in.'
-                : 'Members will be able to see this.')
+            ->modalDescription(fn (LibraryItem $record): string => match (true) {
+                (bool) $record->group?->is_private => "The people in {$record->group->name} will be able to see this.",
+                $record->is_public => 'Everyone will be able to see this, including people who are not signed in.',
+                default => 'Members will be able to see this.',
+            })
             ->visible(fn (LibraryItem $record): bool => ! $record->isApproved())
             ->action(fn (LibraryItem $record) => $record->approve())
             ->successNotificationTitle('Added to the library');

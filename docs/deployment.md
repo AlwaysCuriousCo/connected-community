@@ -131,6 +131,17 @@ With **Help at events** switched on, an event in the Community panel gets a **He
 
 Helping does not take a seat: someone who also comes to the event still registers.
 
+## Groups
+
+With **Groups** switched on, community managers start a project team or an interest group under Programs > Groups, and choose who leads it. A group has its own people, conversation, files and upcoming events. Start with one: too many groups make every one of them look empty.
+
+- **Open:** every member can read along. People join with one tap, and only then write.
+- **Private:** members see the name and description in the list and ask to join. A leader lets them in on the group's page. Only the people in it and community managers read what is there, and its files show nowhere else.
+
+An event can belong to a group, which puts it on the group's page. It does not change who can see the event, so use **Members only** for that. A message under News and messages can go to a group.
+
+Files that trusted people share in a private group need no review. Deleting a private group sends its files back to **waiting for review** instead of showing them to everyone.
+
 ## Messages between members
 
 With **Messages between members** switched on, members can write to anyone in the directory who has not turned it off in their profile. The message arrives by email and can be answered by email (see below), and neither sees the other's address. Only the two of them can read it. Organizers cannot, and neither can an admin who uses the site as one of them. When someone reports a message, organizers see the text of that one message in Community > Review posts and can hide it. Members can block each other. Someone new can write to two new people a day, everyone else to ten.

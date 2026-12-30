@@ -2,6 +2,7 @@
 
 namespace App\Filament\Community\Resources\Events\Schemas;
 
+use App\Enums\Feature;
 use App\Enums\TaxonomySubject;
 use App\Filament\Community\Resources\Credentials\CredentialResource;
 use App\Filament\Community\Resources\Locations\Schemas\LocationForm;
@@ -9,6 +10,7 @@ use App\Filament\Forms\MoneyInput;
 use App\Filament\Forms\PollFields;
 use App\Filament\Forms\TaxonomyFields;
 use App\Models\Event;
+use App\Models\Group;
 use App\Models\Location;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -74,6 +76,13 @@ class EventForm
                                 ->orWhere($query->qualifyColumn('id'), $record?->presenter_id)))
                             ->searchable()
                             ->helperText('Optional. Their name shows on the event page.'),
+                        Select::make('group_id')
+                            ->label('Group')
+                            ->relationship('group', 'name')
+                            ->searchable()
+                            ->preload()
+                            ->visible(fn (): bool => Feature::Groups->enabled() && auth()->user()->managesCommunity() && Group::query()->exists())
+                            ->helperText('Optional. It also shows on the group\'s page. Who can see the event stays the same, also for a private group.'),
                         Textarea::make('summary')
                             ->rows(2)
                             ->columnSpanFull(),

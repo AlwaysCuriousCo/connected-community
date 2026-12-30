@@ -4,7 +4,7 @@
     <div class="flex flex-wrap items-center gap-2">
         <flux:badge size="sm">{{ $resource->category->getLabel() }}</flux:badge>
         @unless ($resource->is_public)
-            <flux:badge size="sm" color="amber">Members</flux:badge>
+            <flux:badge size="sm" color="amber">{{ $resource->group?->is_private ? $resource->group->name : 'Members' }}</flux:badge>
         @endunless
     </div>
 

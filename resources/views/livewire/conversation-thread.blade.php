@@ -127,6 +127,10 @@
             <flux:callout icon="lock-closed" heading="This conversation is closed." />
         @endif
 
+        @if (! $canWrite && ! $isPrivate)
+            <flux:text>Join to write here.</flux:text>
+        @endif
+
         @if ($canWrite && (! $isLocked || $isManager))
             <form
                 wire:submit="post"

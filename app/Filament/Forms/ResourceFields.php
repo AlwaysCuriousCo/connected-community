@@ -2,9 +2,11 @@
 
 namespace App\Filament\Forms;
 
+use App\Enums\Feature;
 use App\Enums\ResourceCategory;
 use App\Enums\ResourceType;
 use App\Models\Event;
+use App\Models\Group;
 use App\Models\LibraryItem;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -75,10 +77,22 @@ final class ResourceFields
                 ->searchable()
                 ->preload()
                 ->helperText('Optional. It will also show on that event\'s page.'),
+            Select::make('group_id')
+                ->label('Group')
+                // Members share with groups they are in, community managers with any.
+                ->relationship('group', 'name', fn (Builder $query) => $query
+                    ->unless(auth()->user()->managesCommunity(), fn (Builder $query) => $query->whereHas('members', fn (Builder $query) => $query->whereKey(auth()->user())))
+                    ->orderBy('name'))
+                ->preload()
+                ->searchable()
+                ->live()
+                ->visible(fn (): bool => Feature::Groups->enabled() && Group::query()->exists())
+                ->helperText('Optional. It will show on the group\'s page, and for a private group nowhere else.'),
             Radio::make('is_public')
                 ->label('Who can see it?')
                 ->boolean('Everyone', 'Members only')
                 ->default(false)
+                ->visible(fn (Get $get): bool => ! Group::query()->whereKey($get('group_id'))->where('is_private', true)->exists())
                 ->required(),
         ];
     }

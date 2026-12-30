@@ -18,6 +18,7 @@ enum NotificationTopic: string implements HasLabel
     case Mentions = 'mentions';
     case Conversations = 'conversations';
     case Messages = 'messages';
+    case Groups = 'groups';
     case SkillQuestions = 'skill_questions';
     case MembersToWelcome = 'members_to_welcome';
     case Reviews = 'reviews';
@@ -33,6 +34,7 @@ enum NotificationTopic: string implements HasLabel
             self::Mentions => 'Mentions',
             self::Conversations => 'Conversations you follow',
             self::Messages => 'Messages from members',
+            self::Groups => 'Joining groups',
             self::SkillQuestions => 'Questions about your skills',
             self::MembersToWelcome => 'New members to welcome',
             self::Reviews => 'Posts to review',
@@ -50,6 +52,7 @@ enum NotificationTopic: string implements HasLabel
             self::Mentions => 'When someone names you with @.',
             self::Conversations => 'When someone writes where you did, or about an event you signed up for.',
             self::Messages => 'When another member writes to you.',
+            self::Groups => 'When you are let into a group, or somebody asks to join one you lead. What people write there is under Conversations.',
             self::SkillQuestions => 'When a member is stuck on something in your profile. At most one every three days. Choose no email and we never ask you.',
             self::MembersToWelcome => 'When someone joins and it is your turn to say hello.',
             self::Helpers => 'When somebody who would help at one of your events no longer can.',
@@ -61,7 +64,7 @@ enum NotificationTopic: string implements HasLabel
     public function defaultDelivery(): Delivery
     {
         return match ($this) {
-            self::News, self::OrganizerMessages, self::EventRecaps, self::Mentions, self::Conversations, self::Messages, self::SkillQuestions, self::MembersToWelcome, self::Reviews, self::Helpers => Delivery::RightAway,
+            self::News, self::OrganizerMessages, self::EventRecaps, self::Mentions, self::Conversations, self::Messages, self::Groups, self::SkillQuestions, self::MembersToWelcome, self::Reviews, self::Helpers => Delivery::RightAway,
             self::WeeklySummary => Delivery::Weekly,
         };
     }
@@ -76,7 +79,7 @@ enum NotificationTopic: string implements HasLabel
         $choices = match (true) {
             $this === self::WeeklySummary => [Delivery::Weekly, Delivery::Never],
             // For these a week later is too late.
-            $this === self::Reviews, $this === self::Helpers, $this === self::MembersToWelcome, $this === self::Messages, $this === self::EventRecaps, ! Feature::WeeklyDigest->enabled() => [Delivery::RightAway, Delivery::Never],
+            $this === self::Reviews, $this === self::Helpers, $this === self::MembersToWelcome, $this === self::Messages, $this === self::Groups, $this === self::EventRecaps, ! Feature::WeeklyDigest->enabled() => [Delivery::RightAway, Delivery::Never],
             default => Delivery::cases(),
         };
 
@@ -92,6 +95,7 @@ enum NotificationTopic: string implements HasLabel
             self::EventRecaps => Feature::EventRecaps->enabled(),
             self::Mentions, self::Conversations, self::Reviews => Feature::Conversations->enabled(),
             self::Messages => Feature::Messages->enabled(),
+            self::Groups => Feature::Groups->enabled(),
             self::SkillQuestions => Feature::AskWhoKnows->enabled(),
             self::MembersToWelcome => Feature::Welcome->enabled(),
             self::Helpers => Feature::HelpWanted->enabled(),

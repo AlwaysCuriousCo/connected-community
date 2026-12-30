@@ -353,6 +353,16 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
     }
 
     /**
+     * Groups they are in, not those they only asked to join.
+     *
+     * @return BelongsToMany<Group, $this>
+     */
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class)->wherePivotNotNull('approved_at');
+    }
+
+    /**
      * @return HasMany<Membership, $this>
      */
     public function memberships(): HasMany
