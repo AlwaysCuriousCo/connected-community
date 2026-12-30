@@ -86,6 +86,8 @@ With **Conversations** switched on, members can talk below each event, news item
 
 Photos are made smaller and lose their location data. They are stored on the `RESOURCES_DISK`, and only comments without photos are possible when that is not set.
 
+**Review first posts** is on by default once conversations are. The first thing a new person writes waits in Community > Review posts, and managers get one email when that list was empty before. People who came to an event, pay dues or were approved before are not held. Members can report a comment, which stays visible until a manager decides. Hidden comments, and everything from a suspended account, are seen only by their author and organizers.
+
 In code, add the `HasConversation` concern to a model, fill in its three methods, and put `<livewire:conversation-thread :subject="$record" />` on its page.
 
 ## Changing or cancelling an event

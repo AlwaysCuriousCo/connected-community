@@ -46,6 +46,10 @@ class ConversationThread extends Component
 
     public string $edit = '';
 
+    public ?int $reporting = null;
+
+    public string $report = '';
+
     /** Links in emails name a comment, which may be further back than the first page. */
     public function mount(): void
     {
@@ -77,7 +81,7 @@ class ConversationThread extends Component
         }
 
         try {
-            Conversation::about($this->subject)->post($user, $this->body, $this->mentions, array_map($this->localCopy(...), $this->photos));
+            $comment = Conversation::about($this->subject)->post($user, $this->body, $this->mentions, array_map($this->localCopy(...), $this->photos));
         } catch (DomainException $exception) {
             throw ValidationException::withMessages(['body' => $exception->getMessage()]);
         }
@@ -86,6 +90,10 @@ class ConversationThread extends Component
         $this->shown++;
         $this->reset('body', 'mentions', 'photos');
         $this->subject->unsetRelation('conversation');
+
+        if ($comment->isHidden()) {
+            session()->flash('conversation', 'Thank you. An organizer reads the first post from everyone new, and then it shows here.');
+        }
     }
 
     public function removePhoto(int $index): void
@@ -122,9 +130,38 @@ class ConversationThread extends Component
     public function remove(int $id): void
     {
         $comment = $this->comment($id);
-        abort_unless($comment->isBy($this->reader()) || $this->subject->conversationManagedBy($this->reader()), 403);
+        abort_unless($comment->isBy($this->reader()) || $this->manages(), 403);
 
         $comment->delete();
+    }
+
+    public function hide(int $id): void
+    {
+        abort_unless($this->manages(), 403);
+        $this->comment($id)->hide($this->reader());
+    }
+
+    public function approve(int $id): void
+    {
+        abort_unless($this->manages(), 403);
+        $this->comment($id)->approve($this->reader());
+    }
+
+    /** Pinned comments also show at the top, for answers everyone needs. */
+    public function togglePin(int $id): void
+    {
+        abort_unless($this->manages(), 403);
+        $comment = $this->comment($id);
+        $comment->forceFill(['pinned_at' => $comment->pinned_at ? null : now()])->save();
+    }
+
+    public function sendReport(): void
+    {
+        $this->validate(['report' => ['nullable', 'string', 'max:1000']]);
+        $this->comment((int) $this->reporting)->report($this->reader(), $this->report);
+
+        $this->reset('reporting', 'report');
+        session()->flash('conversation', 'Thank you. An organizer will look at it.');
     }
 
     public function toggleFollowing(): void
@@ -137,7 +174,7 @@ class ConversationThread extends Component
 
     public function toggleLock(): void
     {
-        abort_unless($this->subject->conversationManagedBy($this->reader()), 403);
+        abort_unless($this->manages(), 403);
 
         $conversation = Conversation::about($this->subject);
         $conversation->forceFill(['locked_at' => $conversation->isLocked() ? null : now()])->save();
@@ -169,17 +206,20 @@ class ConversationThread extends Component
         $user = auth()->user();
         $conversation = $this->aboutSubject();
         $isOpen = $user !== null && $conversation->isOpenTo($user);
-        $count = $conversation->comments()->count();
+        $isManager = $isOpen && $this->subject->conversationManagedBy($user);
+        $comments = fn () => $conversation->comments()->when($isOpen, fn ($query) => $query->shownTo($user, $isManager), fn ($query) => $query->whereNull('hidden_at'));
+        $count = $comments()->count();
 
         return view('livewire.conversation-thread', [
             'user' => $user,
             'isOpen' => $isOpen,
             'count' => $count,
             'comments' => $isOpen
-                ? $conversation->comments()->with(['author.media', 'media'])->latest('id')->limit($this->shown)->get()->reverse()
+                ? $comments()->with(['author.media', 'media', 'cases'])->latest('id')->limit($this->shown)->get()->reverse()
                 : collect(),
+            'pinned' => $isOpen ? $comments()->with('author')->whereNotNull('pinned_at')->whereNull('hidden_at')->oldest('id')->get() : collect(),
             'isLocked' => $conversation->isLocked(),
-            'isManager' => $isOpen && $this->subject->conversationManagedBy($user),
+            'isManager' => $isManager,
             'isFollowing' => $isOpen && $conversation->isFollowedBy($user),
             'takesPhotos' => LibraryItem::acceptsFiles(),
         ]);
@@ -200,9 +240,14 @@ class ConversationThread extends Component
         return $user;
     }
 
+    private function manages(): bool
+    {
+        return $this->subject->conversationManagedBy($this->reader());
+    }
+
     private function comment(int $id): Comment
     {
-        return $this->aboutSubject()->comments()->findOrFail($id);
+        return $this->aboutSubject()->comments()->shownTo($this->reader(), $this->manages())->findOrFail($id);
     }
 
     private function ownComment(int $id): Comment

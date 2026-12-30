@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -97,7 +96,6 @@ class Conversation extends Model
         }
 
         return DB::transaction(function () use ($author, $body, $mentions, $photos): Comment {
-            $isFirst = $this->comments()->doesntExist();
             $comment = new Comment(['body' => trim($body)]);
             $comment->conversation()->associate($this);
             $comment->author()->associate($author);
@@ -111,7 +109,7 @@ class Conversation extends Model
             }
 
             $this->follow($author);
-            $this->tell($comment, $mentioned, $isFirst);
+            $comment->publishOrHold();
 
             return $comment;
         });
@@ -157,15 +155,14 @@ class Conversation extends Model
     public function mentionable(): Builder
     {
         return User::query()->reachable()->where(fn (Builder $query) => $query
-            ->whereIn('id', $this->comments()->select('user_id'))
+            ->whereIn('id', $this->comments()->whereNull('hidden_at')->select('user_id'))
             ->when(Feature::Directory->enabled(), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->inDirectory())));
     }
 
-    /**
-     * @param  Collection<int, User>  $mentioned
-     */
-    private function tell(Comment $comment, Collection $mentioned, bool $isFirst): void
+    /** Notify people about a comment they can now read. */
+    public function tell(Comment $comment): void
     {
+        $mentioned = User::query()->reachable()->findMany(array_column($comment->mentions ?? [], 'id'));
         $mentioned->each(fn (User $user) => $user->notify(new CommentPosted($comment, isMention: true)));
 
         $this->followers()->reachable()
@@ -173,9 +170,8 @@ class Conversation extends Model
             ->eachById(fn (User $user) => $user->notify(new CommentPosted($comment)));
 
         // Somebody asking the first question should not wait for a stranger to notice.
-        if ($isFirst) {
-            User::query()->reachable()
-                ->whereHas('roles', fn (Builder $query) => $query->whereIn('name', array_map(fn (Role $role): string => $role->value, Role::panels()['community'])))
+        if ($this->comments()->where('id', '<', $comment->getKey())->doesntExist()) {
+            User::query()->reachable()->withRole(Role::panels()['community'])
                 ->whereKeyNot([$comment->user_id, ...$mentioned->modelKeys(), ...$this->followers()->pluck('id')])
                 ->whereNotIn('id', DB::table('conversation_user')->where('conversation_id', $this->getKey())->whereNotNull('muted_at')->select('user_id'))
                 ->eachById(fn (User $user) => $user->notify(new CommentPosted($comment)));

@@ -21,6 +21,13 @@
             <flux:button wire:click="showEarlier" size="sm" variant="ghost">Show earlier comments</flux:button>
         @endif
 
+        @foreach ($pinned as $comment)
+            <a wire:key="pinned-{{ $comment->id }}" href="{{ $comment->url() }}" class="flex gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+                <flux:icon.bookmark variant="mini" class="mt-1 shrink-0 text-zinc-500" />
+                <span class="min-w-0"><span class="font-medium">{{ $comment->author->name ?? 'A former member' }}:</span> {{ str($comment->body ?: 'Photo')->limit(200) }}</span>
+            </a>
+        @endforeach
+
         <ol class="space-y-5">
             @foreach ($comments as $comment)
                 <li wire:key="comment-{{ $comment->id }}" id="comment-{{ $comment->id }}" class="flex scroll-mt-24 gap-3 rounded-lg target:bg-zinc-100 dark:target:bg-zinc-800">
@@ -32,17 +39,34 @@
                                 <time datetime="{{ $comment->created_at->toIso8601String() }}" title="{{ $comment->created_at->timezone($user->displayTimezone())->format('F j, Y g:i A') }}">{{ $comment->created_at->diffForHumans() }}</time>
                                 @if ($comment->edited_at) · edited @endif
                             </flux:text>
-                            @if ($comment->isBy($user) || $isManager)
+                            @if ($comment->isWaitingForReview())
+                                <flux:badge size="sm" color="amber">Waiting for review</flux:badge>
+                            @elseif ($comment->isHidden())
+                                <flux:badge size="sm" color="red">Hidden by an organizer</flux:badge>
+                            @elseif ($isManager && $comment->author?->isSuspended())
+                                <flux:badge size="sm" color="red">Hidden: suspended account</flux:badge>
+                            @endif
                                 <flux:dropdown class="ms-auto">
                                     <flux:button size="xs" variant="ghost" icon="ellipsis-horizontal" aria-label="More" />
                                     <flux:menu>
                                         @if ($comment->isBy($user))
                                             <flux:menu.item wire:click="startEdit({{ $comment->id }})" icon="pencil">Edit</flux:menu.item>
                                         @endif
-                                        <flux:menu.item wire:click="remove({{ $comment->id }})" wire:confirm="Delete this comment?" icon="trash" variant="danger">Delete</flux:menu.item>
+                                        @if ($isManager)
+                                            <flux:menu.item wire:click="togglePin({{ $comment->id }})" icon="bookmark">{{ $comment->pinned_at ? 'Unpin' : 'Pin to the top' }}</flux:menu.item>
+                                            @if ($comment->isHidden())
+                                                <flux:menu.item wire:click="approve({{ $comment->id }})" icon="eye">Show to everyone</flux:menu.item>
+                                            @else
+                                                <flux:menu.item wire:click="hide({{ $comment->id }})" icon="eye-slash">Hide</flux:menu.item>
+                                            @endif
+                                        @elseif (! $comment->isBy($user))
+                                            <flux:menu.item wire:click="$set('reporting', {{ $comment->id }})" icon="flag">Report</flux:menu.item>
+                                        @endif
+                                        @if ($comment->isBy($user) || $isManager)
+                                            <flux:menu.item wire:click="remove({{ $comment->id }})" wire:confirm="Delete this comment?" icon="trash" variant="danger">Delete</flux:menu.item>
+                                        @endif
                                     </flux:menu>
                                 </flux:dropdown>
-                            @endif
                         </div>
 
                         @if ($editing === $comment->id)
@@ -58,6 +82,16 @@
                             <div class="break-words leading-relaxed">{{ $comment->html() }}</div>
                         @endif
 
+                        @if ($reporting === $comment->id)
+                            <form wire:submit="sendReport" class="space-y-2">
+                                <flux:textarea wire:model="report" label="What is wrong with it? (optional)" description="Only organizers see this." rows="2" />
+                                <div class="flex gap-2">
+                                    <flux:button type="submit" size="sm" variant="primary">Send report</flux:button>
+                                    <flux:button wire:click="$set('reporting', null)" size="sm" variant="ghost">Cancel</flux:button>
+                                </div>
+                            </form>
+                        @endif
+
                         @if ($comment->media->isNotEmpty())
                             <div class="flex flex-wrap gap-2">
                                 @foreach ($comment->media as $photo)
@@ -70,6 +104,10 @@
                 </li>
             @endforeach
         </ol>
+
+        @if (session('conversation'))
+            <flux:callout icon="check-circle" :heading="session('conversation')" />
+        @endif
 
         @if ($isLocked)
             <flux:callout icon="lock-closed" heading="This conversation is closed." />

@@ -48,7 +48,7 @@ class EditProfile extends BaseEditProfile
                     ], ', ', ' and ').'.'.(Feature::Attendees->enabled() ? ' Event pages also show members that you are going.' : '').' Your email address is never shown.'),
                 Section::make('What we email you')
                     ->description('Everything also shows under the bell. We always email you about events you signed up for.')
-                    ->schema(array_map(self::deliveryField(...), NotificationTopic::available())),
+                    ->schema(array_map(self::deliveryField(...), NotificationTopic::availableTo(auth()->user()))),
                 $this->getPasswordFormComponent(),
                 $this->getPasswordConfirmationFormComponent(),
                 $this->getCurrentPasswordFormComponent(),

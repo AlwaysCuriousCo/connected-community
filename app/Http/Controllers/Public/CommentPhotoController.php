@@ -14,7 +14,7 @@ class CommentPhotoController extends Controller
     public function __invoke(Request $request, Comment $comment, int $photo): StreamedResponse
     {
         $user = $request->user();
-        abort_unless($user !== null && $comment->conversation->isOpenTo($user), 404);
+        abort_unless($user !== null && $comment->conversation->isOpenTo($user) && $comment->isShownTo($user), 404);
 
         $file = $comment->getMedia('photos')->firstWhere('id', $photo) ?? abort(404);
 

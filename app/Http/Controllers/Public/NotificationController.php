@@ -39,14 +39,14 @@ class NotificationController extends Controller
 
     public function choices(User $user): View
     {
-        return view('public.notifications.choices', ['user' => $user, 'topics' => NotificationTopic::available()]);
+        return view('public.notifications.choices', ['user' => $user, 'topics' => NotificationTopic::availableTo($user)]);
     }
 
     public function saveChoices(Request $request, User $user): RedirectResponse
     {
         $choices = $request->validate(['choices' => ['required', 'array'], 'choices.*' => [Rule::enum(Delivery::class)]])['choices'];
 
-        foreach (NotificationTopic::available() as $topic) {
+        foreach (NotificationTopic::availableTo($user) as $topic) {
             if (isset($choices[$topic->value])) {
                 $user->chooseDelivery($topic, Delivery::from($choices[$topic->value]));
             }

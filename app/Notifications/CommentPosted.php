@@ -44,6 +44,7 @@ class CommentPosted extends CommunityNotification
         $conversation = $this->comment->conversation;
 
         return $conversation->isOpenTo($notifiable)
+            && $this->comment->isShownTo($notifiable)
             && ($this->isMention || $conversation->participants()->whereKey($notifiable)->wherePivotNotNull('muted_at')->doesntExist());
     }
 
