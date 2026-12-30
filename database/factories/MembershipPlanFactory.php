@@ -25,7 +25,6 @@ class MembershipPlanFactory extends Factory
             'slug' => Str::slug($name),
             'description' => fake()->sentence(),
             'price_cents' => fake()->randomElement([5000, 12000]),
-            'shop_visits_per_year' => 4,
             'is_active' => true,
         ];
     }

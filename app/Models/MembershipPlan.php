@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'description', 'price_cents', 'shop_visits_per_year', 'stripe_price_id', 'is_active', 'position'])]
+#[Fillable(['name', 'slug', 'description', 'price_cents', 'stripe_price_id', 'is_active', 'position'])]
 class MembershipPlan extends Model
 {
     /** @use HasFactory<MembershipPlanFactory> */
@@ -18,7 +18,6 @@ class MembershipPlan extends Model
     {
         return [
             'price_cents' => 'integer',
-            'shop_visits_per_year' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -29,10 +28,5 @@ class MembershipPlan extends Model
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);
-    }
-
-    public function hasUnlimitedShopAccess(): bool
-    {
-        return $this->shop_visits_per_year === null;
     }
 }

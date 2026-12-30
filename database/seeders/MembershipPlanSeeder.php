@@ -15,9 +15,8 @@ class MembershipPlanSeeder extends Seeder
     {
         MembershipPlan::firstOrCreate(['slug' => 'basic'], [
             'name' => 'Basic',
-            'description' => 'Classes, field trips, library, mentoring, the forum, seminars and four shop visits a year.',
+            'description' => 'Classes, field trips, library, mentoring, the forum and seminars.',
             'price_cents' => 5000,
-            'shop_visits_per_year' => 4,
             'position' => 1,
         ]);
 
@@ -25,7 +24,6 @@ class MembershipPlanSeeder extends Seeder
             'name' => 'Shop',
             'description' => 'Everything in Basic plus unlimited shop access during open shop hours.',
             'price_cents' => 12000,
-            'shop_visits_per_year' => null,
             'position' => 2,
         ]);
     }

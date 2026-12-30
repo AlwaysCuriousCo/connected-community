@@ -192,14 +192,6 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     }
 
     /**
-     * @return HasMany<ShopVisit, $this>
-     */
-    public function shopVisits(): HasMany
-    {
-        return $this->hasMany(ShopVisit::class);
-    }
-
-    /**
      * Email a link to choose a first password. Returns a Password status.
      *
      * @throws Throwable when the mail cannot be sent
