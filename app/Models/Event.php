@@ -191,7 +191,7 @@ class Event extends Model implements Feedable, HasMedia
                         ->selectRaw('count(*)')
                         ->whereColumn('event_id', 'events.id')
                         // A free seat goes to whoever is waiting.
-                        ->whereState('state', [Confirmed::class, Attended::class, Waitlisted::class])))))
+                        ->where(fn (Builder $query) => $query->whereState('state', [Confirmed::class, Attended::class])->orWhere->waitingInLine())))))
             ->limit(3);
     }
 
