@@ -9,6 +9,8 @@ use App\Filament\Community\Resources\Pages\Support\Blocks;
 use App\Models\MembershipPlan;
 use App\Models\Page;
 use App\Models\User;
+use App\Support\SampleContent;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -61,6 +63,63 @@ class PageBuilderTest extends TestCase
         $this->assertSame('blk-img', $page->getFirstMedia(Page::MEDIA_COLLECTION)->getCustomProperty('block'));
 
         $this->get('/about-us')->assertOk()->assertSee('Hello')->assertSee('alt="Hero"', false);
+    }
+
+    /** Also proves that every sample passes its own field's rules. */
+    public function test_new_blocks_start_with_sample_content_that_only_editors_see(): void
+    {
+        $create = Livewire::actingAs($this->admin)->test(CreatePage::class)
+            ->fillForm(['title' => 'New page', 'slug' => 'new-page', 'status' => 'published', 'published_at' => now()->subMinute()]);
+
+        foreach (array_keys(SampleContent::FIELDS) as $type) {
+            $create->callAction(TestAction::make('add')->schemaComponent('blocks')->arguments(['block' => $type]));
+        }
+
+        $create->call('create')->assertHasNoFormErrors();
+        $page = Page::query()->firstWhere('slug', 'new-page');
+
+        $this->assertSame(array_keys(SampleContent::FIELDS), array_column($page->blocks, 'type'));
+        $this->assertSame([], $page->visibleBlocks());
+        $this->assertNull($page->seoDescription());
+
+        $this->actingAs($this->admin)->get('/new-page')->assertOk()
+            ->assertSee(['Sample hero title', 'Sample card', 'Sample stat', 'Image goes here', 'Video goes here', 'Sample content, hidden from visitors']);
+
+        auth()->logout();
+        $this->get('/new-page')->assertOk()
+            ->assertSee('New page')
+            ->assertDontSee('sample', false)
+            ->assertDontSee('goes here');
+    }
+
+    public function test_visitors_see_the_written_parts_of_a_block_without_its_leftover_samples(): void
+    {
+        $sampleButton = ['label' => 'Sample button', 'url' => '#sample-link', 'style' => 'solid'];
+        $page = Page::factory()->create(['slug' => 'half-done', 'blocks' => [
+            ['type' => 'hero', 'data' => ['key' => 'h', 'eyebrow' => 'Sample label', 'title' => 'Our shop', 'buttons' => [$sampleButton, ['label' => 'Join', 'url' => '/join', 'style' => 'solid']]]],
+            ['type' => 'section', 'data' => ['key' => 's', 'columns' => [['type' => 'column', 'data' => ['key' => 'c', 'width' => 'full', 'blocks' => [
+                ['type' => 'heading', 'data' => ['key' => 'n', 'text' => 'Sample heading', 'level' => 'h2']],
+                ['type' => 'heading', 'data' => ['key' => 'r', 'text' => 'Real heading', 'level' => 'h2']],
+            ]]]]]],
+        ]]);
+
+        $this->get('/half-done')->assertOk()
+            ->assertSee(['Our shop', 'Join', 'Real heading'])
+            ->assertDontSee('sample', false)
+            ->assertDontSee('Sample');
+        $this->assertCount(2, $page->visibleBlocks());
+    }
+
+    public function test_a_hidden_sample_hero_does_not_shape_the_page_visitors_get(): void
+    {
+        $page = Page::factory()->create(['slug' => 'story', 'blocks' => [
+            ['type' => 'hero', 'data' => ['key' => 'h', 'title' => 'Sample hero title']],
+            ['type' => 'text', 'data' => ['key' => 't', 'content' => '<p>Our story</p>']],
+        ]]);
+        $page->addMedia(UploadedFile::fake()->image('a.jpg'))->withCustomProperties(['block' => 'h'])->toMediaCollection(Page::MEDIA_COLLECTION);
+
+        $this->get('/story')->assertOk()->assertSee('Our story')->assertDontSee('og:image', false)->assertSee('max-w-3xl', false);
+        $this->actingAs($this->admin)->get('/story')->assertOk()->assertSee('max-w-6xl', false);
     }
 
     public function test_reserved_slug_is_rejected(): void

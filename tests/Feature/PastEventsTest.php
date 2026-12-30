@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EventView;
 use App\Enums\Feature;
 use App\Filament\Member\Resources\Library\Pages\CreateSharedFile;
 use App\Models\Event;
@@ -30,6 +31,9 @@ class PastEventsTest extends TestCase
 
         $this->get(route('events.past'))->assertSee('Spring Turning')->assertDontSee(['Next Turning', 'Unannounced', 'Snowed Off']);
         $this->get(route('events.index'))->assertSee('Next Turning')->assertDontSee('Spring Turning');
+
+        EventView::Calendar->makeDefault();
+        $this->get(route('events.past', ['view' => 'calendar']))->assertSee('Spring Turning')->assertSee(route('events.index', ['view' => 'cards']));
     }
 
     public function test_the_morning_after_people_who_came_are_invited_once(): void

@@ -74,7 +74,7 @@ class PageResource extends Resource
                         ]),
                     Section::make('Content')
                         ->icon(Heroicon::OutlinedSquaresPlus)
-                        ->description('Add blocks and drag to reorder. Collapsed blocks show a preview; click one to edit.')
+                        ->description('Add blocks and drag to reorder. Collapsed blocks show a preview; click one to edit. New blocks start with sample content, which visitors never see.')
                         ->schema([
                             Blocks::builder('blocks', Blocks::all(), previews: true)->hiddenLabel(),
                         ]),
