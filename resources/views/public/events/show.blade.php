@@ -45,6 +45,8 @@
                     </flux:callout.text>
                 </flux:callout>
             @endif
+
+            <x-event-resources :event="$event" />
         </article>
 
         <aside class="space-y-4">

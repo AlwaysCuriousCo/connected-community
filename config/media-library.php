@@ -12,4 +12,8 @@ $default = env('FILESYSTEM_DISK', 'local');
 
 return [
     'disk_name' => env('MEDIA_DISK', $default === 'local' ? 'public' : $default),
+
+    // Presentations full of photos run past the default 10 MB. Keep the
+    // upload rule in config/livewire.php at the same size.
+    'max_file_size' => 1024 * 1024 * 50,
 ];

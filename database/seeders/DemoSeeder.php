@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Models\Announcement;
 use App\Models\Credential;
 use App\Models\Event;
+use App\Models\LibraryItem;
 use App\Models\Location;
 use App\Models\Membership;
 use App\Models\MembershipPlan;
@@ -83,6 +84,10 @@ class DemoSeeder extends Seeder
 
         Announcement::factory()->create(['title' => 'December Newsletter', 'slug' => 'december-newsletter', 'type' => AnnouncementType::Newsletter]);
         Announcement::factory(3)->create();
+
+        LibraryItem::factory()->create(['title' => 'Wood movement calculator']);
+        LibraryItem::factory()->membersOnly()->create(['title' => 'Shop rules and tool list']);
+        LibraryItem::factory()->pending()->create(['title' => 'Finishing notes', 'submitted_by' => $member->id]);
 
         Page::factory()->create([
             'title' => 'Join the guild',

@@ -4,6 +4,7 @@ use App\Http\Controllers\Public\AnnouncementController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\PageController;
+use App\Http\Controllers\Public\ResourceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -14,6 +15,9 @@ Route::get('/events/{event}/calendar.ics', [EventController::class, 'calendar'])
 
 Route::get('/news', [AnnouncementController::class, 'index'])->name('news.index');
 Route::get('/news/{announcement}', [AnnouncementController::class, 'show'])->name('news.show');
+
+Route::get('/resources', [ResourceController::class, 'index'])->name('resources.index');
+Route::get('/resources/{resource}/file', [ResourceController::class, 'file'])->name('resources.file');
 
 // Catch-all for block-built pages: keep it last so real routes win.
 Route::get('/{page}', PageController::class)->name('pages.show');
