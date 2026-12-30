@@ -25,12 +25,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
+use Storyfeed\Concerns\InteractsWithFeed;
+use Storyfeed\Contracts\Feedable;
+use Storyfeed\FeedContext;
+use Storyfeed\FeedMedia;
 
 #[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at'])]
-class Event extends Model implements HasMedia
+class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
-    use Concerns\HasCover, Concerns\HasTerms, HasFactory;
+    use Concerns\AnnouncesPublishing, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
 
     /**
      * How long before the start the reminder email goes out.
@@ -73,6 +77,12 @@ class Event extends Model implements HasMedia
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /** Where the story feed links to. */
+    public static function feedMedia(FeedContext $context): ?FeedMedia
+    {
+        return FeedMedia::make(route('filament.community.resources.events.edit', ['record' => $context->routeKey()]));
     }
 
     /**

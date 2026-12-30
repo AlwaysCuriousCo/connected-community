@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ResourceCategory;
 use App\Enums\ResourceType;
 use App\Enums\Role;
+use App\Events\ResourceShared;
 use Database\Factories\LibraryItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -16,6 +17,10 @@ use Illuminate\Support\Number;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Storyfeed\Concerns\InteractsWithFeed;
+use Storyfeed\Contracts\Feedable;
+use Storyfeed\FeedContext;
+use Storyfeed\FeedMedia;
 
 /**
  * A file or link in the resources library. Hidden until a community
@@ -23,10 +28,10 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * through resources.file, which checks isVisibleTo().
  */
 #[Fillable(['title', 'description', 'category', 'type', 'url', 'event_id', 'submitted_by', 'is_public', 'approved_at'])]
-class LibraryItem extends Model implements HasMedia
+class LibraryItem extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<LibraryItemFactory> */
-    use HasFactory, InteractsWithMedia;
+    use HasFactory, InteractsWithFeed, InteractsWithMedia;
 
     public const MEDIA_COLLECTION = 'file';
 
@@ -68,6 +73,20 @@ class LibraryItem extends Model implements HasMedia
                 $resource->clearMediaCollection(self::MEDIA_COLLECTION);
             }
         });
+
+        static::created(fn (self $resource) => ResourceShared::dispatch($resource));
+
+        static::updated(function (self $resource): void {
+            if ($resource->isApproved() && $resource->getOriginal('approved_at') === null) {
+                ResourceShared::dispatch($resource);
+            }
+        });
+    }
+
+    /** Where the story feed links to. */
+    public static function feedMedia(FeedContext $context): ?FeedMedia
+    {
+        return FeedMedia::make(route('filament.community.resources.resources.edit', ['record' => $context->routeKey()]));
     }
 
     public function registerMediaCollections(): void
