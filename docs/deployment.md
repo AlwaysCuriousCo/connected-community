@@ -64,7 +64,7 @@ A taxonomy is a list the community sorts its members or events by. A new site st
 - In the Admin panel, **Taxonomies** creates them and sets how each one behaves: members or events, one term or several, required or not, whether to offer it as a filter, whether that filter hides empty items, and whether members can add missing terms. Only the `admin` role gets here.
 - In the Community panel, each taxonomy has its own menu entry, where admins and community managers add, rename, reorder, merge and delete the terms.
 
-**Hide empty items** is off by default. When on, each filter offers only the terms that would find something on that page: published upcoming events on the public events page (past ones too in its calendar view), listed members in the directory, and so on. Forms and the terms page always show every term.
+**Hide empty items** is off by default. When on, each filter offers only the terms that would find something on that page: published upcoming events on the public events page (in its calendar view, events in the month shown), listed members in the directory, and so on. Forms and the terms page always show every term.
 
 A taxonomy's slug is its filter in links, as in `/events?category=class`, so it cannot be changed after creation. Renaming a term keeps its links working.
 

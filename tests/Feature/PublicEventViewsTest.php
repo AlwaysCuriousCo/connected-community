@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Filament\Admin\Pages\ManageSettings;
 use App\Models\Event;
 use App\Models\Location;
+use App\Models\Taxonomy;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,6 +65,20 @@ class PublicEventViewsTest extends TestCase
             ->assertSee('January Class')
             ->assertDontSee('January Meeting')
             ->assertDontSee('February Class');
+    }
+
+    public function test_hiding_empty_filters_follows_the_month_shown(): void
+    {
+        $this->travelTo('2027-02-10 12:00');
+        Taxonomy::where('slug', 'category')->sole()->update(['hide_empty' => true]);
+        Event::factory()->inCategory('class')->create(['starts_at' => '2027-02-09 18:30']);
+        Event::factory()->inCategory('meeting')->create(['starts_at' => '2027-04-13 18:30']);
+
+        $offered = fn (string $url): array => $this->get($url)->viewData('taxonomies')->sole()->terms->pluck('slug')->all();
+
+        $this->assertSame(['class'], $offered('/events?view=calendar'));
+        $this->assertSame(['meeting'], $offered('/events?view=calendar&month=2027-04'));
+        $this->assertSame(['meeting'], $offered('/events?view=list'));
     }
 
     public function test_malformed_addresses_fall_back_to_the_defaults(): void

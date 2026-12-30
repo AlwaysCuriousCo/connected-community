@@ -29,6 +29,9 @@ class EventController extends Controller
             ? EventMonth::for(is_string($request->query('month')) ? $request->query('month') : null, $request->user())
             : null;
 
+        // The calendar shows its month, past events included.
+        $inView = fn ($query) => $month ? $month->constrain($query) : $query->upcoming();
+
         $taxonomies = Taxonomy::for(TaxonomySubject::Events)
             ->where('show_in_filters', true)
             ->load('terms');
@@ -41,14 +44,13 @@ class EventController extends Controller
 
         $taxonomies = $taxonomies
             ->each(fn (Taxonomy $taxonomy) => $taxonomy->hide_empty && $taxonomy->setRelation('terms', $taxonomy->termsToFilter(
-                // The calendar reaches past events too.
-                $month ? Event::published() : Event::published()->upcoming(),
+                Event::published()->tap($inView),
                 $selected->has($taxonomy->slug) ? [$selected->get($taxonomy->slug)->id] : [],
             )))
             ->filter(fn (Taxonomy $taxonomy): bool => $taxonomy->terms->isNotEmpty());
 
         $events = Event::published()
-            ->tap(fn ($query) => $month ? $month->constrain($query) : $query->upcoming())
+            ->tap($inView)
             ->tap(fn ($query) => $selected->each(fn (Term $term) => $query->withAnyTerm($term->id)));
 
         return view('public.events.index', [
