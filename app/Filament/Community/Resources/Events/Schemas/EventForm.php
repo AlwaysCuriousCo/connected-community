@@ -60,7 +60,7 @@ class EventForm
                     ->schema([
                         Toggle::make('registration_open')
                             ->default(true)
-                            ->helperText('Off for drop-in events like monthly meetings.'),
+                            ->helperText('Turn on for monthly meetings too: only people who register get a reminder email. Off means drop-in.'),
                         TextInput::make('capacity')
                             ->numeric()
                             ->minValue(1)

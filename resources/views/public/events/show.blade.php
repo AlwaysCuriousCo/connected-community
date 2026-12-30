@@ -55,6 +55,9 @@
                         {{ $event->starts_at->format('l, F j, Y') }}<br>
                         {{ $event->starts_at->format('g:i A') }}@if ($event->ends_at) – {{ $event->ends_at->format('g:i A') }}@endif
                     </flux:text>
+                    @if ($event->starts_at->isFuture())
+                        <flux:button :href="route('events.calendar', $event)" icon="calendar-days" class="mt-3 w-full">Add to calendar</flux:button>
+                    @endif
                 </div>
 
                 @if ($event->location)
