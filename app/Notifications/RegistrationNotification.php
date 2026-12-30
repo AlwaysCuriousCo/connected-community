@@ -53,10 +53,26 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             && (! $this->registration->event->startsWithinReminderWindow() || $this->claimReminder());
     }
 
-    /** This person now has the event's current time and place. */
+    /** Remember the time and place this person was told. */
     public function afterSending(User $notifiable, string $channel, mixed $response): void
     {
-        Registration::query()->whereKey($this->registration->getKey())->update(['informed_at' => now()]);
+        Registration::query()->whereKey($this->registration->getKey())->update(['informed_of' => json_encode($this->details())]);
+    }
+
+    /**
+     * The time and place as they are now.
+     *
+     * @return array<string, mixed>
+     */
+    protected function details(): array
+    {
+        $event = $this->registration->event;
+
+        return [
+            'starts_at' => $event->starts_at->toDateTimeString(),
+            'ends_at' => $event->ends_at?->toDateTimeString(),
+            'location_id' => $event->location_id,
+        ];
     }
 
     /**

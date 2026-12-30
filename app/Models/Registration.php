@@ -25,7 +25,7 @@ class Registration extends Model
             'state' => RegistrationState::class,
             'paid_at' => 'datetime',
             'reminded_for' => 'datetime',
-            'informed_at' => 'datetime',
+            'informed_of' => 'array',
         ];
     }
 

@@ -6,7 +6,6 @@ use App\Models\Registration;
 use App\Models\User;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Waitlisted;
-use Carbon\CarbonInterface;
 
 /**
  * The time or place is different from what this person was told. Waits a few
@@ -21,8 +20,6 @@ class EventChanged extends RegistrationNotification
     /** @var array<string, mixed> */
     public array $after;
 
-    public CarbonInterface $changedAt;
-
     /**
      * @param  array<string, mixed>  $before
      */
@@ -31,30 +28,30 @@ class EventChanged extends RegistrationNotification
         parent::__construct($registration);
 
         $this->after = $this->details();
-        $this->changedAt = now();
         // No waiting when it starts so soon that the news could come too late.
         $this->delay($registration->event->starts_at->gt(now()->addHour()) ? now()->addMinutes(self::WAIT_MINUTES) : null);
     }
 
     /**
      * Skipped when the event changed again, because a newer notice is on its
-     * way, or when another email already gave this person the new details.
+     * way, or when this person already knows the details as they are now.
      */
     public function shouldSend(User $notifiable, string $channel): bool
     {
         if ($this->registration->state->equals(Cancelled::class)
             || $notifiable->isSuspended()
             || ! $this->isStillUseful()
-            || $this->registration->informed_at?->gt($this->changedAt)
-            || $this->details() != $this->after) {
+            || $this->details() != $this->after
+            || $this->known() == $this->after) {
             return false;
         }
 
-        if (! $this->registration->state->wantsReminder() || ! $this->registration->event->startsWithinReminderWindow()) {
-            return true;
+        // This close to the start it is also the reminder.
+        if ($this->registration->state->wantsReminder()) {
+            $this->claimReminder();
         }
 
-        return $this->claimReminder() || ! $this->timeChanged();
+        return true;
     }
 
     /** Also shortly after the start, for people still on their way to the old time or place. */
@@ -86,7 +83,7 @@ class EventChanged extends RegistrationNotification
 
     private function what(): string
     {
-        $placeChanged = $this->before['location_id'] != $this->after['location_id'];
+        $placeChanged = $this->known()['location_id'] != $this->after['location_id'];
 
         return match (true) {
             $this->timeChanged() && $placeChanged => 'time and place',
@@ -97,20 +94,17 @@ class EventChanged extends RegistrationNotification
 
     private function timeChanged(): bool
     {
-        return $this->before['starts_at'] != $this->after['starts_at'] || $this->before['ends_at'] != $this->after['ends_at'];
+        return $this->known()['starts_at'] != $this->after['starts_at'] || $this->known()['ends_at'] != $this->after['ends_at'];
     }
 
     /**
+     * What this person was last told, or how it was before the change for
+     * people who signed up before that was kept.
+     *
      * @return array<string, mixed>
      */
-    private function details(): array
+    private function known(): array
     {
-        $event = $this->registration->event;
-
-        return [
-            'starts_at' => $event->starts_at->toDateTimeString(),
-            'ends_at' => $event->ends_at?->toDateTimeString(),
-            'location_id' => $event->location_id,
-        ];
+        return $this->registration->informed_of ?? $this->before;
     }
 }
