@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Filament\Member\Resources\Events\Tables;
+
+use App\Enums\TaxonomySubject;
+use App\Filament\Member\Resources\Events\EventResource;
+use App\Filament\Tables\TaxonomyTable;
+use App\Models\Event;
+use App\States\Registration\Attended;
+use App\States\Registration\Cancelled;
+use App\States\Registration\Confirmed;
+use App\States\Registration\Waitlisted;
+use App\Support\EventMonth;
+use App\Support\EventTimes;
+use Closure;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\Layout\View;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Three layouts of the member panel's events, with the same search and
+ * filters. Search covers titles and categories only, so it cannot be used to
+ * guess details the viewer may not see.
+ */
+class EventsTable
+{
+    public static function list(Table $table): Table
+    {
+        return self::upcoming($table)
+            ->stackedOnMobile()
+            ->columns([
+                self::title()
+                    ->label('Event')
+                    ->description(fn (Event $record): ?string => self::summary($record)),
+                self::when(),
+                self::location(),
+                ...TaxonomyTable::columns(TaxonomySubject::Events),
+                self::price(),
+                self::status()
+                    ->placeholder('Not registered'),
+            ]);
+    }
+
+    public static function cards(Table $table): Table
+    {
+        return self::upcoming($table)
+            ->contentGrid(['md' => 2, 'xl' => 3])
+            ->paginated([12, 24, 48])
+            ->columns([
+                Stack::make([
+                    View::make('filament.member.events.cover'),
+                    ...TaxonomyTable::columns(TaxonomySubject::Events),
+                    self::title(),
+                    self::when()
+                        ->icon(Heroicon::OutlinedClock),
+                    self::location()
+                        ->icon(Heroicon::OutlinedMapPin),
+                    self::price(),
+                    self::status(),
+                ])->space(2),
+            ]);
+    }
+
+    /**
+     * @param  Closure(): EventMonth  $month
+     */
+    public static function calendar(Table $table, Closure $month): Table
+    {
+        $calendar = fn (Table $table) => view('filament.member.events.calendar', [
+            'month' => $month(),
+            'events' => $table->getRecords(),
+        ]);
+
+        return self::base($table)
+            ->modifyQueryUsing(fn (Builder $query) => $month()->constrain($query))
+            ->paginated(false)
+            ->columns([
+                self::title(),
+                ...TaxonomyTable::columns(TaxonomySubject::Events),
+            ])
+            ->content($calendar)
+            // A month without events is still a month to page through.
+            ->emptyState($calendar);
+    }
+
+    private static function upcoming(Table $table): Table
+    {
+        return self::base($table)
+            ->modifyQueryUsing(fn (Builder $query) => $query->upcoming())
+            ->emptyStateIcon(Heroicon::OutlinedCalendarDays)
+            ->emptyStateHeading('No upcoming events')
+            ->emptyStateDescription('New events show up here as soon as they are published.');
+    }
+
+    private static function base(Table $table): Table
+    {
+        return $table
+            ->recordUrl(fn (Event $record): string => route('events.show', $record))
+            ->filters(TaxonomyTable::filters(TaxonomySubject::Events), layout: FiltersLayout::AboveContent)
+            ->deferFilters(false)
+            ->searchPlaceholder('Search events');
+    }
+
+    private static function title(): TextColumn
+    {
+        return TextColumn::make('title')
+            ->weight(FontWeight::SemiBold)
+            ->wrap()
+            ->searchable();
+    }
+
+    private static function when(): TextColumn
+    {
+        return TextColumn::make('starts_at')
+            ->label('When')
+            ->state(fn (Event $record): string => EventTimes::for($record, auth()->user())->short());
+    }
+
+    private static function location(): TextColumn
+    {
+        return TextColumn::make('location')
+            ->color('gray')
+            ->wrap()
+            ->state(fn (Event $record): ?string => match (true) {
+                $record->location === null => null,
+                $record->locationVisibleTo(auth()->user()) => $record->location->name,
+                default => 'Shown to members',
+            });
+    }
+
+    private static function price(): TextColumn
+    {
+        return TextColumn::make('price')
+            ->state(fn (Event $record): string => $record->priceLabel());
+    }
+
+    private static function status(): TextColumn
+    {
+        return TextColumn::make('status')
+            ->label('My status')
+            ->badge()
+            ->state(function (Event $record): ?string {
+                $state = EventResource::registrationFor($record)?->state;
+
+                return $state?->equals(Cancelled::class) ? null : $state?->label();
+            })
+            ->color(fn (Event $record): string => match (EventResource::registrationFor($record)?->state::class) {
+                Confirmed::class, Attended::class => 'success',
+                Waitlisted::class => 'warning',
+                default => 'gray',
+            });
+    }
+
+    private static function summary(Event $event): ?string
+    {
+        return $event->detailsVisibleTo(auth()->user()) ? $event->summary : null;
+    }
+}

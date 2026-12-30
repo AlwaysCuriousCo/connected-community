@@ -38,6 +38,12 @@ Both are safe on every deployment: the seeder adds what is missing and never ove
 
 In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can invite and manage users.
 
+## Locations and their managers
+
+In the Community panel, **Locations** holds each venue. A public location has its own page at `/locations/...` with its upcoming events. A private one only appears on its events, and only to members and people with a seat. Description, links, phone and email are optional, and each shows publicly only when checked.
+
+Community managers can add people under **Managers** on a location. No role is needed: they get into the Community panel, but find only that location, its events and those events' registrations. They cannot add or delete locations or choose managers.
+
 ## Seeing the site as a member
 
 In the Admin panel, open the actions menu on a row in **Users** and choose **Impersonate**. It signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
@@ -62,6 +68,12 @@ In code, extend `App\Notifications\CommunityNotification` for anything optional.
 
 One news email to everyone counts once per person against your mail plan. Resend's free plan stops at 100 emails a day.
 
+## Members and safety class records
+
+In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them. Suspended accounts are only in the Admin panel.
+
+Safety class and other credential records are not in the menu. Open them from **View records** beside **Requires safety class** when you edit an event, or at `/community/credentials`.
+
 ## Skills, event categories and other taxonomies
 
 A taxonomy is a list the community sorts its members or events by. A new site starts with **Skills** and **Event categories**; both can be changed or deleted.
@@ -72,6 +84,12 @@ A taxonomy is a list the community sorts its members or events by. A new site st
 A taxonomy's slug is its filter in links, as in `/events?category=class`, so it cannot be changed after creation. Renaming a term keeps its links working.
 
 In code, use the `HasTerms` concern, `TaxonomyFields` for forms and `TaxonomyTable` for tables. `App\Enums\TaxonomySubject` explains how to support another model.
+
+## Community activity
+
+The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It starts empty and records from the first deployment that includes it.
+
+It is built with [Storyfeed](https://docs.storyfeed.dev). To add a story, dispatch an event from `app/Events` that implements `PublishesToFeed`, and word it in `routes/feed.php`. `php artisan storyfeed:doctor` reports stories without wording. Storyfeed is pre-1.0, so both packages are pinned to a minor version; read their changelogs before raising it.
 
 ## Settings in code
 

@@ -71,15 +71,19 @@
                 @if ($event->location)
                     <div>
                         <flux:subheading>Where</flux:subheading>
-                        @if ($detailsVisible)
-                            <flux:text class="font-medium">{{ $event->location->name }}</flux:text>
+                        @if ($event->locationVisibleTo(auth()->user()))
+                            @if ($event->location->is_public)
+                                <flux:link :href="route('locations.show', $event->location)" wire:navigate class="block font-medium">{{ $event->location->name }}</flux:link>
+                            @else
+                                <flux:text class="font-medium">{{ $event->location->name }}</flux:text>
+                            @endif
                             @if ($mapUrl = $event->location->mapUrl())
                                 <flux:link :href="$mapUrl" external class="text-sm">{{ $event->location->address }}</flux:link>
                             @endif
                         @elseif (auth()->guest())
                             <flux:link :href="route('sign-in', ['next' => route('events.show', $event, absolute: false)])" class="text-sm">Sign in to see the location</flux:link>
                         @else
-                            <flux:text>Shown to members</flux:text>
+                            <flux:text>{{ $event->members_only ? 'Shown to members' : 'Shown to members and people with a seat' }}</flux:text>
                         @endif
                     </div>
                 @endif
