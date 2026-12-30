@@ -35,6 +35,18 @@ class CalendarSubscriptionTest extends TestCase
         $this->get($member->calendarUrl())->assertOk()->assertDontSee('9 Hidden Ln');
     }
 
+    public function test_only_the_proven_owner_of_the_address_has_a_calendar(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $this->actingAs($user)->get(route('events.subscribe'))->assertRedirect(route('filament.member.auth.email-verification.prompt'));
+
+        $old = $user->calendarUrl();
+        $user->confirmEmailOwnership();
+        $this->flushSession();
+        auth()->forgetUser();
+        $this->get($old)->assertNotFound();
+    }
+
     public function test_an_address_stops_when_it_is_replaced_or_its_owner_is_suspended(): void
     {
         $member = User::factory()->create();

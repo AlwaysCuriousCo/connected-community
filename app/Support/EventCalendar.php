@@ -62,7 +62,9 @@ class EventCalendar
             'BEGIN:VEVENT',
             // The same UID every time, so a later file updates the entry instead of adding a second one.
             'UID:event-'.$event->getKey().'@'.parse_url(config('app.url'), PHP_URL_HOST),
-            'DTSTAMP:'.static::utc($event->updated_at ?? now()),
+            // When this file was made: of two with the same SEQUENCE, the newer wins. What this
+            // person may see can change without the event changing.
+            'DTSTAMP:'.static::utc(now()),
             'DTSTART:'.static::utc($event->starts_at),
             $event->ends_at ? 'DTEND:'.static::utc($event->ends_at) : null,
             // Calendars only replace an entry with one that has a higher number.

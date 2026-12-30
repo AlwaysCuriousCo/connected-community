@@ -193,6 +193,7 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
             'email_verified_at' => now(),
             'password' => Str::password(40),
             'remember_token' => Str::random(60),
+            'calendar_token' => null,
         ])->save();
 
         event(new Verified($this));

@@ -17,7 +17,8 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
 Route::get('/events/past', [EventController::class, 'index'])->name('events.past');
 Route::get('/events/feed/{token}.ics', [CalendarSubscriptionController::class, 'feed'])->name('events.feed');
-Route::middleware('auth')->group(function () {
+// The address only works for people with a verified email.
+Route::middleware(['auth', 'verified:filament.member.auth.email-verification.prompt'])->group(function () {
     Route::get('/events/subscribe', [CalendarSubscriptionController::class, 'show'])->name('events.subscribe');
     Route::post('/events/subscribe', [CalendarSubscriptionController::class, 'replace']);
 });
