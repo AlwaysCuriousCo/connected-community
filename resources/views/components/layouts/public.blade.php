@@ -42,7 +42,7 @@
                         @foreach (\Filament\Facades\Filament::getPanels() as $panel)
                             @if (auth()->user()->canAccessPanel($panel))
                                 <flux:menu.item :href="$panel->getUrl()">
-                                    {{ $panel->getId() === 'member' ? 'My account' : str($panel->getId())->headline().' panel' }}
+                                    {{ \App\Support\PanelLinks::label($panel) }}
                                 </flux:menu.item>
                             @endif
                         @endforeach
