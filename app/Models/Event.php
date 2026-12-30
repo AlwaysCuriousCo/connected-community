@@ -43,7 +43,7 @@ class Event extends Model implements Feedable, HasMedia
     use Concerns\AnnouncesPublishing, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
 
     /** Pages of their own at /events/…, so no event can have these. */
-    public const RESERVED_SLUGS = ['past'];
+    public const RESERVED_SLUGS = ['past', 'subscribe'];
 
     /**
      * How long before the start the reminder email goes out.

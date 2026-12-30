@@ -39,7 +39,7 @@ use Storyfeed\FeedMedia;
 use Throwable;
 
 #[Fillable(['name', 'email', 'password', 'bio', 'location', 'timezone', 'directory_visible'])]
-#[Hidden(['password', 'remember_token', 'google_id'])]
+#[Hidden(['password', 'remember_token', 'google_id', 'calendar_token'])]
 class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -193,6 +193,7 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
             'email_verified_at' => now(),
             'password' => Str::password(40),
             'remember_token' => Str::random(60),
+            'calendar_token' => null,
         ])->save();
 
         event(new Verified($this));
@@ -230,6 +231,19 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
         return $this->isActiveAdmin()
             && ! $user->isSuspended()
             && ! $user->isActiveAdmin();
+    }
+
+    /**
+     * This person's private calendar address, made when first asked for.
+     * Whoever has it sees the events they can, so it can be replaced.
+     */
+    public function calendarUrl(bool $fresh = false): string
+    {
+        if ($fresh || $this->calendar_token === null) {
+            $this->forceFill(['calendar_token' => Str::random(40)])->save();
+        }
+
+        return route('events.feed', $this->calendar_token);
     }
 
     public function isSuspended(): bool

@@ -5,20 +5,23 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <flux:heading size="xl" level="1">Events</flux:heading>
 
-            <nav aria-label="View">
-                <flux:button.group>
-                    @foreach (App\Enums\EventView::cases() as $option)
-                        <flux:button
-                            size="sm"
-                            :variant="$option === $view ? 'primary' : 'outline'"
-                            :icon="$option->fluxIcon()"
-                            :href="route($option === App\Enums\EventView::Calendar ? 'events.index' : $route, [...$selected->map->slug->all(), 'view' => $option->value])"
-                            :aria-current="$option === $view ? 'true' : null"
-                            wire:navigate
-                        >{{ $option->getLabel() }}</flux:button>
-                    @endforeach
-                </flux:button.group>
-            </nav>
+            <div class="flex flex-wrap items-center gap-3">
+                <flux:button size="sm" variant="ghost" icon="calendar-days" :href="route('sign-in', ['next' => route('events.subscribe', absolute: false)])">Subscribe</flux:button>
+                <nav aria-label="View">
+                    <flux:button.group>
+                        @foreach (App\Enums\EventView::cases() as $option)
+                            <flux:button
+                                size="sm"
+                                :variant="$option === $view ? 'primary' : 'outline'"
+                                :icon="$option->fluxIcon()"
+                                :href="route($option === App\Enums\EventView::Calendar ? 'events.index' : $route, [...$selected->map->slug->all(), 'view' => $option->value])"
+                                :aria-current="$option === $view ? 'true' : null"
+                                wire:navigate
+                            >{{ $option->getLabel() }}</flux:button>
+                        @endforeach
+                    </flux:button.group>
+                </nav>
+            </div>
         </div>
 
         @unless ($month)

@@ -16,18 +16,55 @@ class EventCalendar
      */
     public static function for(Event $event, ?User $user): string
     {
-        $url = route('events.show', $event);
-        $showDetails = $event->detailsVisibleTo($user);
+        return static::file(static::entry($event, $user));
+    }
 
-        $lines = [
+    /**
+     * Many events in one calendar, for apps that fetch it again and again.
+     *
+     * @param  iterable<Event>  $events
+     */
+    public static function feed(iterable $events, User $user): string
+    {
+        return static::file([
+            'X-WR-CALNAME:'.static::escape(config('app.name')),
+            // How often to look again. Apps treat it as a hint, and some only look daily.
+            'REFRESH-INTERVAL;VALUE=DURATION:PT4H',
+            'X-PUBLISHED-TTL:PT4H',
+            ...collect($events)->flatMap(fn (Event $event): array => static::entry($event, $user)),
+        ]);
+    }
+
+    /**
+     * @param  array<int, string|null>  $lines
+     */
+    protected static function file(array $lines): string
+    {
+        return collect([
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'PRODID:-//'.static::escape(config('app.name')).'//Events//EN',
             'METHOD:PUBLISH',
+            ...$lines,
+            'END:VCALENDAR',
+        ])->filter()->map(static::fold(...))->join("\r\n")."\r\n";
+    }
+
+    /**
+     * @return array<int, string|null>
+     */
+    protected static function entry(Event $event, ?User $user): array
+    {
+        $url = route('events.show', $event);
+        $showDetails = $event->detailsVisibleTo($user);
+
+        return [
             'BEGIN:VEVENT',
             // The same UID every time, so a later file updates the entry instead of adding a second one.
             'UID:event-'.$event->getKey().'@'.parse_url(config('app.url'), PHP_URL_HOST),
-            'DTSTAMP:'.static::utc($event->updated_at ?? now()),
+            // When this file was made: of two with the same SEQUENCE, the newer wins. What this
+            // person may see can change without the event changing.
+            'DTSTAMP:'.static::utc(now()),
             'DTSTART:'.static::utc($event->starts_at),
             $event->ends_at ? 'DTEND:'.static::utc($event->ends_at) : null,
             // Calendars only replace an entry with one that has a higher number.
@@ -44,10 +81,7 @@ class EventCalendar
             ])->filter()->join("\n\n")),
             'URL:'.$url,
             'END:VEVENT',
-            'END:VCALENDAR',
         ];
-
-        return collect($lines)->filter()->map(static::fold(...))->join("\r\n")."\r\n";
     }
 
     public static function filename(Event $event): string
