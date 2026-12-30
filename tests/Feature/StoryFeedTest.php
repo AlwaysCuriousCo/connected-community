@@ -113,6 +113,59 @@ class StoryFeedTest extends TestCase
             ->assertDontSee('Show more');
     }
 
+    public function test_backfilling_tells_past_stories_once_and_when_they_happened(): void
+    {
+        $this->travelTo(now()->startOfSecond()->subDays(10));
+
+        $class = Storyfeed::withoutRecording(function (): Event {
+            [$morgan, $sam] = [$this->person('Morgan'), $this->person('Sam')];
+            User::factory()->unverified()->create();
+
+            $this->travel(1)->hours();
+            $class = Event::factory()->withCapacity(1)->create(['title' => 'Turning Class', 'published_at' => now()->subYear()]);
+            Event::factory()->draft()->create();
+            Announcement::factory()->create(['title' => 'January News', 'author_id' => $morgan->id, 'published_at' => now()->addMonth()]);
+
+            $this->travel(1)->hours();
+            $seat = $class->register($morgan);
+            $this->travel(1)->hours();
+            $class->register($sam);
+            $notes = LibraryItem::factory()->pending()->create(['title' => 'Finishing Notes', 'submitted_by' => $sam->id]);
+
+            $this->travel(1)->hours();
+            $notes->approve();
+            $this->travel(1)->hours();
+            $seat->cancel();
+
+            return $class;
+        });
+
+        // Recorded live before the backfill ran, so it is not told again.
+        $this->travel(1)->days();
+        $lee = $this->person('Lee');
+        $this->actingAs($lee);
+        $this->travel(1)->minutes();
+        $class->register($lee);
+        auth()->logout();
+        $this->travelBack();
+
+        $this->artisan('community:backfill-activity')->expectsOutput('Added 9 past stories.')->assertSuccessful();
+        $this->artisan('community:backfill-activity')->expectsOutput('Added 0 past stories.')->assertSuccessful();
+
+        $this->assertHeadlines([
+            'Morgan joined the community',
+            'Sam joined the community',
+            'Turning Class was published',
+            'Morgan scheduled January News to be published',
+            'Sam registered for Turning Class',
+            'Sam shared Finishing Notes for review',
+            'Finishing Notes was added to the library',
+            'Morgan cancelled a registration for Turning Class',
+            'Lee joined the community',
+            'Lee joined the waitlist for Turning Class',
+        ]);
+    }
+
     private function person(string $name): User
     {
         return User::factory()->create(['name' => $name]);
