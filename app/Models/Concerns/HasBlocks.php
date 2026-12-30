@@ -133,6 +133,53 @@ trait HasBlocks
     }
 
     /**
+     * The block with this key, including those inside section columns.
+     *
+     * @param  array<int, array{type: string, data: array<string, mixed>}>  $blocks
+     * @return array{type: string, data: array<string, mixed>}|null
+     */
+    public static function findBlock(array $blocks, string $key): ?array
+    {
+        foreach ($blocks as $block) {
+            if (($block['data']['key'] ?? null) === $key) {
+                return $block;
+            }
+
+            foreach ($block['data']['columns'] ?? [] as $column) {
+                if ($found = self::findBlock($column['data']['blocks'] ?? [], $key)) {
+                    return $found;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The same blocks with the one that has this key swapped for another.
+     *
+     * @param  array<int, array{type: string, data: array<string, mixed>}>  $blocks
+     * @param  array{type: string, data: array<string, mixed>}  $replacement
+     * @return array<int, array{type: string, data: array<string, mixed>}>
+     */
+    public static function replaceBlock(array $blocks, string $key, array $replacement): array
+    {
+        foreach ($blocks as $index => $block) {
+            if (($block['data']['key'] ?? null) === $key) {
+                $blocks[$index] = $replacement;
+
+                continue;
+            }
+
+            foreach ($block['data']['columns'] ?? [] as $position => $column) {
+                $blocks[$index]['data']['columns'][$position]['data']['blocks'] = self::replaceBlock($column['data']['blocks'] ?? [], $key, $replacement);
+            }
+        }
+
+        return $blocks;
+    }
+
+    /**
      * First paragraph of prose anywhere in the block tree, trimmed to a
      * meta-description length, so a built page is never described by the
      * site default alone.

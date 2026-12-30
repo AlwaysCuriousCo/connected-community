@@ -1,0 +1,14 @@
+/* Filament's forms and modals on the public site, loaded only for people who
+   can edit pages. No panel layout and no base styles: app.css has those. */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+
+@import '../../../vendor/filament/support/resources/css/index.css';
+@import '../../../vendor/filament/actions/resources/css/index.css';
+@import '../../../vendor/filament/forms/resources/css/index.css';
+@import '../../../vendor/filament/notifications/resources/css/index.css';
+@import '../../../vendor/filament/schemas/resources/css/index.css';
+
+@variant dark (&:where(.dark, .dark *));

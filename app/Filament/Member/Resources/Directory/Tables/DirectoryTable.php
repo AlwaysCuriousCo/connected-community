@@ -5,6 +5,7 @@ namespace App\Filament\Member\Resources\Directory\Tables;
 use App\Enums\TaxonomySubject;
 use App\Filament\Tables\TaxonomyTable;
 use App\Models\Taxonomy;
+use Filament\Forms\Components\Select;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Layout\Split;
@@ -12,6 +13,7 @@ use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -31,43 +33,82 @@ class DirectoryTable
 
     public static function configure(Table $table): Table
     {
-        return $table
+        return self::toolbarFilters($table)
             ->defaultSort('name')
             ->contentGrid(['md' => 2, 'xl' => 3])
             ->columns([
-                Stack::make([
-                    Split::make([
-                        SpatieMediaLibraryImageColumn::make('avatar')
-                            ->collection('avatar')
-                            ->conversion('thumb')
-                            ->defaultImageUrl(self::NO_PHOTO)
-                            ->circular()
-                            ->grow(false),
-                        Stack::make([
-                            TextColumn::make('name')
-                                ->weight(FontWeight::SemiBold)
-                                ->searchable(),
-                            TextColumn::make('location')
-                                ->icon(Heroicon::OutlinedMapPin)
-                                ->color('gray')
-                                ->searchable(),
-                        ]),
-                    ]),
-                    ...self::taxonomyColumns(),
-                    TextColumn::make('bio')
-                        ->color('gray')
-                        ->wrap(),
-                ])->space(3),
+                self::card(),
             ])
-            ->filters(TaxonomyTable::filters(TaxonomySubject::Members), layout: FiltersLayout::AboveContent)
-            ->deferFilters(false)
-            ->searchPlaceholder(fn (): string => Arr::join([
-                'Name',
-                'town',
-                ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->singular_name)),
-            ], ', ', ' or '))
+            ->searchPlaceholder(fn (): string => self::searchPlaceholder('Name', 'town'))
             ->emptyStateHeading('Nobody to show yet')
             ->emptyStateDescription('Members appear here once they turn on "Show me in the member directory" in their profile.');
+    }
+
+    /**
+     * Filters that sit on the search row instead of in a block of their own.
+     * Filament has no such layout, so it is told to hide them and
+     * AppServiceProvider renders them in the toolbar.
+     */
+    public static function toolbarFilters(Table $table): Table
+    {
+        $filters = array_map(
+            fn (SelectFilter $filter): SelectFilter => $filter
+                ->placeholder('All '.Str::lcfirst((string) $filter->getLabel()))
+                ->modifyFormFieldUsing(fn (Select $field): Select => $field->hiddenLabel()),
+            TaxonomyTable::filters(TaxonomySubject::Members),
+        );
+
+        return $table
+            ->filters($filters, layout: FiltersLayout::Hidden)
+            ->filtersFormColumns(['default' => 1, 'sm' => max(1, min(3, count($filters)))])
+            ->hiddenFilterIndicators()
+            ->deferFilters(false);
+    }
+
+    /**
+     * One person as a card. Staff lists pass the contact details members
+     * never see.
+     *
+     * @param  array<int, TextColumn>  $contactColumns
+     */
+    public static function card(array $contactColumns = []): Stack
+    {
+        return Stack::make([
+            Split::make([
+                self::photo()->grow(false),
+                Stack::make([
+                    TextColumn::make('name')
+                        ->weight(FontWeight::SemiBold)
+                        ->searchable(),
+                    TextColumn::make('location')
+                        ->icon(Heroicon::OutlinedMapPin)
+                        ->color('gray')
+                        ->searchable(),
+                    ...$contactColumns,
+                ]),
+            ]),
+            ...self::taxonomyColumns(),
+            TextColumn::make('bio')
+                ->color('gray')
+                ->wrap(),
+        ])->space(3);
+    }
+
+    public static function photo(): SpatieMediaLibraryImageColumn
+    {
+        return SpatieMediaLibraryImageColumn::make('avatar')
+            ->collection('avatar')
+            ->conversion('thumb')
+            ->defaultImageUrl(self::NO_PHOTO)
+            ->circular();
+    }
+
+    public static function searchPlaceholder(string ...$fields): string
+    {
+        return Arr::join([
+            ...$fields,
+            ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->singular_name)),
+        ], ', ', ' or ');
     }
 
     /**

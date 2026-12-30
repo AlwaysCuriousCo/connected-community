@@ -49,7 +49,7 @@ enum TaxonomySubject: string implements HasLabel
     public function navigationGroup(): string
     {
         return match ($this) {
-            self::Members => 'Members',
+            self::Members => 'Member profiles',
             self::Events => 'Programs',
         };
     }

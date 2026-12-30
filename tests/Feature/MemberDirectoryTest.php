@@ -77,6 +77,7 @@ class MemberDirectoryTest extends TestCase
         $this->actingAs($this->member());
 
         Livewire::test(ListDirectory::class)
+            ->assertSee('All skills')
             ->filterTable('taxonomy_skills', [$skills->termNamed('CNC')->id])
             ->assertCanSeeTableRecords([$cnc])
             ->assertCanNotSeeTableRecords([$carver])
