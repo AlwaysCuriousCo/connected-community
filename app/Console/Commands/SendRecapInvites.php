@@ -4,10 +4,13 @@ namespace App\Console\Commands;
 
 use App\Enums\Feature;
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Registration;
 use App\Notifications\EventRecapInvite;
 use App\Notifications\PresenterSlidesRequest;
+use App\States\Registration\Attended;
+use App\States\Registration\Confirmed;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class SendRecapInvites extends Command
@@ -25,12 +28,11 @@ class SendRecapInvites extends Command
             return self::SUCCESS;
         }
 
-        // Up to three days back, in case the scheduler was down. Older ones have lost their moment.
+        // Up to three days back, in case the scheduler was down or attendance is taken late.
         Event::query()->published()->past()
-            ->where('starts_at', '<', today())
-            ->where('starts_at', '>=', today()->subDays(3))
-            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '<', now()))
-            ->whereNull('recap_invited_at')
+            ->where(fn (Builder $query) => $query
+                ->whereBetween('ends_at', [today()->subDays(3), today()->subSecond()])
+                ->orWhere(fn (Builder $query) => $query->whereNull('ends_at')->whereBetween('starts_at', [today()->subDays(3), today()->subSecond()])))
             ->with('presenter')
             ->get()
             ->each($this->invite(...));
@@ -38,18 +40,32 @@ class SendRecapInvites extends Command
         return self::SUCCESS;
     }
 
+    /**
+     * People checked in, also those checked in after the first run. If nobody
+     * is by then, everyone who had a seat.
+     */
     private function invite(Event $event): void
     {
         DB::transaction(function () use ($event): void {
-            if (Event::query()->whereKey($event)->whereNull('recap_invited_at')->toBase()->update(['recap_invited_at' => now()]) !== 1) {
-                return;
+            $isFirstRun = Event::query()->whereKey($event)->whereNull('recap_invited_at')->toBase()->update(['recap_invited_at' => now()]) === 1;
+
+            if ($isFirstRun) {
+                $event->presenter?->notify(new PresenterSlidesRequest($event));
             }
 
-            $event->presenter?->notify(new PresenterSlidesRequest($event));
+            $attended = $event->registrations()->whereState('state', Attended::class);
 
-            $event->peopleWhoCame()
-                ->reject(fn (User $user): bool => $user->is($event->presenter))
-                ->each(fn (User $user) => $user->notify(new EventRecapInvite($event)));
+            if ($isFirstRun && $attended->doesntExist()) {
+                $attended = $event->registrations()->whereState('state', Confirmed::class);
+            }
+
+            $attended->whereNull('recap_invited_at')->with('user')->eachById(function (Registration $registration) use ($event): void {
+                $claimed = Registration::query()->whereKey($registration)->whereNull('recap_invited_at')->toBase()->update(['recap_invited_at' => now()]) === 1;
+
+                if ($claimed && ! $registration->user->is($event->presenter)) {
+                    $registration->user->notify(new EventRecapInvite($event));
+                }
+            });
         });
     }
 }

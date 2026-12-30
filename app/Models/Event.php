@@ -27,7 +27,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
@@ -42,6 +41,9 @@ class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
     use Concerns\AnnouncesPublishing, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
+
+    /** Pages of their own at /events/…, so no event can have these. */
+    public const RESERVED_SLUGS = ['past'];
 
     /**
      * How long before the start the reminder email goes out.
@@ -184,20 +186,6 @@ class Event extends Model implements Feedable, HasMedia
     protected function past(Builder $query): void
     {
         $query->where('starts_at', '<', now())->whereNull('cancelled_at')->latest('starts_at');
-    }
-
-    /**
-     * People who were there: those checked in, or everyone with a seat when
-     * nobody took attendance.
-     *
-     * @return Collection<int, User>
-     */
-    public function peopleWhoCame(): Collection
-    {
-        $registrations = $this->registrations()->whereState('state', [Confirmed::class, Attended::class])->with('user')->get();
-        $checkedIn = $registrations->filter(fn (Registration $registration): bool => $registration->state->equals(Attended::class));
-
-        return ($checkedIn->isEmpty() ? $registrations : $checkedIn)->toBase()->pluck('user');
     }
 
     /**

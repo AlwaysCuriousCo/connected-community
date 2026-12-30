@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\Feature;
 use App\Enums\NotificationTopic;
 use App\Filament\Member\Resources\Library\SharedFileResource;
 use App\Models\Event;
@@ -18,6 +19,11 @@ class EventRecapInvite extends CommunityNotification
     public function topic(): NotificationTopic
     {
         return NotificationTopic::EventRecaps;
+    }
+
+    protected function isStillWanted(User $notifiable): bool
+    {
+        return Feature::EventRecaps->enabled() && $this->event->published_at?->isPast() && ! $this->event->isCancelled();
     }
 
     protected function title(User $notifiable): string
