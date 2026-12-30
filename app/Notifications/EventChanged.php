@@ -44,21 +44,25 @@ class EventChanged extends RegistrationNotification
      */
     public function shouldSend(User $notifiable, string $channel): bool
     {
-        if ($this->registration->state->equals(Cancelled::class)
-            || $notifiable->isSuspended()
-            || ! $this->isStillUseful()
-            || $this->details() != $this->after
-            || $this->known() == $this->after) {
-            return false;
-        }
+        return ! $this->registration->state->equals(Cancelled::class)
+            && ! $notifiable->isSuspended()
+            && $this->isStillUseful()
+            && $this->details() == $this->after
+            && $this->known() != $this->after;
+    }
 
-        // This close to the start it is also the reminder.
+    /** This close to the start it is also the reminder, but only once it has gone out. */
+    public function afterSending(User $notifiable, string $channel, mixed $response): void
+    {
+        parent::afterSending($notifiable, $channel, $response);
+
         if ($this->registration->state->wantsReminder()) {
             $this->claimReminder();
         }
-
-        return true;
     }
+
+    /** Nothing was claimed before sending, and a reminder that already went out still counts. */
+    public function failed(): void {}
 
     /** Also shortly after the start, for people still on their way to the old time or place. */
     private function isStillUseful(): bool
