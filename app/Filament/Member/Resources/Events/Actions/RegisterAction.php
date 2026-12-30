@@ -92,7 +92,7 @@ class RegisterAction
             })
             ->body(match (true) {
                 $registration->state->equals(Waitlisted::class) => "We'll email you if a seat opens.",
-                $event->price_cents > 0 && ! $registration->paid_at => "Payment of {$event->priceLabel()} is due before the event.",
+                $registration->state->holdsSeat() && $event->price_cents > 0 && ! $registration->paid_at => "Payment of {$event->priceLabel()} is due before the event.",
                 default => null,
             })
             ->send();
