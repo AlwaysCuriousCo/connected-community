@@ -115,11 +115,12 @@ class StoryFeedTest extends TestCase
 
     public function test_backfilling_tells_past_stories_once_and_when_they_happened(): void
     {
+        $this->seed(DatabaseSeeder::class);
         $this->travelTo(now()->startOfSecond()->subDays(10));
 
         $class = Storyfeed::withoutRecording(function (): Event {
             [$morgan, $sam] = [$this->person('Morgan'), $this->person('Sam')];
-            User::factory()->unverified()->create();
+            $staff = User::factory()->unverified()->create()->assignRole(Role::CommunityManager);
 
             $this->travel(1)->hours();
             $class = Event::factory()->withCapacity(1)->create(['title' => 'Turning Class', 'published_at' => now()->subYear()]);
@@ -134,6 +135,7 @@ class StoryFeedTest extends TestCase
 
             $this->travel(1)->hours();
             $notes->approve();
+            LibraryItem::factory()->create(['submitted_by' => $staff->id])->unpublish();
             $this->travel(1)->hours();
             $seat->cancel();
 

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\Role;
 use App\Models\Announcement;
 use App\Models\Event;
 use App\Models\LibraryItem;
@@ -21,9 +22,9 @@ use Storyfeed\Models\Activity;
 use Storyfeed\PendingActivity;
 
 /**
- * Tells the stories from before the feed existed, dated when they happened.
- * Records keep only their latest state, so a story is told only where the
- * record still proves it, and never names a staff member. Anything the feed
+ * Tells the stories from before the feed existed, dated as closely as the
+ * records allow. They keep only their latest state, so a story is told only
+ * where the record still proves it, and never names who acted as staff. Anything the feed
  * already covers is skipped, so this is safe to run again.
  */
 class BackfillCommunityActivity extends Command
@@ -115,11 +116,13 @@ class BackfillCommunityActivity extends Command
      */
     private function resources(): Collection
     {
-        $resources = LibraryItem::query()->with('submitter')->get()->toBase();
+        $resources = LibraryItem::query()->with('submitter.roles')->get()->toBase();
 
         $submitted = $resources
             // Staff add resources already approved, which was never a submission.
-            ->reject(fn (LibraryItem $resource): bool => $resource->isApproved() && $resource->approved_at->lte($resource->created_at))
+            // Taking one out of the library clears that date, so ask who it was too.
+            ->reject(fn (LibraryItem $resource): bool => $resource->submitter?->hasAnyRole(Role::panels()['community'])
+                || ($resource->isApproved() && $resource->approved_at->lte($resource->created_at)))
             ->reject(fn (LibraryItem $resource): bool => $this->isTold(['submit'], fn (Builder $query) => $query->object($resource)))
             ->map(fn (LibraryItem $resource): array => [
                 'at' => $resource->created_at,

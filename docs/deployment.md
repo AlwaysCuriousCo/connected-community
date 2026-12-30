@@ -97,13 +97,13 @@ In code, use the `HasTerms` concern, `TaxonomyFields` for forms and `TaxonomyTab
 
 The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It records from the first deployment that includes it.
 
-To add what happened before that, run this once. It reads the real records, dates each story when it happened, and skips anything already in the feed, so running it again does no harm:
+To add what happened before that, run this once. It reads the real records, dates each story as closely as they allow, and skips anything already in the feed, so running it again does no harm:
 
 ```bash
 php artisan community:backfill-activity
 ```
 
-Past stories say less than live ones, because records keep only their latest state. They never name the staff member who acted, a cancelled registration shows only the cancellation, and someone who came off the waitlist shows as registered.
+Past stories say less than live ones, because records keep only their latest state. They never name the staff member who acted, a cancelled registration shows only the cancellation, and someone who came off the waitlist shows as registered. Where the exact moment was never stored, the date is the nearest one kept: a cancellation uses the registration's last change, and anything scheduled or first answered "maybe" uses the day it was created.
 
 It is built with [Storyfeed](https://docs.storyfeed.dev). To add a story, dispatch an event from `app/Events` that implements `PublishesToFeed`, and word it in `routes/feed.php`. `php artisan storyfeed:doctor` reports stories without wording. Storyfeed is pre-1.0, so both packages are pinned to a minor version; read their changelogs before raising it.
 
