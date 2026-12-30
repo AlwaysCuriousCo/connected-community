@@ -2,6 +2,9 @@
 
 namespace App\Filament\Member\Resources\Directory\Tables;
 
+use App\Enums\TaxonomySubject;
+use App\Filament\Tables\TaxonomyTable;
+use App\Models\Taxonomy;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Layout\Split;
@@ -9,8 +12,9 @@ use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 class DirectoryTable
 {
@@ -49,24 +53,40 @@ class DirectoryTable
                                 ->searchable(),
                         ]),
                     ]),
-                    TextColumn::make('skills.name')
-                        ->badge()
-                        ->searchable(),
+                    ...self::taxonomyColumns(),
                     TextColumn::make('bio')
                         ->color('gray')
                         ->wrap(),
                 ])->space(3),
             ])
-            ->filters([
-                SelectFilter::make('skills')
-                    ->label('Skill')
-                    ->relationship('skills', 'name', fn ($query) => $query->orderBy('name'))
-                    ->multiple()
-                    ->preload(),
-            ], layout: FiltersLayout::AboveContent)
+            ->filters(TaxonomyTable::filters(TaxonomySubject::Members), layout: FiltersLayout::AboveContent)
             ->deferFilters(false)
-            ->searchPlaceholder('Name, town or skill')
+            ->searchPlaceholder(fn (): string => Arr::join([
+                'Name',
+                'town',
+                ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->singular_name)),
+            ], ', ', ' or '))
             ->emptyStateHeading('Nobody to show yet')
             ->emptyStateDescription('Members appear here once they turn on "Show me in the member directory" in their profile.');
+    }
+
+    /**
+     * With several taxonomies a bare row of badges is ambiguous, so each
+     * gets its name above it.
+     *
+     * @return array<int, TextColumn>
+     */
+    private static function taxonomyColumns(): array
+    {
+        $columns = TaxonomyTable::columns(TaxonomySubject::Members);
+
+        if (count($columns) < 2) {
+            return $columns;
+        }
+
+        return array_map(fn (TextColumn $column): TextColumn => $column->description(
+            fn (TextColumn $column): ?string => filled($column->getState()) ? (string) $column->getLabel() : null,
+            position: 'above',
+        ), $columns);
     }
 }

@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Role;
+use App\Enums\TaxonomySubject;
+use Database\Factories\TaxonomyFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A list a community sorts its members or events by, such as Skills or
+ * Event categories. Admins configure taxonomies in the admin panel;
+ * community managers keep the terms in the community panel.
+ */
+#[Fillable(['name', 'singular_name', 'slug', 'applies_to', 'multiple', 'required', 'members_can_add', 'show_in_filters', 'sort_order'])]
+class Taxonomy extends Model
+{
+    /** @use HasFactory<TaxonomyFactory> */
+    use HasFactory;
+
+    /** Query parameters the public pages already use, so no slug may take them. */
+    public const RESERVED_SLUGS = ['page'];
+
+    protected $attributes = [
+        'multiple' => true,
+        'required' => false,
+        'members_can_add' => false,
+        'show_in_filters' => true,
+        'sort_order' => 0,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'applies_to' => TaxonomySubject::class,
+            'multiple' => 'boolean',
+            'required' => 'boolean',
+            'members_can_add' => 'boolean',
+            'show_in_filters' => 'boolean',
+            'sort_order' => 'integer',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * @return HasMany<Term, $this>
+     */
+    public function terms(): HasMany
+    {
+        return $this->hasMany(Term::class)->orderedByPreference();
+    }
+
+    /**
+     * Dragged rows first in their saved order, the rest by name.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function orderedByPreference(Builder $query): void
+    {
+        $query->orderByRaw('sort_order = 0')->orderBy('sort_order')->orderBy('name');
+    }
+
+    /**
+     * @return Collection<int, self>
+     */
+    public static function for(TaxonomySubject $subject): Collection
+    {
+        return static::query()->where('applies_to', $subject)->orderedByPreference()->get();
+    }
+
+    /** What to call it on a form: "Skills" to pick several, "Category" to pick one. */
+    public function fieldLabel(): string
+    {
+        return $this->multiple ? $this->name : $this->singular_name;
+    }
+
+    /** Community managers can always add a term; members only where the taxonomy lets them. */
+    public function canBeExtendedBy(?User $user): bool
+    {
+        return $user !== null && ($this->members_can_add || $user->hasAnyRole(Role::panels()['community']));
+    }
+
+    /**
+     * The term that matches this name, or a new one. Safe when two people
+     * add the same name at once: firstOrCreate() re-reads the row when the
+     * unique index refuses the second insert.
+     */
+    public function termNamed(string $name): Term
+    {
+        return $this->terms()->firstOrCreate(['normalized_name' => Term::normalize($name)], ['name' => $name]);
+    }
+
+    /** How many members or events use at least one of its terms. */
+    public function usageCount(): int
+    {
+        return $this->termLinks()->distinct()->count('termables.termable_id');
+    }
+
+    /** Whether anyone holds more than one term, which rules out "pick one". */
+    public function hasSeveralTermsPerRecord(): bool
+    {
+        return $this->termLinks()
+            ->select('termables.termable_id')
+            ->groupBy('termables.termable_type', 'termables.termable_id')
+            ->havingRaw('count(*) > 1')
+            ->exists();
+    }
+
+    private function termLinks(): QueryBuilder
+    {
+        return DB::table('termables')
+            ->join('terms', 'terms.id', '=', 'termables.term_id')
+            ->where('terms.taxonomy_id', $this->getKey());
+    }
+}

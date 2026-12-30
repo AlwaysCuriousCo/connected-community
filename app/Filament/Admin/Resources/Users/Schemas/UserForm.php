@@ -2,7 +2,8 @@
 
 namespace App\Filament\Admin\Resources\Users\Schemas;
 
-use App\Filament\Forms\SkillsSelect;
+use App\Enums\TaxonomySubject;
+use App\Filament\Forms\TaxonomyFields;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -58,7 +59,8 @@ class UserForm
                         Textarea::make('bio')
                             ->rows(3),
                         TextInput::make('location'),
-                        SkillsSelect::make(),
+                        // Optional here, so an admin can invite someone before knowing the answers.
+                        ...TaxonomyFields::for(TaxonomySubject::Members, enforceRequired: false),
                         Toggle::make('directory_visible')
                             ->label('Show in member directory'),
                     ]),

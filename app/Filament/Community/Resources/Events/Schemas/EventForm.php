@@ -2,8 +2,9 @@
 
 namespace App\Filament\Community\Resources\Events\Schemas;
 
-use App\Enums\EventCategory;
+use App\Enums\TaxonomySubject;
 use App\Filament\Forms\MoneyInput;
+use App\Filament\Forms\TaxonomyFields;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -28,9 +29,7 @@ class EventForm
                         TextInput::make('title')
                             ->required()
                             ->columnSpanFull(),
-                        Select::make('category')
-                            ->options(EventCategory::class)
-                            ->required(),
+                        ...TaxonomyFields::for(TaxonomySubject::Events),
                         Select::make('location_id')
                             ->relationship('location', 'name')
                             ->searchable()

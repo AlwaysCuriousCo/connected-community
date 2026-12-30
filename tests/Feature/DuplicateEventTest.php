@@ -33,7 +33,7 @@ class DuplicateEventTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->actingAs(User::factory()->create()->assignRole(Role::Admin));
         Filament::setCurrentPanel('community');
-        $event = Event::factory()->withCapacity(30)->create([
+        $event = Event::factory()->withCapacity(30)->inCategory('meeting')->create([
             'title' => 'Guild Meeting',
             'starts_at' => '2027-01-12 18:30',
             'ends_at' => '2027-01-12 20:30',
@@ -53,9 +53,10 @@ class DuplicateEventTest extends TestCase
         $this->assertSame('2027-02-09 20:30', $copy->ends_at->format('Y-m-d H:i'));
         $this->assertNull($copy->published_at);
         $this->assertSame(0, $copy->registrations()->count());
+        $this->assertSame(['Meeting'], $copy->terms->pluck('name')->all());
         $this->assertSame(
-            $event->fresh()->only(['category', 'location_id', 'capacity', 'summary', 'body', 'registration_open']),
-            $copy->only(['category', 'location_id', 'capacity', 'summary', 'body', 'registration_open']),
+            $event->fresh()->only(['location_id', 'capacity', 'summary', 'body', 'registration_open']),
+            $copy->only(['location_id', 'capacity', 'summary', 'body', 'registration_open']),
         );
     }
 
