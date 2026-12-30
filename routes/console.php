@@ -9,6 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('news:send-emails')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('community:announce-scheduled')->everyMinute()->withoutOverlapping()->onOneServer();
 
 Schedule::command('events:fill-seats')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 

@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Events\MemberJoined;
 use App\Notifications\UserInvitation;
 use App\States\Registration\Attended;
+use App\Support\MemberFeed;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -121,12 +122,31 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
         return $this->getFirstMediaUrl('avatar', 'thumb') ?: null;
     }
 
-    /** Where the story feed links to, and their picture. Without one the feed draws initials. */
+    /**
+     * Where the story feed links to, and their picture. Without one the feed
+     * draws initials. In the member feed, people the viewer may not look up,
+     * such as unlisted staff who published something, go unnamed.
+     */
     public static function feedMedia(FeedContext $context): ?FeedMedia
     {
+        $user = $context->model(with: ['media']);
+
+        if ($context->feed() !== MemberFeed::name()) {
+            return FeedMedia::make(
+                route('filament.community.resources.members.view', ['record' => $context->routeKey()]),
+                icon: $user?->getFilamentAvatarUrl(),
+            );
+        }
+
+        $viewer = auth()->user();
+
+        if ($user === null || ! MemberFeed::mayName($user, $viewer)) {
+            return FeedMedia::make(label: 'An organizer', initials: 'O');
+        }
+
         return FeedMedia::make(
-            route('filament.community.resources.members.view', ['record' => $context->routeKey()]),
-            icon: $context->model(with: ['media'])?->getFilamentAvatarUrl(),
+            $user->profileUrl($viewer),
+            icon: $user->getFilamentAvatarUrl(),
         );
     }
 

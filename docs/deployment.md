@@ -150,6 +150,10 @@ php artisan community:backfill-activity
 
 Past stories say less than live ones, because records keep only their latest state. They never name the staff member who acted, a cancelled registration shows only the cancellation, and someone who came off the waitlist shows as registered. Where the exact moment was never stored, the date is the nearest one kept: a cancellation uses the registration's last change, and anything scheduled or first answered "maybe" uses the day it was created.
 
+Members can have a feed of their own on the member dashboard. It starts off; switch on **Activity on the member dashboard** under Features. `App\Support\MemberFeed` decides what each person sees: only what is open to them elsewhere on the site, naming only people listed in the directory. A new story stays out of it until its verb is added there.
+
+Scheduled events and news get their "was published" story from `community:announce-scheduled`, which the scheduler runs every minute.
+
 It is built with [Storyfeed](https://docs.storyfeed.dev). To add a story, dispatch an event from `app/Events` that implements `PublishesToFeed`, and word it in `routes/feed.php`. `php artisan storyfeed:doctor` reports stories without wording. Storyfeed is pre-1.0, so both packages are pinned to a minor version; read their changelogs before raising it.
 
 ## Settings in code
