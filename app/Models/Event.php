@@ -508,9 +508,7 @@ class Event extends Model implements Feedable, HasMedia
      */
     private function waitingInLine(): HasMany
     {
-        return $this->registrations()
-            ->whereState('state', Waitlisted::class)
-            ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'));
+        return $this->registrations()->waitingInLine();
     }
 
     public function startsWithinReminderWindow(): bool
