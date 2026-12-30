@@ -29,7 +29,7 @@
 
             @if ($event->isCancelled())
                 <flux:callout variant="danger" icon="x-circle" heading="This event is cancelled">
-                    @if ($event->cancellation_note)
+                    @if ($detailsVisible && $event->cancellation_note)
                         <flux:callout.text>{{ $event->cancellation_note }}</flux:callout.text>
                     @endif
                 </flux:callout>

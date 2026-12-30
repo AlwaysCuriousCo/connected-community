@@ -47,7 +47,9 @@ class EventCancelled extends RegistrationNotification
     {
         $message = parent::toMail($notifiable);
 
-        if (filled($note = $this->registration->event->cancellation_note)) {
+        $event = $this->registration->event;
+
+        if (filled($note = $event->cancellation_note) && $event->detailsVisibleTo($notifiable)) {
             array_splice($message->introLines, 1, 0, [MailText::plain($note)]);
         }
 
