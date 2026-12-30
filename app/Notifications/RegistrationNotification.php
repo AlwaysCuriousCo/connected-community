@@ -6,6 +6,7 @@ use App\Models\Registration;
 use App\Models\User;
 use App\States\Registration\Confirmed;
 use App\Support\EventCalendar;
+use App\Support\EventTimes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -95,10 +96,11 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
         $showDetails = $event->detailsVisibleTo($notifiable);
         $location = $showDetails ? $event->location : null;
 
-        $when = $event->starts_at->format('l, F j, Y, g:i A');
+        $times = EventTimes::for($event, $notifiable);
+        $when = "{$times->day()}, {$times->hours()}";
 
-        if ($event->ends_at) {
-            $when .= ' to '.$event->ends_at->format($event->ends_at->isSameDay($event->starts_at) ? 'g:i A' : 'l, F j, g:i A');
+        if ($communityStart = $times->communityStart()) {
+            $when .= " (community time: {$communityStart})";
         }
 
         $message = (new MailMessage)

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Support\EventTimes;
 
 class EventReminder extends RegistrationNotification
 {
@@ -26,10 +27,11 @@ class EventReminder extends RegistrationNotification
     }
 
     /**
-     * Worked out when the email is sent, because a late queue can cross midnight.
+     * Worked out when the email is sent, because a late queue can cross midnight,
+     * and on the reader's own calendar, where that midnight can differ.
      */
     private function day(): string
     {
-        return $this->registration->event->starts_at->isToday() ? 'today' : 'tomorrow';
+        return EventTimes::for($this->registration->event, $this->registration->user)->start->isToday() ? 'today' : 'tomorrow';
     }
 }
