@@ -37,6 +37,12 @@ Both are safe on every deployment: the seeder adds what is missing and never ove
 
 In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can invite and manage users.
 
+## Locations and their managers
+
+In the Community panel, **Locations** holds each venue. A public location has its own page at `/locations/...` with its upcoming events. A private one only appears on its events, and only to members and people with a seat. Description, links, phone and email are optional, and each shows publicly only when checked.
+
+Community managers can add people under **Managers** on a location. No role is needed: they get into the Community panel, but find only that location, its events and those events' registrations. They cannot add or delete locations or choose managers.
+
 ## Seeing the site as a member
 
 In the Admin panel, open the actions menu on a row in **Users** and choose **Impersonate**. It signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Community\Resources\Members;
 
+use App\Filament\Community\Concerns\ForCommunityManagers;
 use App\Filament\Community\Resources\Members\Pages\ListMembers;
 use App\Models\User;
 use BackedEnum;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class MemberResource extends Resource
 {
+    use ForCommunityManagers;
+
     protected static ?string $model = User::class;
 
     protected static ?string $slug = 'members';

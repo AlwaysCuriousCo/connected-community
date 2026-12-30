@@ -28,7 +28,7 @@ class RegistrationsTable
                 TextColumn::make('event.title')
                     ->label('Event')
                     ->wrap()
-                    ->description(fn (Registration $record): ?string => $record->event->location?->name),
+                    ->description(fn (Registration $record): ?string => $record->event->locationVisibleTo(auth()->user()) ? $record->event->location->name : null),
                 TextColumn::make('event.starts_at')
                     ->label('When')
                     ->state(fn (Registration $record): string => EventTimes::for($record->event, auth()->user())->short()),

@@ -31,7 +31,7 @@ class EventCalendar
             'DTSTART:'.static::utc($event->starts_at),
             $event->ends_at ? 'DTEND:'.static::utc($event->ends_at) : null,
             'SUMMARY:'.static::escape($event->title),
-            $showDetails && $event->location
+            $event->locationVisibleTo($user)
                 ? 'LOCATION:'.static::escape(collect([$event->location->name, $event->location->address])->filter()->join(', '))
                 : null,
             'DESCRIPTION:'.static::escape(collect([
