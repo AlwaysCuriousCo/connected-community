@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Filament\Admin\Resources\Users\Pages\EditUser;
+use App\Filament\Community\Resources\Members\MemberResource;
 use App\Filament\Community\Resources\Members\Pages\ListMembers;
+use App\Filament\Community\Resources\Members\Pages\ViewMember;
+use App\Models\Location;
 use App\Models\Membership;
 use App\Models\MembershipPlan;
 use App\Models\User;
@@ -124,6 +127,8 @@ class CommunityMembersTest extends TestCase
             ->assertActionHidden(TestAction::make('suspend')->table($member))
             ->assertCanSeeTableRecords([$member])
             ->assertCanNotSeeTableRecords([$invited, $suspended]);
+
+        Livewire::test(ViewMember::class, ['record' => $suspended->getKey()])->assertActionHidden('restore');
     }
 
     public function test_the_permission_counts_only_for_community_managers(): void
@@ -175,6 +180,11 @@ class CommunityMembersTest extends TestCase
             ->callAction(TestAction::make('restore')->table($member))
             ->assertNotified('Member restored');
         $this->assertFalse($member->fresh()->isSuspended());
+
+        Livewire::test(ViewMember::class, ['record' => $member->getKey()])
+            ->callAction('suspend')
+            ->assertActionVisible('restore');
+        $this->assertTrue($member->fresh()->isSuspended());
     }
 
     public function test_only_an_admin_can_suspend_or_restore_staff(): void
@@ -227,5 +237,22 @@ class CommunityMembersTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertFalse($manager->fresh()->assignRole(Role::CommunityManager)->managesMembers());
+    }
+
+    public function test_every_person_has_a_page_that_only_staff_can_open(): void
+    {
+        config(['community.membership' => 'account']);
+        $member = User::factory()->create(['name' => 'Robin Turner', 'bio' => 'Bowls and spoons', 'directory_visible' => true]);
+        $suspended = User::factory()->suspended()->create();
+
+        $this->get(MemberResource::getUrl('view', ['record' => $member]))
+            ->assertOk()
+            ->assertSee(['Robin Turner', $member->email, 'Bowls and spoons'])
+            ->assertDontSee('Not in directory');
+        $this->get(MemberResource::getUrl('view', ['record' => $suspended]))->assertOk()->assertSee('Suspended');
+
+        $locationManager = User::factory()->create();
+        $locationManager->managedLocations()->attach(Location::factory()->create());
+        $this->actingAs($locationManager)->get(MemberResource::getUrl('view', ['record' => $member]))->assertForbidden();
     }
 }

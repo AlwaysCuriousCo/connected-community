@@ -10,6 +10,7 @@ use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\ResourceController;
 use App\Http\Controllers\Public\SignInController;
+use App\Http\Controllers\Webhooks\ResendController;
 use App\Support\Impersonation;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +64,8 @@ Route::middleware(['signed', 'throttle:60,1'])->group(function () {
     Route::get('/unsubscribe/{user}/{topic}', [NotificationController::class, 'confirmUnsubscribe'])->name('notifications.unsubscribe');
     Route::post('/unsubscribe/{user}/{topic}', [NotificationController::class, 'unsubscribe']);
 });
+
+Route::post('/webhooks/resend', ResendController::class)->name('webhooks.resend');
 
 // Safe to repeat: with nothing to stop, it just goes home.
 Route::post('/impersonation/stop', fn () => redirect()->to(Impersonation::isActive() ? Impersonation::stop() : route('home')))->name('impersonation.stop');

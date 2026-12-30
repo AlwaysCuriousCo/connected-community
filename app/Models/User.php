@@ -118,10 +118,13 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
         return $this->getFirstMediaUrl('avatar', 'thumb') ?: null;
     }
 
-    /** Their picture in the story feed. Without one the feed draws initials. */
+    /** Where the story feed links to, and their picture. Without one the feed draws initials. */
     public static function feedMedia(FeedContext $context): ?FeedMedia
     {
-        return FeedMedia::make(icon: $context->model(with: ['media'])?->getFilamentAvatarUrl());
+        return FeedMedia::make(
+            route('filament.community.resources.members.view', ['record' => $context->routeKey()]),
+            icon: $context->model(with: ['media'])?->getFilamentAvatarUrl(),
+        );
     }
 
     /**

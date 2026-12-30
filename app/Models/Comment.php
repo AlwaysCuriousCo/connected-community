@@ -26,6 +26,9 @@ class Comment extends Model implements HasMedia
 
     public const MAX_PHOTOS = 4;
 
+    /** On the longest side. Drawing a larger one again takes too much memory. */
+    public const MAX_PHOTO_PIXELS = 6000;
+
     protected function casts(): array
     {
         return ['mentions' => 'array', 'edited_at' => 'datetime', 'hidden_at' => 'datetime', 'pinned_at' => 'datetime'];

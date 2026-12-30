@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * What people say about one record. It has no privacy of its own: whoever
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 #[Fillable(['subject_type', 'subject_id'])]
 class Conversation extends Model
 {
+    private const PER_TEN_MINUTES = 15;
+
     protected function casts(): array
     {
         return ['locked_at' => 'datetime'];
@@ -82,10 +85,11 @@ class Conversation extends Model
      *
      * @param  array<int, int>  $mentions  ids of people picked with @
      * @param  array<int, string>  $photos  paths of image files
+     * @param  string|null  $inboundId  the email it came from
      *
      * @throws DomainException when this person cannot write here
      */
-    public function post(User $author, string $body, array $mentions = [], array $photos = []): Comment
+    public function post(User $author, string $body, array $mentions = [], array $photos = [], ?string $inboundId = null): Comment
     {
         if (! $this->isOpenTo($author)) {
             throw new DomainException('You cannot take part in this conversation.');
@@ -95,8 +99,17 @@ class Conversation extends Model
             throw new DomainException('This conversation is closed.');
         }
 
-        return DB::transaction(function () use ($author, $body, $mentions, $photos): Comment {
+        $limit = "comment:{$author->getKey()}";
+
+        if (RateLimiter::tooManyAttempts($limit, self::PER_TEN_MINUTES)) {
+            throw new DomainException('That is a lot at once. Please wait a few minutes.');
+        }
+
+        RateLimiter::hit($limit, 600);
+
+        return DB::transaction(function () use ($author, $body, $mentions, $photos, $inboundId): Comment {
             $comment = new Comment(['body' => trim($body)]);
+            $comment->inbound_id = $inboundId;
             $comment->conversation()->associate($this);
             $comment->author()->associate($author);
             $mentioned = $this->mentionable()->whereKey(array_slice($mentions, 0, 10))->whereKeyNot($author)->get()

@@ -22,6 +22,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
 | `MAIL_MAILER` | `resend` | The default, `log`, sends nothing |
 | `RESEND_API_KEY` | | Needed for `resend` |
+| `RESEND_REPLY_DOMAIN`, `RESEND_WEBHOOK_SECRET` | `reply.your-domain.org` | Optional. Both set lets people answer conversations by email. See below |
 | `MAIL_FROM_NAME` | leave unset | Sender name on emails. Uses `APP_NAME` when unset |
 | `MAIL_FROM_ADDRESS` | `hello@your-domain.org` | Must be on a domain verified in Resend |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Optional. Both set shows **Continue with Google**. See below |
@@ -90,6 +91,16 @@ Photos are made smaller and lose their location data. They are stored on the `RE
 
 In code, add the `HasConversation` concern to a model, fill in its three methods, and put `<livewire:conversation-thread :subject="$record" />` on its page.
 
+## Answering by email
+
+People can answer a conversation by replying to its email. To set it up:
+
+1. In Resend, add a domain that is only for replies, such as `reply.your-domain.org`, turn on receiving, and add the MX record it shows to your DNS. Use a subdomain: an MX record on your main domain would redirect all of its mail.
+2. In Resend, add a webhook to `https://your-domain.org/webhooks/resend` for the event `email.received`.
+3. Set `RESEND_REPLY_DOMAIN` to that domain and `RESEND_WEBHOOK_SECRET` to the webhook's signing secret. `RESEND_API_KEY` must be allowed to read received emails, so a key for sending only is not enough.
+
+Each email then has a private reply address for that person and conversation. A reply is posted only when it comes from the address on their account. Quoted text and signatures are left out, and photos are added. Someone whose reply cannot be posted is told why. Changing `APP_KEY` stops the reply addresses in emails already sent.
+
 ## Changing or cancelling an event
 
 Changing the time or place of a published event emails everyone signed up, with a new calendar file. The email waits five minutes, so several saves in a row send one. Adding seats moves people up from the waitlist. **Cancel event** on the edit page tells everyone and keeps the page up; deleting an event tells nobody.
@@ -101,7 +112,7 @@ In the Community panel, **Members** lists every current member as cards or as a 
 A community manager can also add and suspend members once an admin allows it: in the Admin panel, edit the person in **Users** and check **Add and suspend members** below their role. It is off until then; admins always can. They then get:
 
 - **Add member**, which emails an invitation. It creates an ordinary account, never a staff one.
-- **Suspend** and **Restore** in the menu on each person, for as long as needed. They cannot do this to anyone with a staff role, or to themselves.
+- **Suspend** and **Restore** in the menu on each person and on their page, for as long as needed. They cannot do this to anyone with a staff role, or to themselves.
 - The **Not members** list, with people who have not accepted their invitation or have no current dues, and the **Suspended** list.
 
 Safety class and other credential records are not in the menu. Open them from **View records** beside **Requires safety class** when you edit an event, or at `/community/credentials`.
@@ -121,7 +132,15 @@ In code, use the `HasTerms` concern, `TaxonomyFields` for forms and `TaxonomyTab
 
 ## Community activity
 
-The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It starts empty and records from the first deployment that includes it.
+The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It records from the first deployment that includes it.
+
+To add what happened before that, run this once. It reads the real records, dates each story as closely as they allow, and skips anything already in the feed, so running it again does no harm:
+
+```bash
+php artisan community:backfill-activity
+```
+
+Past stories say less than live ones, because records keep only their latest state. They never name the staff member who acted, a cancelled registration shows only the cancellation, and someone who came off the waitlist shows as registered. Where the exact moment was never stored, the date is the nearest one kept: a cancellation uses the registration's last change, and anything scheduled or first answered "maybe" uses the day it was created.
 
 It is built with [Storyfeed](https://docs.storyfeed.dev). To add a story, dispatch an event from `app/Events` that implements `PublishesToFeed`, and word it in `routes/feed.php`. `php artisan storyfeed:doctor` reports stories without wording. Storyfeed is pre-1.0, so both packages are pinned to a minor version; read their changelogs before raising it.
 
