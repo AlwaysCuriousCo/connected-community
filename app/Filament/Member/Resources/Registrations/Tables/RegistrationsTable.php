@@ -22,14 +22,17 @@ class RegistrationsTable
                 ->join('events', 'events.id', '=', 'registrations.event_id')
                 ->select('registrations.*')
                 ->orderBy('events.starts_at'))
+            ->stackedOnMobile()
             ->columns([
                 TextColumn::make('event.title')
                     ->label('Event')
+                    ->wrap()
                     ->description(fn (Registration $record): ?string => $record->event->location?->name),
                 TextColumn::make('event.starts_at')
                     ->label('When')
                     ->dateTime('D, M j · g:i A'),
                 TextColumn::make('state')
+                    ->label('Status')
                     ->badge()
                     ->formatStateUsing(fn ($state): string => $state->label())
                     ->color(fn ($state): string => match ($state::class) {
