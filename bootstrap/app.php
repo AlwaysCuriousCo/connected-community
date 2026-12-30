@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\GuardImpersonation;
 use App\Http\Middleware\SignOutSuspendedUsers;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -14,8 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Panels add this too, in AppServiceProvider. It must run before their access check.
-        $middleware->web(append: [SignOutSuspendedUsers::class]);
+        // Panels add these too, in AppServiceProvider. They must run before the access check, in this order.
+        $middleware->web(append: [GuardImpersonation::class, SignOutSuspendedUsers::class]);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: GuardImpersonation::class);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: SignOutSuspendedUsers::class);
         $middleware->redirectGuestsTo(fn () => route('filament.member.auth.login'));
     })

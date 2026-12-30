@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Users\Tables;
 
+use App\Filament\Admin\Resources\Users\Actions\ImpersonateAction;
 use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
 use App\Filament\Admin\Resources\Users\Actions\SendInvitationAction;
 use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
@@ -72,6 +73,7 @@ class UsersTable
             ->recordActions([
                 SendInvitationAction::make(),
                 EditAction::make(),
+                ImpersonateAction::make(),
                 SuspendAction::make(),
                 RestoreAction::make(),
             ])
