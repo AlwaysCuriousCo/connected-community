@@ -15,4 +15,9 @@ class Confirmed extends RegistrationState
     {
         return true;
     }
+
+    public function wantsReminder(): bool
+    {
+        return true;
+    }
 }

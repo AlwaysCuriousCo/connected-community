@@ -46,7 +46,7 @@
             <flux:text class="mt-1">
                 Members-only events are listed here for members.
                 @guest
-                    <flux:link :href="route('filament.member.auth.login')">Sign in</flux:link>
+                    <flux:link :href="route('sign-in', ['next' => request()->getRequestUri()])">Sign in</flux:link>
                 @endguest
             </flux:text>
         @endunless

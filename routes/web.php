@@ -4,8 +4,10 @@ use App\Http\Controllers\Public\AnnouncementController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
+use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\ResourceController;
+use App\Http\Controllers\Public\SignInController;
 use App\Support\Impersonation;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +24,32 @@ Route::get('/news/{announcement}', [AnnouncementController::class, 'show'])->nam
 
 Route::get('/resources', [ResourceController::class, 'index'])->name('resources.index');
 Route::get('/resources/{resource}/file', [ResourceController::class, 'file'])->name('resources.file');
+
+Route::get('/sign-in', [SignInController::class, 'start'])->name('sign-in');
+// Not /join: communities use that for a page of their own.
+Route::get('/sign-in/new', [SignInController::class, 'start'])->name('join');
+Route::middleware('throttle:20,1')->group(function () {
+    Route::get('/sign-in/link', [SignInController::class, 'linkForm'])->name('sign-in.link');
+    Route::post('/sign-in/link', [SignInController::class, 'sendLink']);
+    Route::get('/sign-in/link/{token}', [SignInController::class, 'confirmLink'])->name('sign-in.link.use');
+    Route::post('/sign-in/link/{token}', [SignInController::class, 'useLink']);
+    Route::get('/sign-in/google', [SignInController::class, 'google'])->name('sign-in.google');
+    Route::get('/sign-in/google/callback', [SignInController::class, 'googleCallback'])->name('sign-in.google.callback');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read');
+    Route::get('/notifications/open/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
+});
+
+// Linked from emails, so they work without signing in.
+Route::middleware(['signed', 'throttle:60,1'])->group(function () {
+    Route::get('/notifications/choices/{user}', [NotificationController::class, 'choices'])->name('notifications.choices');
+    Route::post('/notifications/choices/{user}', [NotificationController::class, 'saveChoices']);
+    Route::get('/unsubscribe/{user}/{topic}', [NotificationController::class, 'confirmUnsubscribe'])->name('notifications.unsubscribe');
+    Route::post('/unsubscribe/{user}/{topic}', [NotificationController::class, 'unsubscribe']);
+});
 
 // Safe to repeat: with nothing to stop, it just goes home.
 Route::post('/impersonation/stop', fn () => redirect()->to(Impersonation::isActive() ? Impersonation::stop() : route('home')))->name('impersonation.stop');

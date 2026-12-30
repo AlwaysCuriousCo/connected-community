@@ -53,6 +53,14 @@
             <flux:spacer />
 
             @auth
+                @php($unread = auth()->user()->unreadNotifications()->count())
+                <a href="{{ route('notifications.index') }}" class="relative me-2 rounded-lg p-2 hover:bg-zinc-800/5 dark:hover:bg-white/15" aria-label="Notifications{{ $unread ? ", {$unread} unread" : '' }}">
+                    <flux:icon.bell class="size-5" />
+                    @if ($unread)
+                        <span class="absolute -end-0.5 -top-0.5 min-w-4 rounded-full bg-red-600 px-1 text-center text-[0.65rem] leading-4 font-semibold text-white" aria-hidden="true">{{ min($unread, 99) }}</span>
+                    @endif
+                </a>
+
                 <flux:dropdown position="bottom" align="end">
                     <flux:profile :name="auth()->user()->name" :avatar="auth()->user()->getFilamentAvatarUrl()" />
 
@@ -65,6 +73,8 @@
                             @endif
                         @endforeach
 
+                        <flux:menu.item :href="auth()->user()->notificationChoicesUrl()">Email choices</flux:menu.item>
+
                         <flux:menu.separator />
 
                         <form method="POST" action="{{ route('filament.member.auth.logout') }}">
@@ -75,8 +85,8 @@
                 </flux:dropdown>
             @else
                 <div class="flex gap-2">
-                    <flux:button variant="ghost" size="sm" :href="route('filament.member.auth.login')">Sign in</flux:button>
-                    <flux:button variant="primary" size="sm" :href="route('filament.member.auth.register')">Join</flux:button>
+                    <flux:button variant="ghost" size="sm" :href="route('sign-in', request()->routeIs('home') ? [] : ['next' => request()->getRequestUri()])">Sign in</flux:button>
+                    <flux:button variant="primary" size="sm" :href="route('join', request()->routeIs('home') ? [] : ['next' => request()->getRequestUri()])">Join</flux:button>
                 </div>
             @endauth
         </flux:header>

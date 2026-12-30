@@ -4,7 +4,6 @@ namespace App\Notifications;
 
 use App\Models\Registration;
 use App\Models\User;
-use App\States\Registration\Confirmed;
 use App\Support\EventCalendar;
 use App\Support\EventTimes;
 use Illuminate\Bus\Queueable;
@@ -70,10 +69,16 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     {
         $event = $this->registration->event;
 
-        return $this->registration->state->equals(Confirmed::class)
+        return ($this->needsSeat() ? $this->registration->state->holdsSeat() : $this->registration->state->wantsReminder())
             && ! $this->registration->user->isSuspended()
             && $event->published_at?->isPast()
             && $event->starts_at->isFuture();
+    }
+
+    /** Most of these emails say "you have a seat", so they are wrong for a "maybe". */
+    protected function needsSeat(): bool
+    {
+        return true;
     }
 
     /**
@@ -118,13 +123,17 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             $message->line("**Live stream:** [Watch online]({$event->stream_url})");
         }
 
-        if ($event->price_cents > 0 && ! $this->registration->paid_at) {
+        if ($event->price_cents > 0 && ! $this->registration->paid_at && $this->registration->state->holdsSeat()) {
             $message->line("Payment of {$event->priceLabel()} is due before the event.");
         }
 
         return $message
             ->action('View the event', route('events.show', $event))
-            ->line("Can't make it? Please cancel on the event page so someone else can have your seat.")
+            ->line(match (true) {
+                $event->asksWhoIsGoing() || ! $this->registration->state->holdsSeat() => 'Plans changed? Update your answer on the event page.',
+                $event->capacity === null => "Can't make it? Please cancel on the event page so we know how many to expect.",
+                default => "Can't make it? Please cancel on the event page so someone else can have your seat.",
+            })
             ->attachData(EventCalendar::for($event, $notifiable), EventCalendar::filename($event), ['mime' => 'text/calendar']);
     }
 }

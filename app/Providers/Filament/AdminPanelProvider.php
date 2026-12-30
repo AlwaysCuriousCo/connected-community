@@ -31,6 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->plugin(FluxTheme::make()->accent('slate'))
             ->bootUsing(PanelLinks::addToUserMenu(...))
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')
+            ->discoverResources(in: app_path('Filament/Finance/Resources'), for: 'App\Filament\Finance\Resources')
             ->discoverPages(in: app_path('Filament/Admin/Pages'), for: 'App\Filament\Admin\Pages')
             ->pages([
                 Dashboard::class,

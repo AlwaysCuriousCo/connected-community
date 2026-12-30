@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use AlwaysCurious\FilamentFluxTheme\FluxTheme;
 use App\Filament\Pages\Dashboard;
+use App\Http\Middleware\RedirectFinanceToAdmin;
 use App\Support\PanelLinks;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -44,6 +45,7 @@ class FinancePanelProvider extends PanelProvider
                 ShareErrorsFromSession::class,
                 PreventRequestForgery::class,
                 AuthenticateSession::class,
+                RedirectFinanceToAdmin::class,
                 SubstituteBindings::class,
                 DispatchServingFilamentEvent::class,
             ])

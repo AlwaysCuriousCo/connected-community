@@ -29,6 +29,8 @@ class CommunityPanelProvider extends PanelProvider
             ->brandName(config('app.name').' · Community')
             ->viteTheme('resources/css/filament/theme.css')
             ->plugin(FluxTheme::make()->accent('emerald'))
+            ->databaseNotifications()
+            ->databaseNotificationsPolling(null)
             ->bootUsing(PanelLinks::addToUserMenu(...))
             ->discoverResources(in: app_path('Filament/Community/Resources'), for: 'App\Filament\Community\Resources')
             ->discoverPages(in: app_path('Filament/Community/Pages'), for: 'App\Filament\Community\Pages')
