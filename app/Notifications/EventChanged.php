@@ -17,6 +17,12 @@ class EventChanged extends RegistrationNotification
 
     private const WAIT_MINUTES = 5;
 
+    /** Outside the last day there is no reminder to fall back on, so try again. */
+    public int $tries = 3;
+
+    /** @var array<int, int> */
+    public array $backoff = [60, 600];
+
     /** @var array<string, mixed> */
     public array $after;
 

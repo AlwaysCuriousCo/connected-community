@@ -113,7 +113,8 @@ class EventsTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->modalDescription('People who signed up are not told. To call off an event, open it and use "Cancel event".'),
+                        ->authorizeIndividualRecords(fn (Event $record): bool => $record->canBeDeleted())
+                        ->modalDescription('Events that people are signed up for are kept. To call one off, open it and use "Cancel event", which tells them.'),
                 ]),
             ]);
     }

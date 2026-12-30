@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Filament\Community\Resources\Events\Pages\EditEvent;
+use App\Filament\Community\Resources\Events\Pages\ListEvents;
 use App\Models\Event;
 use App\Models\Location;
 use App\Models\User;
@@ -17,6 +18,7 @@ use App\Notifications\WaitlistJoined;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Waitlisted;
 use DomainException;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -132,6 +134,28 @@ class EventChangesTest extends TestCase
         Livewire::actingAs(User::factory()->create()->assignRole(Role::CommunityManager))
             ->test(EditEvent::class, ['record' => $event->getRouteKey()])
             ->assertActionHidden('delete');
+
+        $empty = Event::factory()->create();
+        Livewire::test(ListEvents::class)->selectTableRecords([$event, $empty])->callAction(TestAction::make('delete')->table()->bulk());
+        $this->assertModelExists($event);
+        $this->assertModelMissing($empty);
+    }
+
+    public function test_someone_moved_up_by_an_edit_that_also_changes_the_time_hears_about_the_seat(): void
+    {
+        config(['queue.default' => 'database']);
+        $event = Event::factory()->withCapacity(1)->create(['title' => 'Bench Night', 'starts_at' => now()->addHours(5), 'ends_at' => null]);
+        $event->register(User::factory()->create());
+        $event->register($waiting = User::factory()->create());
+        $this->work();
+        $this->clearMail();
+
+        $event->update(['capacity' => 2, 'starts_at' => now()->addMinutes(50)]);
+        $this->work();
+
+        $subjects = collect(Mail::mailer('array')->getSymfonyTransport()->messages())->map->getOriginalMessage()
+            ->filter(fn ($message): bool => $message->getTo()[0]->getAddress() === $waiting->email)->map->getSubject();
+        $this->assertSame(['You have a seat: Bench Night'], $subjects->values()->all());
     }
 
     public function test_drafts_and_past_events_change_quietly(): void
