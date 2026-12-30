@@ -17,6 +17,11 @@ class EventReminder extends RegistrationNotification
         return $this->isStillWanted() && $this->claimReminder();
     }
 
+    protected function needsSeat(): bool
+    {
+        return false;
+    }
+
     protected function subject(): string
     {
         return "Reminder: {$this->registration->event->title} is {$this->day()}";
