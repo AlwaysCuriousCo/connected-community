@@ -7,16 +7,20 @@
 
         @forelse ($conversations as $private)
             @php($other = $private->otherThan(auth()->user()))
-            @php($last = $private->conversation->latestComment)
+            @php($last = $private->conversation->comments->first())
             <a href="{{ route('messages.show', $private) }}" class="block" wire:navigate>
                 <flux:card class="flex gap-3 transition hover:border-accent">
                     <flux:avatar circle :name="$other->name ?? '?'" :src="$other?->getFilamentAvatarUrl()" />
                     <div class="min-w-0 flex-1">
                         <div class="flex items-baseline justify-between gap-3">
                             <span class="truncate font-medium">{{ $other->name ?? 'A former member' }}</span>
-                            <flux:text size="sm" class="shrink-0">{{ $last->created_at->diffForHumans() }}</flux:text>
+                            @if ($last)
+                                <flux:text size="sm" class="shrink-0">{{ $last->created_at->diffForHumans() }}</flux:text>
+                            @endif
                         </div>
-                        <flux:text class="truncate">{{ $last->isBy(auth()->user()) ? 'You: ' : '' }}{{ $last->body ?: 'A photo' }}</flux:text>
+                        @if ($last)
+                            <flux:text class="truncate">{{ $last->isBy(auth()->user()) ? 'You: ' : '' }}{{ $last->body ?: 'A photo' }}</flux:text>
+                        @endif
                     </div>
                 </flux:card>
             </a>

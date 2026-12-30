@@ -56,7 +56,7 @@
                                 <flux:dropdown class="ms-auto">
                                     <flux:button size="xs" variant="ghost" icon="ellipsis-horizontal" aria-label="More" />
                                     <flux:menu>
-                                        @if ($comment->isBy($user))
+                                        @if ($comment->isBy($user) && $canWrite)
                                             <flux:menu.item wire:click="startEdit({{ $comment->id }})" icon="pencil">Edit</flux:menu.item>
                                         @endif
                                         @if ($canMarkAnswer && ! $comment->isHidden())

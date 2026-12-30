@@ -52,7 +52,7 @@ class MemberToWelcome extends CommunityNotification
 
     protected function compose(MailMessage $message, User $notifiable): MailMessage
     {
-        $message->line(MailText::plain("{$this->member->name} just joined, and it is your turn to say hello. People who hear from someone in their first week are much more likely to come to an event."));
+        $message->line(MailText::plain("{$this->member->name} just joined, and it is your turn to say hello. A first event is much easier when you know one name there."));
 
         if ($this->member->terms->isNotEmpty()) {
             $message->line(MailText::plain('They listed: '.$this->member->terms->pluck('name')->join(', ', ' and ').'.'));

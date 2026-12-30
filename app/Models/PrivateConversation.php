@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Feature;
 use App\Models\Concerns\HasConversation;
 use App\Support\Impersonation;
 use DomainException;
@@ -58,12 +59,18 @@ class PrivateConversation extends Model
     }
 
     /**
-     * Write to someone for the first time.
+     * Write to someone, usually for the first time.
      *
      * @throws DomainException when they cannot
      */
     public static function start(User $from, User $to, string $body): self
     {
+        if ($existing = self::between($from, $to)) {
+            Conversation::about($existing)->post($from, $body);
+
+            return $existing;
+        }
+
         if (! $to->takesMessagesFrom($from)) {
             throw new DomainException("{$to->name} is not taking messages.");
         }
@@ -108,7 +115,7 @@ class PrivateConversation extends Model
     /** An admin using the site as one of them does not get to read it. */
     public function conversationOpenTo(User $user): bool
     {
-        return $this->isBetween($user) && $user->hasVerifiedEmail() && ! Impersonation::isActive();
+        return Feature::Messages->enabled() && $this->isBetween($user) && $user->hasVerifiedEmail() && ! Impersonation::isActive();
     }
 
     public function conversationTakesWritingFrom(User $user): bool

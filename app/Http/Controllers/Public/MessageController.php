@@ -25,7 +25,7 @@ class MessageController extends Controller
         return view('public.messages.index', [
             'conversations' => PrivateConversation::query()->including($user)
                 ->whereHas('conversation.comments')
-                ->with(['firstUser.media', 'secondUser.media', 'conversation.latestComment'])
+                ->with(['firstUser.media', 'secondUser.media', 'conversation.comments' => fn ($query) => $query->shownTo($user)->latest('id')->limit(1)])
                 ->orderByDesc(Comment::query()->selectRaw('max(comments.id)')
                     ->join('conversations', 'conversations.id', '=', 'comments.conversation_id')
                     ->where('conversations.subject_type', (new PrivateConversation)->getMorphClass())
@@ -44,7 +44,7 @@ class MessageController extends Controller
         }
 
         // The same page as for someone who does not exist, so nobody finds out who has an account.
-        abort_unless($user->canBeFoundBy($request->user()) && $request->user()->canTakePart() && $user->isNot($request->user()), 404);
+        abort_unless($user->canBeFoundBy($request->user()), 404);
 
         return view('public.messages.create', ['person' => $user, 'takesMessages' => $user->takesMessagesFrom($request->user())]);
     }
