@@ -23,7 +23,7 @@ class ReplyAddress
     {
         $name = "reply-{$conversation->getKey()}-{$user->getKey()}";
 
-        return $name.'-'.self::signature($name).'@'.config('services.resend.reply_domain');
+        return $name.'-'.self::signature($name).'@'.self::domain();
     }
 
     /**
@@ -35,7 +35,7 @@ class ReplyAddress
     public static function find(array $addresses): ?array
     {
         foreach ($addresses as $address) {
-            $pattern = '/(reply-(\d+)-(\d+))-([0-9a-f]{24})@'.preg_quote((string) config('services.resend.reply_domain'), '/').'\b/';
+            $pattern = '/(reply-(\d+)-(\d+))-([0-9a-f]{24})@'.preg_quote(self::domain(), '/').'\b/';
 
             if (preg_match($pattern, Str::lower($address), $match) && hash_equals(self::signature($match[1]), $match[4])) {
                 $conversation = Conversation::query()->find((int) $match[2]);
@@ -46,6 +46,11 @@ class ReplyAddress
         }
 
         return null;
+    }
+
+    private static function domain(): string
+    {
+        return Str::lower((string) config('services.resend.reply_domain'));
     }
 
     private static function signature(string $name): string
