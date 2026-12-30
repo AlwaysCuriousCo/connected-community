@@ -16,11 +16,13 @@ use Filament\Support\Contracts\HasLabel;
 enum Feature: string implements HasLabel
 {
     case Directory = 'directory';
+    case Attendees = 'attendees';
 
     public function getLabel(): string
     {
         return match ($this) {
             self::Directory => 'Member directory',
+            self::Attendees => 'Who is going',
         };
     }
 
@@ -28,6 +30,7 @@ enum Feature: string implements HasLabel
     {
         return match ($this) {
             self::Directory => 'Members can look up other members who chose to be listed.',
+            self::Attendees => 'Members see who is coming on each event page, and can answer Going or Maybe to drop-in events. Only people listed in the directory are named.',
         };
     }
 
@@ -35,6 +38,7 @@ enum Feature: string implements HasLabel
     {
         return match ($this) {
             self::Directory => true,
+            default => false,
         };
     }
 

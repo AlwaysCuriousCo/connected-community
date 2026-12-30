@@ -7,6 +7,7 @@ use App\Models\User;
 use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
+use App\States\Registration\Maybe;
 use App\States\Registration\Waitlisted;
 use DomainException;
 use Filament\Actions\Action;
@@ -35,7 +36,7 @@ class RegistrationsRelationManager extends RelationManager
                     ->formatStateUsing(fn ($state): string => $state->label())
                     ->color(fn ($state): string => match ($state::class) {
                         Confirmed::class, Attended::class => 'success',
-                        Waitlisted::class => 'warning',
+                        Waitlisted::class, Maybe::class => 'warning',
                         default => 'gray',
                     }),
                 TextColumn::make('created_at')
@@ -51,6 +52,7 @@ class RegistrationsRelationManager extends RelationManager
                     ->options([
                         Confirmed::$name => 'Confirmed',
                         Waitlisted::$name => 'Waitlisted',
+                        Maybe::$name => 'Maybe',
                         Attended::$name => 'Attended',
                         Cancelled::$name => 'Cancelled',
                     ])

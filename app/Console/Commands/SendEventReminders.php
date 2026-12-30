@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Notifications\EventReminder;
 use App\States\Registration\Confirmed;
+use App\States\Registration\Maybe;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -13,7 +14,7 @@ class SendEventReminders extends Command
 {
     protected $signature = 'events:send-reminders';
 
-    protected $description = 'Email everyone with a seat at an event that starts within a day, once per start time';
+    protected $description = 'Email everyone coming to an event that starts within a day, once per start time';
 
     /**
      * Only queues. EventReminder decides at the moment of sending whether the
@@ -25,7 +26,7 @@ class SendEventReminders extends Command
         $failed = 0;
 
         Registration::query()
-            ->whereState('state', Confirmed::class)
+            ->whereState('state', [Confirmed::class, Maybe::class])
             ->whereHas('event', fn ($query) => $query
                 ->published()
                 ->where('starts_at', '>', now())

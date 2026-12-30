@@ -2,8 +2,11 @@
 
 namespace App\Livewire;
 
+use App\Enums\Feature;
 use App\Models\Event;
 use App\Models\Registration;
+use App\Models\User;
+use App\Support\Attendees;
 use DomainException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -42,6 +45,19 @@ class EventRegistration extends Component
         unset($this->registration);
     }
 
+    public function rsvp(bool $maybe = false): void
+    {
+        abort_unless(Feature::Attendees->enabled() && auth()->user() instanceof User, 403);
+
+        try {
+            $this->event->rsvp(auth()->user(), $maybe);
+        } catch (DomainException $exception) {
+            $this->addError('registration', $exception->getMessage());
+        }
+
+        unset($this->registration);
+    }
+
     #[Computed]
     public function registration(): ?Registration
     {
@@ -55,6 +71,7 @@ class EventRegistration extends Component
         $user = auth()->user();
 
         return view('livewire.event-registration', [
+            'attendees' => Attendees::shownTo($user, $this->event) ? Attendees::of($this->event) : null,
             'seatsRemaining' => $this->event->seatsRemaining(),
             'ineligibilityReason' => $user ? $this->event->ineligibilityReason($user) : null,
         ]);

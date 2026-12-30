@@ -4,7 +4,6 @@ namespace App\Notifications;
 
 use App\Models\Registration;
 use App\Models\User;
-use App\States\Registration\Confirmed;
 use App\Support\EventCalendar;
 use App\Support\EventTimes;
 use Illuminate\Bus\Queueable;
@@ -70,7 +69,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     {
         $event = $this->registration->event;
 
-        return $this->registration->state->equals(Confirmed::class)
+        return $this->registration->state->wantsReminder()
             && ! $this->registration->user->isSuspended()
             && $event->published_at?->isPast()
             && $event->starts_at->isFuture();
@@ -124,7 +123,9 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
         return $message
             ->action('View the event', route('events.show', $event))
-            ->line("Can't make it? Please cancel on the event page so someone else can have your seat.")
+            ->line($event->isDropIn()
+                ? 'Plans changed? Update your answer on the event page.'
+                : "Can't make it? Please cancel on the event page so someone else can have your seat.")
             ->attachData(EventCalendar::for($event, $notifiable), EventCalendar::filename($event), ['mime' => 'text/calendar']);
     }
 }
