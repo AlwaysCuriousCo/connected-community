@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Filament\Community\Pages\ManageNavigation;
+use App\Filament\Community\Resources\Pages\PageResource;
 use App\Filament\Community\Resources\Pages\Pages\CreatePage;
 use App\Filament\Community\Resources\Pages\Pages\EditPage;
+use App\Models\Location;
 use App\Models\Page;
+use App\Models\Taxonomy;
 use App\Models\User;
 use App\Support\Navigation;
 use Database\Seeders\SponsorsPageSeeder;
@@ -86,6 +90,74 @@ class NavigationTest extends TestCase
         Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])->callAction('replicate')->assertHasNoErrors();
 
         $this->assertFalse(Page::firstWhere('slug', 'copy-of-sponsors')->show_in_nav);
+    }
+
+    public function test_managers_arrange_the_menu_starting_from_the_one_on_the_site(): void
+    {
+        $this->actingAsEditor();
+        $join = Page::factory()->create(['title' => 'Join', 'show_in_nav' => true, 'nav_guests_only' => true]);
+        $about = Page::factory()->create(['title' => 'About us']);
+        $draft = Page::factory()->draft()->create();
+
+        $editor = Livewire::test(ManageNavigation::class)->assertOk();
+        $items = array_values($editor->get('data.items'));
+        $this->assertSame(['events.index', 'news.index', 'resources.index'], array_filter(array_column($items, 'route')));
+        $this->assertEquals($join->id, $items[3]['page_id']);
+        $this->assertTrue($items[3]['guests_only']);
+
+        $editor->fillForm(['items' => [
+            ['type' => 'page', 'page_id' => $about->id, 'label' => null, 'children' => [
+                ['type' => 'url', 'url' => 'https://example.com/shop', 'label' => 'Shop'],
+                ['type' => 'page', 'page_id' => $draft->id],
+            ]],
+            ['type' => 'route', 'route' => 'events.index', 'label' => 'Calendar'],
+            ['type' => 'page', 'page_id' => $join->id, 'guests_only' => true],
+        ]])->call('save')->assertHasNoFormErrors();
+
+        $menu = Navigation::items();
+        $this->assertSame(['About us', 'Calendar'], $menu->pluck('label')->all());
+        $this->assertSame(['About us', 'Shop'], array_column($menu[0]['children'], 'label'));
+        $this->assertTrue(Navigation::includes($draft));
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, 'href="https://example.com/shop"'));
+        $this->assertDoesNotMatchRegularExpression('/<a[^>]*example\.com\/shop[^>]*wire:navigate/', $html);
+        $this->get(PageResource::getUrl('edit', ['record' => $about]))->assertOk()->assertSee(ManageNavigation::getUrl());
+
+        Livewire::test(ManageNavigation::class)->callAction('reset');
+        $this->assertSame(['Events', 'News', 'Resources'], Navigation::items()->pluck('label')->all());
+    }
+
+    public function test_an_event_taxonomy_lists_its_terms_and_script_links_are_refused(): void
+    {
+        $this->actingAsEditor();
+        $taxonomy = Taxonomy::factory()->forEvents()->create();
+        $term = $taxonomy->termNamed('Turning');
+
+        Livewire::test(ManageNavigation::class)
+            ->fillForm(['items' => [['type' => 'url', 'url' => 'javascript:alert(1)', 'label' => 'Bad']]])
+            ->call('save')
+            ->assertHasFormErrors();
+
+        Navigation::save([['type' => 'taxonomy', 'taxonomy_id' => $taxonomy->id, 'label' => 'Learn'], ['type' => 'term', 'term_id' => $term->id]]);
+
+        [$learn, $turning] = Navigation::items()->all();
+        $this->assertSame('Learn', $learn['label']);
+        $this->assertSame(['All events', 'Turning'], array_column($learn['children'], 'label'));
+        $this->assertSame(route('events.index', [$taxonomy->slug => $term->slug]), $turning['url']);
+
+        $taxonomy->delete();
+        $this->assertEmpty(Navigation::items());
+    }
+
+    public function test_location_managers_cannot_open_the_menu_editor(): void
+    {
+        $manager = User::factory()->create();
+        Location::factory()->create()->managers()->attach($manager);
+        $this->actingAs($manager);
+
+        $this->get('/community')->assertOk();
+        $this->get(ManageNavigation::getUrl(panel: 'community'))->assertForbidden();
     }
 
     public function test_the_sponsors_seeder_drafts_a_page_with_links_and_keeps_later_edits(): void

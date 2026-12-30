@@ -100,6 +100,12 @@ In the Community panel, **Members** lists every current member as cards or as a 
 
 Safety class and other credential records are not in the menu. Open them from **View records** beside **Requires safety class** when you edit an event, or at `/community/credentials`.
 
+## Site menu
+
+In the Community panel, **Site menu** arranges the links across the top of the public site, for admins and community managers. A link goes to a page, a built-in section, the events in one category, or any web address, and can have a dropdown of its own.
+
+Until someone saves a menu there, the site shows Events, News and Resources, then the pages with **Show in the site menu** on. After that, new pages are added under **Site menu**. **Use the default menu** goes back.
+
 ## Skills, event categories and other taxonomies
 
 A taxonomy is a list the community sorts its members or events by. A new site starts with **Skills** and **Event categories**; both can be changed or deleted.
