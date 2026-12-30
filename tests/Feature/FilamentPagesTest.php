@@ -34,6 +34,7 @@ class FilamentPagesTest extends TestCase
         foreach (Filament::getPanels() as $panel) {
             Filament::setCurrentPanel($panel);
             Feature::FinancePanel->switch($panel->getId() === 'finance');
+            Feature::Conversations->switch(true);
 
             foreach ($panel->getResources() as $resource) {
                 $this->actingAs($admin)->get($resource::getUrl('index', panel: $panel->getId()))->assertOk();

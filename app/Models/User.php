@@ -7,6 +7,7 @@ use App\Enums\MembershipMode;
 use App\Enums\Role;
 use App\Events\MemberJoined;
 use App\Notifications\UserInvitation;
+use App\States\Registration\Attended;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -60,6 +61,7 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
             'password' => 'hashed',
             'directory_visible' => 'boolean',
             'suspended_at' => 'datetime',
+            'trusted_at' => 'datetime',
         ];
     }
 
@@ -170,6 +172,17 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
     }
 
     /**
+     * @param  Builder<self>  $query
+     * @param  list<Role>  $roles
+     */
+    #[Scope]
+    protected function withRole(Builder $query, array $roles): void
+    {
+        // Not Spatie's role() scope, which throws while a role does not exist yet.
+        $query->whereHas('roles', fn (Builder $query) => $query->whereIn('name', array_map(fn (Role $role): string => $role->value, $roles)));
+    }
+
+    /**
      * The time zone to show this person times in. It never changes when
      * something happens: that is judged on the community's clock.
      */
@@ -244,6 +257,20 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
         }
 
         return route('events.feed', $this->calendar_token);
+    }
+
+    /** Whether what they write shows right away: somebody here has met them, or let them in. */
+    public function isTrusted(): bool
+    {
+        return $this->trusted_at !== null
+            || $this->managesEvents()
+            || (MembershipMode::chargesDues() && $this->isMember())
+            || $this->registrations()->whereState('state', Attended::class)->exists();
+    }
+
+    public function trust(): void
+    {
+        $this->forceFill(['trusted_at' => $this->trusted_at ?? now()])->save();
     }
 
     public function isSuspended(): bool

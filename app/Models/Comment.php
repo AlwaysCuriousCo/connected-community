@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Moderated;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,7 +20,7 @@ use Spatie\TemporaryDirectory\TemporaryDirectory;
 #[Fillable(['body'])]
 class Comment extends Model implements HasMedia
 {
-    use InteractsWithMedia;
+    use InteractsWithMedia, Moderated;
 
     public const MAX_LENGTH = 5000;
 
@@ -27,7 +28,7 @@ class Comment extends Model implements HasMedia
 
     protected function casts(): array
     {
-        return ['mentions' => 'array', 'edited_at' => 'datetime'];
+        return ['mentions' => 'array', 'edited_at' => 'datetime', 'hidden_at' => 'datetime', 'pinned_at' => 'datetime'];
     }
 
     public function registerMediaCollections(): void
@@ -77,6 +78,21 @@ class Comment extends Model implements HasMedia
         } finally {
             $directory->delete();
         }
+    }
+
+    public function moderationExcerpt(): string
+    {
+        return $this->body ?: 'Photos only';
+    }
+
+    public function moderatedBy(User $user): bool
+    {
+        return (bool) $this->conversation->subject?->conversationManagedBy($user);
+    }
+
+    public function announce(): void
+    {
+        $this->conversation->tell($this);
     }
 
     /** Straight to this comment, however long the conversation is. */

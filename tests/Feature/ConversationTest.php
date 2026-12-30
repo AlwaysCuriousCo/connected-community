@@ -30,6 +30,7 @@ class ConversationTest extends TestCase
 
         config(['community.membership' => 'account']);
         Feature::Conversations->switch(true);
+        Feature::HoldFirstPosts->switch(false);
     }
 
     public function test_members_talk_on_events_news_and_resources_and_guests_are_asked_to_sign_in(): void

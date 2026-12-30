@@ -13,7 +13,7 @@ class CommentPhotoController extends Controller
     /** Not found rather than forbidden, so nobody learns that a conversation exists. */
     public function __invoke(Request $request, Comment $comment, int $photo): StreamedResponse
     {
-        abort_unless($comment->conversation->isOpenTo($request->user()), 404);
+        abort_unless($comment->conversation->isOpenTo($request->user()) && $comment->isShownTo($request->user()), 404);
 
         $file = $comment->getMedia('photos')->firstWhere('id', $photo) ?? abort(404);
 
