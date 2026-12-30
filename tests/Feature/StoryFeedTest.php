@@ -82,7 +82,8 @@ class StoryFeedTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $staff = $this->person('Casey')->assignRole(Role::CommunityManager);
         $event = Event::factory()->create(['title' => 'Turning Class']);
-        $event->register($this->person('Morgan'));
+        $morgan = $this->person('Morgan');
+        $event->register($morgan);
 
         $this->actingAs($this->person('Sam'))->get('/community')->assertForbidden();
         $this->assertFalse(CommunityActivity::canView());
@@ -91,6 +92,7 @@ class StoryFeedTest extends TestCase
         Livewire::test(CommunityActivity::class)
             ->assertSee(['Morgan', 'registered for', 'Turning Class'])
             ->assertSee(route('filament.community.resources.events.edit', ['record' => $event]))
+            ->assertSee(route('filament.community.resources.members.view', ['record' => $morgan]))
             ->assertDontSee('Show more');
     }
 
