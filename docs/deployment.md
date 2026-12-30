@@ -43,6 +43,10 @@ In the Community panel, **Locations** holds each venue. A public location has it
 
 Community managers can add people under **Managers** on a location. No role is needed: they get into the Community panel, but find only that location, its events and those events' registrations. They cannot add or delete locations or choose managers.
 
+## The public events page
+
+Visitors can see `/events` as a list, as cards or as a calendar. In the Admin panel, **Settings** picks the one that opens first; it is cards until someone changes it. A link can ask for a view, as in `/events?view=calendar&month=2027-01`.
+
 ## Seeing the site as a member
 
 In the Admin panel, open the actions menu on a row in **Users** and choose **Impersonate**. It signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
@@ -60,7 +64,7 @@ A taxonomy is a list the community sorts its members or events by. A new site st
 - In the Admin panel, **Taxonomies** creates them and sets how each one behaves: members or events, one term or several, required or not, whether to offer it as a filter, whether that filter hides empty items, and whether members can add missing terms. Only the `admin` role gets here.
 - In the Community panel, each taxonomy has its own menu entry, where admins and community managers add, rename, reorder, merge and delete the terms.
 
-**Hide empty items** is off by default. When on, each filter offers only the terms that would find something on that page: published upcoming events on the public events page, listed members in the directory, and so on. Forms and the terms page always show every term.
+**Hide empty items** is off by default. When on, each filter offers only the terms that would find something on that page: published upcoming events on the public events page (past ones too in its calendar view), listed members in the directory, and so on. Forms and the terms page always show every term.
 
 A taxonomy's slug is its filter in links, as in `/events?category=class`, so it cannot be changed after creation. Renaming a term keeps its links working.
 
