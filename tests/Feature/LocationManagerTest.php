@@ -176,5 +176,9 @@ class LocationManagerTest extends TestCase
         $page()->callTableAction('register', data: ['user_id' => $listed->id])->assertHasNoTableActionErrors();
 
         $this->assertSame([$listed->id], $event->registrations()->pluck('user_id')->all());
+
+        $form = Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()]);
+        $form->fillForm(['presenter_id' => $unlisted->id])->call('save')->assertHasFormErrors(['presenter_id']);
+        $form->fillForm(['presenter_id' => $listed->id])->call('save')->assertHasNoFormErrors();
     }
 }

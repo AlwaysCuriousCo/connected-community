@@ -66,7 +66,11 @@ class EventForm
                             ->after('starts_at'),
                         Select::make('presenter_id')
                             ->label('Presenter')
-                            ->relationship('presenter', 'name', fn (Builder $query) => $query->reachable())
+                            ->relationship('presenter', 'name', fn (Builder $query, ?Event $record) => $query->where(fn (Builder $query) => $query
+                                ->where(fn (Builder $query) => $query->reachable()
+                                    // As with registering people: only staff see every account.
+                                    ->unless(auth()->user()->managesCommunity(), fn (Builder $query) => $query->inDirectory()))
+                                ->orWhere($query->qualifyColumn('id'), $record?->presenter_id)))
                             ->searchable()
                             ->helperText('Optional. Their name shows on the event page.'),
                         Textarea::make('summary')
