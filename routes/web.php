@@ -8,8 +8,11 @@ use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
+use App\Http\Controllers\Public\PostController;
 use App\Http\Controllers\Public\ResourceController;
 use App\Http\Controllers\Public\SignInController;
+use App\Http\Controllers\Webhooks\ResendController;
+use App\Models\Post;
 use App\Support\Impersonation;
 use Illuminate\Support\Facades\Route;
 
@@ -53,6 +56,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications/open/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
 });
 
+Route::middleware(['auth', 'feature:posts'])->group(function () {
+    Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
+    Route::view('/posts/new', 'public.posts.edit', ['post' => null])->name('posts.create');
+    Route::get('/posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
+    Route::get('/posts/{post}/edit', fn (Post $post) => view('public.posts.edit', ['post' => $post]))->whereNumber('post')->name('posts.edit');
+    Route::get('/posts/{post}/photos/{photo}', [PostController::class, 'photo'])->whereNumber(['post', 'photo'])->name('posts.photo');
+});
+
 Route::get('/comments/{comment}/photos/{photo}', CommentPhotoController::class)
     ->whereNumber('photo')->middleware('feature:conversations')->name('comments.photo');
 
@@ -63,6 +74,8 @@ Route::middleware(['signed', 'throttle:60,1'])->group(function () {
     Route::get('/unsubscribe/{user}/{topic}', [NotificationController::class, 'confirmUnsubscribe'])->name('notifications.unsubscribe');
     Route::post('/unsubscribe/{user}/{topic}', [NotificationController::class, 'unsubscribe']);
 });
+
+Route::post('/webhooks/resend', ResendController::class)->name('webhooks.resend');
 
 // Safe to repeat: with nothing to stop, it just goes home.
 Route::post('/impersonation/stop', fn () => redirect()->to(Impersonation::isActive() ? Impersonation::stop() : route('home')))->name('impersonation.stop');

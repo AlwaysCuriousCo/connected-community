@@ -2,31 +2,30 @@
 
 namespace App\Livewire;
 
+use App\Enums\Feature;
+use App\Enums\ReactionKind;
+use App\Livewire\Concerns\UploadsPhotos;
 use App\Models\Comment;
+use App\Models\Concerns\HasReactions;
 use App\Models\Conversation;
-use App\Models\LibraryItem;
+use App\Models\Post;
 use App\Models\User;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 use Livewire\Component;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Livewire\WithFileUploads;
 
 /**
  * The conversation about one record, below it on its page.
  */
 class ConversationThread extends Component
 {
-    use WithFileUploads;
+    use UploadsPhotos;
 
     private const PAGE = 20;
-
-    private const PER_TEN_MINUTES = 15;
 
     #[Locked]
     public Model $subject;
@@ -38,9 +37,6 @@ class ConversationThread extends Component
 
     /** @var array<int, int> */
     public array $mentions = [];
-
-    /** @var array<int, TemporaryUploadedFile> */
-    public array $photos = [];
 
     public ?int $editing = null;
 
@@ -66,27 +62,18 @@ class ConversationThread extends Component
         $this->validate([
             'body' => ['required_without:photos', 'string', 'max:'.Comment::MAX_LENGTH],
             'mentions.*' => ['integer'],
-            'photos' => ['array', 'max:'.Comment::MAX_PHOTOS, ...(LibraryItem::acceptsFiles() ? [] : ['prohibited'])],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:15360', 'dimensions:max_width=6000,max_height=6000'],
+            ...$this->photoRules(),
         ], [
             'body.required_without' => 'Write something first.',
-            'photos.max' => 'You can add up to '.Comment::MAX_PHOTOS.' photos.',
-            'photos.*.dimensions' => 'That photo is too large. Please send one under 6000 pixels wide.',
+            ...$this->photoMessages(),
         ]);
 
-        $key = "comment:{$user->getKey()}";
-
-        if (RateLimiter::tooManyAttempts($key, self::PER_TEN_MINUTES)) {
-            throw ValidationException::withMessages(['body' => 'That is a lot at once. Please wait a few minutes.']);
-        }
-
         try {
-            $comment = Conversation::about($this->subject)->post($user, $this->body, $this->mentions, array_map($this->localCopy(...), $this->photos));
+            $comment = Conversation::about($this->subject)->post($user, $this->body, $this->mentions, $this->photoPaths());
         } catch (DomainException $exception) {
             throw ValidationException::withMessages(['body' => $exception->getMessage()]);
         }
 
-        RateLimiter::hit($key, 600);
         $this->shown++;
         $this->reset('body', 'mentions', 'photos');
         $this->subject->unsetRelation('conversation');
@@ -94,12 +81,6 @@ class ConversationThread extends Component
         if ($comment->isHidden()) {
             session()->flash('conversation', 'Thank you. An organizer reads the first post from everyone new, and then it shows here.');
         }
-    }
-
-    public function removePhoto(int $index): void
-    {
-        unset($this->photos[$index]);
-        $this->photos = array_values($this->photos);
     }
 
     public function showEarlier(): void
@@ -155,6 +136,16 @@ class ConversationThread extends Component
         $comment->forceFill(['pinned_at' => $comment->pinned_at ? null : now()])->save();
     }
 
+    /** On a question: this comment solved it, or not after all. */
+    public function toggleAnswer(int $id): void
+    {
+        abort_unless($this->subject instanceof Post && $this->subject->canBeSolvedBy($this->reader()), 403);
+        $comment = $this->comment($id);
+
+        $this->subject->answer_id === $comment->getKey() ? $this->subject->reopen() : $this->subject->solve($comment);
+        $this->dispatch('post-solved');
+    }
+
     public function sendReport(): void
     {
         $this->validate(['report' => ['nullable', 'string', 'max:1000']]);
@@ -162,6 +153,16 @@ class ConversationThread extends Component
 
         $this->reset('reporting', 'report');
         session()->flash('conversation', 'Thank you. An organizer will look at it.');
+    }
+
+    /** To a comment, or to the page's own subject when no comment is given. */
+    public function react(string $kind, ?int $commentId = null): void
+    {
+        $user = $this->reader();
+        $target = $commentId === null ? $this->subject : $this->comment($commentId);
+        abort_unless(Feature::Reactions->enabled() && in_array(HasReactions::class, class_uses_recursive($target), true), 403);
+
+        $target->react($user, ReactionKind::from($kind));
     }
 
     public function toggleFollowing(): void
@@ -191,7 +192,7 @@ class ConversationThread extends Component
     {
         $user = $this->reader();
 
-        return $this->aboutSubject()->mentionable()
+        return $this->aboutSubject()->mentionable($user)
             ->whereKeyNot($user)
             ->whereLike('name', '%'.addcslashes($search, '%_\\').'%')
             ->orderBy('name')
@@ -209,19 +210,23 @@ class ConversationThread extends Component
         $isManager = $isOpen && $this->subject->conversationManagedBy($user);
         $comments = fn () => $conversation->comments()->when($isOpen, fn ($query) => $query->shownTo($user, $isManager), fn ($query) => $query->whereNull('hidden_at'));
         $count = $comments()->count();
+        $hasReactions = Feature::Reactions->enabled();
 
         return view('livewire.conversation-thread', [
             'user' => $user,
             'isOpen' => $isOpen,
             'count' => $count,
             'comments' => $isOpen
-                ? $comments()->with(['author.media', 'media', 'cases'])->latest('id')->limit($this->shown)->get()->reverse()
+                ? $comments()->with(['author.media', 'media', 'cases', ...$hasReactions ? ['reactions.user:id,name'] : []])->latest('id')->limit($this->shown)->get()->reverse()
                 : collect(),
-            'pinned' => $isOpen ? $comments()->with('author')->whereNotNull('pinned_at')->whereNull('hidden_at')->oldest('id')->get() : collect(),
+            'pinned' => $isOpen ? $comments()->with('author')->where(fn ($query) => $query->whereNotNull('pinned_at')->when($this->subject instanceof Post, fn ($query) => $query->orWhere('id', $this->subject->answer_id)))->whereNull('hidden_at')->oldest('id')->get() : collect(),
+            'hasReactions' => $hasReactions,
+            'canReactToSubject' => $hasReactions && $isOpen && in_array(HasReactions::class, class_uses_recursive($this->subject), true),
             'isLocked' => $conversation->isLocked(),
             'isManager' => $isManager,
             'isFollowing' => $isOpen && $conversation->isFollowedBy($user),
-            'takesPhotos' => LibraryItem::acceptsFiles(),
+            'canMarkAnswer' => $isOpen && $this->subject instanceof Post && $this->subject->canBeSolvedBy($user),
+            'answerId' => $this->subject instanceof Post ? $this->subject->answer_id : null,
         ]);
     }
 
@@ -256,15 +261,5 @@ class ConversationThread extends Component
         abort_unless($comment->isBy($this->reader()), 403);
 
         return $comment;
-    }
-
-    /** Uploads wait on a disk that may not be this machine's. */
-    private function localCopy(TemporaryUploadedFile $photo): string
-    {
-        $path = tempnam(sys_get_temp_dir(), 'photo');
-        file_put_contents($path, $photo->get());
-        app()->terminating(fn () => @unlink($path));
-
-        return $path;
     }
 }

@@ -20,6 +20,9 @@ return [
 
     'resend' => [
         'key' => env('RESEND_API_KEY'),
+        // Lets people answer conversations by email. Off until both are set; see docs/deployment.md.
+        'reply_domain' => env('RESEND_REPLY_DOMAIN'),
+        'webhook_secret' => env('RESEND_WEBHOOK_SECRET'),
     ],
 
     // "Continue with Google" on the sign-in page. Hidden until both are set.

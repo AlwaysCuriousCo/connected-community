@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RedirectFinanceToAdmin::class);
         $middleware->alias(['feature' => EnsureFeatureEnabled::class]);
         // Mail apps post here without a session; the signed link is the proof.
-        $middleware->validateCsrfTokens(except: ['unsubscribe/*']);
+        $middleware->validateCsrfTokens(except: ['unsubscribe/*', 'webhooks/*']);
         $middleware->redirectGuestsTo(fn () => route('filament.member.auth.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

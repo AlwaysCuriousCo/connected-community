@@ -22,6 +22,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
 | `MAIL_MAILER` | `resend` | The default, `log`, sends nothing |
 | `RESEND_API_KEY` | | Needed for `resend` |
+| `RESEND_REPLY_DOMAIN`, `RESEND_WEBHOOK_SECRET` | `reply.your-domain.org` | Optional. Both set lets people answer conversations by email. See below |
 | `MAIL_FROM_NAME` | leave unset | Sender name on emails. Uses `APP_NAME` when unset |
 | `MAIL_FROM_ADDRESS` | `hello@your-domain.org` | Must be on a domain verified in Resend |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Optional. Both set shows **Continue with Google**. See below |
@@ -82,13 +83,31 @@ A list is worked out when someone reads or the email goes out, so a new communit
 
 ## Conversations
 
-With **Conversations** switched on, members can talk below each event, news item and resource. A conversation has no privacy of its own: whoever can open the page can read and write there, except guests, who are asked to sign in. Everyone signed up for an event follows its conversation, and so does anyone who writes. Community managers hear about the first comment in each one. They can delete comments and close a conversation; location managers can do that for their events.
+With **Conversations** switched on, members can talk below each event, news item and resource. A conversation has no privacy of its own: whoever can open the page can read and write there, except guests, who are asked to sign in. Private messages to certain people have none, because an answer would show who else got it. Everyone signed up for an event follows its conversation, and so does anyone who writes. Community managers hear about the first comment in each one. They can delete comments and close a conversation; location managers can do that for their events.
 
 Photos are made smaller and lose their location data. They are stored on the `RESOURCES_DISK`, and only comments without photos are possible when that is not set.
 
 **Review first posts** is on by default once conversations are. The first thing a new person writes waits in Community > Review posts, and managers get one email when that list was empty before. People who came to an event, pay dues or were approved before are not held. Members can report a comment, which stays visible until a manager decides. Hidden comments, and everything from a suspended account, are seen only by their author and organizers.
 
 In code, add the `HasConversation` concern to a model, fill in its three methods, and put `<livewire:conversation-thread :subject="$record" />` on its page.
+
+## Show, tell and ask
+
+With **Show, tell and ask** switched on, members get a **Posts** page for what they made or learned and what they are stuck on. Only members see it. The kinds of post are in the Admin panel under **Post types**: rename them, add more, or retire one without losing its posts. A kind that asks for help can be marked as solved, and community managers hear about each new question.
+
+## Reactions
+
+With **Reactions** switched on, one tap on a comment or a post says *Nice work* or *Helpful*, and *I'd come to this* on a post shows which topics could fill an evening. Members see who tapped. Nobody is emailed about it.
+
+## Answering by email
+
+People can answer a conversation by replying to its email. To set it up:
+
+1. In Resend, add a domain that is only for replies, such as `reply.your-domain.org`, turn on receiving, and add the MX record it shows to your DNS. Use a subdomain: an MX record on your main domain would redirect all of its mail.
+2. In Resend, add a webhook to `https://your-domain.org/webhooks/resend` for the event `email.received`.
+3. Set `RESEND_REPLY_DOMAIN` to that domain and `RESEND_WEBHOOK_SECRET` to the webhook's signing secret. `RESEND_API_KEY` must be allowed to read received emails, so a key for sending only is not enough.
+
+Each email then has a private reply address for that person and conversation. A reply is posted only when it comes from the address on their account. Quoted text and signatures are left out, and photos are added. Someone whose reply cannot be posted is told why. Changing `APP_KEY` stops the reply addresses in emails already sent.
 
 ## Changing or cancelling an event
 
