@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "01fa3a1adbbb4b09c34867534760e689",
+    "content-hash": "2cb9e1b63113f72332f125d35378f37f",
     "packages": [
         {
             "name": "alwayscurious/filament-flux-theme",
@@ -7019,6 +7019,196 @@
             ],
             "time": "2026-06-22T07:55:44+00:00",
             "published-time": "2026-06-22T07:55:53+00:00"
+        },
+        {
+            "name": "storyfeed/storyfeed",
+            "version": "v0.32.0",
+            "source": {
+                "url": "https://github.com/storyfeed/storyfeed.git",
+                "type": "git",
+                "reference": "0713c294479c876a31ce34564410311f475f2f2f"
+            },
+            "dist": {
+                "url": "https://api.github.com/repos/storyfeed/storyfeed/zipball/0713c294479c876a31ce34564410311f475f2f2f",
+                "type": "zip",
+                "shasum": "",
+                "reference": "0713c294479c876a31ce34564410311f475f2f2f"
+            },
+            "require": {
+                "php": "^8.4",
+                "spatie/laravel-package-tools": "^1.93.1",
+                "illuminate/contracts": "^12.0||^13.0",
+                "laravel/serializable-closure": "^2.0"
+            },
+            "require-dev": {
+                "brianium/paratest": "!=7.26.1,<7.28",
+                "larastan/larastan": "^3.0",
+                "laravel/pint": "^1.14",
+                "nunomaduro/collision": "^8.8",
+                "orchestra/testbench": "^11.0.0||^10.0.0",
+                "pestphp/pest": "^4.0||^5.0",
+                "pestphp/pest-plugin-arch": "^4.0||^5.0",
+                "pestphp/pest-plugin-laravel": "^4.0||^5.0",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^2.2",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Storyfeed\\StoryfeedServiceProvider"
+                    ]
+                },
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "0.21.x-dev"
+                },
+                "tey-standards": {
+                    "ci": {
+                        "drafts": "full",
+                        "enforce": true,
+                        "distribution": "package",
+                        "default-branches": [
+                            "main",
+                            "*.x"
+                        ]
+                    }
+                }
+            },
+            "autoload": {
+                "files": [
+                    "src/helpers.php"
+                ],
+                "psr-4": {
+                    "Storyfeed\\": "src/",
+                    "Storyfeed\\Database\\Factories\\": "database/factories/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Jasper Tey",
+                    "email": "jasper@teylabs.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Activity feeds for Laravel, aligned with the W3C Activity Streams 2.0 standard.",
+            "homepage": "https://storyfeed.dev",
+            "keywords": [
+                "timeline",
+                "laravel",
+                "activitystreams",
+                "activity-stream",
+                "activity-feed",
+                "storyfeed"
+            ],
+            "support": {
+                "issues": "https://github.com/storyfeed/storyfeed/issues",
+                "source": "https://github.com/storyfeed/storyfeed/tree/v0.32.0"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/storyfeed",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-15T05:23:14+00:00",
+            "published-time": "2026-12-15T05:23:22+00:00"
+        },
+        {
+            "name": "storyfeed/ui",
+            "version": "v0.22.0",
+            "source": {
+                "url": "https://github.com/storyfeed/ui.git",
+                "type": "git",
+                "reference": "9bb9129f60cf98286114feb15c25153912db0657"
+            },
+            "dist": {
+                "url": "https://api.github.com/repos/storyfeed/ui/zipball/9bb9129f60cf98286114feb15c25153912db0657",
+                "type": "zip",
+                "shasum": "",
+                "reference": "9bb9129f60cf98286114feb15c25153912db0657"
+            },
+            "require": {
+                "php": "^8.4",
+                "illuminate/support": "^12.0||^13.0",
+                "illuminate/view": "^12.0||^13.0",
+                "league/commonmark": "^2.7",
+                "storyfeed/storyfeed": "^0.13 || ^0.14 || ^0.15 || ^0.16 || ^0.17 || ^0.18 || ^0.19 || ^0.20 || ^0.21 || ^0.22 || ^0.23 || ^0.24 || ^0.25 || ^0.26 || ^0.27 || ^0.28 || ^0.29 || ^0.30 || ^0.31 || ^0.32 || 0.17.x-dev || 0.18.x-dev || 0.19.x-dev || 0.20.x-dev || 0.21.x-dev || 0.22.x-dev || 0.23.x-dev || 0.24.x-dev || 0.25.x-dev",
+                "symfony/html-sanitizer": "^7.3 || ^8.0"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.18",
+                "orchestra/testbench": "^10.0",
+                "pestphp/pest": "^4.0 || ^5.0",
+                "phpstan/phpstan": "^2.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Storyfeed\\Ui\\UiServiceProvider"
+                    ]
+                },
+                "tey-standards": {
+                    "ci": {
+                        "drafts": "full",
+                        "enforce": true,
+                        "distribution": "package",
+                        "default-branches": [
+                            "main",
+                            "*.x"
+                        ]
+                    }
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Storyfeed\\Ui\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Jasper Tey",
+                    "email": "jasper@teylabs.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Renderers for Storyfeed activity feeds: Blade, Vue/Inertia and React/Inertia component kits.",
+            "homepage": "https://github.com/storyfeed/ui",
+            "keywords": [
+                "laravel",
+                "blade",
+                "vue",
+                "inertia",
+                "activity-feed",
+                "storyfeed"
+            ],
+            "support": {
+                "issues": "https://github.com/storyfeed/ui/issues",
+                "source": "https://github.com/storyfeed/ui/tree/v0.22.0"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/storyfeed",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-22T02:14:07+00:00",
+            "published-time": "2026-12-22T02:14:19+00:00"
         },
         {
             "name": "symfony/clock",

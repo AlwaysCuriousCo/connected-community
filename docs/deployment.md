@@ -58,6 +58,12 @@ A taxonomy's slug is its filter in links, as in `/events?category=class`, so it 
 
 In code, use the `HasTerms` concern, `TaxonomyFields` for forms and `TaxonomyTable` for tables. `App\Enums\TaxonomySubject` explains how to support another model.
 
+## Community activity
+
+The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It starts empty and records from the first deployment that includes it.
+
+It is built with [Storyfeed](https://docs.storyfeed.dev). To add a story, dispatch an event from `app/Events` that implements `PublishesToFeed`, and word it in `routes/feed.php`. `php artisan storyfeed:doctor` reports stories without wording. Storyfeed is pre-1.0, so both packages are pinned to a minor version; read their changelogs before raising it.
+
 ## Settings in code
 
 Community settings live in `config/community.php`. Read them with `config()`, never `env()`: once the config is cached, `env()` returns nothing.
