@@ -15,7 +15,10 @@ trait HasConversation
 {
     protected static function bootHasConversation(): void
     {
-        static::deleting(fn (self $record) => $record->conversation()->first()?->delete());
+        // No return value: anything but null stops the hooks after this one.
+        static::deleting(function (self $record): void {
+            $record->conversation()->first()?->delete();
+        });
     }
 
     /**

@@ -4,9 +4,12 @@ namespace App\Filament\Community\Resources\Members;
 
 use App\Filament\Community\Concerns\ForCommunityManagers;
 use App\Filament\Community\Resources\Members\Pages\ListMembers;
+use App\Filament\Community\Resources\Members\Pages\ViewMember;
+use App\Filament\Community\Resources\Members\Schemas\MemberInfolist;
 use App\Models\User;
 use BackedEnum;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -29,9 +32,25 @@ class MemberResource extends Resource
 
     protected static ?string $modelLabel = 'member';
 
+    protected static ?string $recordTitleAttribute = 'name';
+
+    /** Name search belongs to the list, which shows only current members. */
+    protected static bool $isGloballySearchable = false;
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->members()->with(['terms', 'media']);
+    }
+
+    /** The activity feed also names people who are not members any more, or not yet. */
+    public static function getRecordRouteBindingEloquentQuery(): Builder
+    {
+        return User::query();
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return MemberInfolist::configure($schema);
     }
 
     public static function canCreate(): bool
@@ -43,6 +62,7 @@ class MemberResource extends Resource
     {
         return [
             'index' => ListMembers::route('/'),
+            'view' => ViewMember::route('/{record}'),
         ];
     }
 }

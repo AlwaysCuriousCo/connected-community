@@ -24,7 +24,7 @@ class DirectoryTable
      * Inline, because Filament's default avatars send each person's name
      * to a third-party service.
      */
-    private const NO_PHOTO = 'data:image/svg+xml,'
+    public const NO_PHOTO = 'data:image/svg+xml,'
         .'%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E'
         .'%3Crect width=%2240%22 height=%2240%22 fill=%22%23e4e4e7%22/%3E'
         .'%3Ccircle cx=%2220%22 cy=%2215%22 r=%227%22 fill=%22%23a1a1aa%22/%3E'

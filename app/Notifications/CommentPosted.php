@@ -5,7 +5,9 @@ namespace App\Notifications;
 use App\Enums\NotificationTopic;
 use App\Models\Comment;
 use App\Models\User;
+use App\Support\EmailReply;
 use App\Support\MailText;
+use App\Support\ReplyAddress;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Str;
 
@@ -60,6 +62,14 @@ class CommentPosted extends CommunityNotification
 
         if ($photos) {
             $message->line($photos === 1 ? 'With a photo.' : "With {$photos} photos.");
+        }
+
+        $conversation = $this->comment->conversation;
+
+        if (ReplyAddress::isAvailable() && ! $conversation->isLocked()) {
+            $message
+                ->replyTo(ReplyAddress::for($conversation, $notifiable))
+                ->line(EmailReply::MARKER.' in the conversation, or use the button.');
         }
 
         return $message->action('Read and answer', $this->url($notifiable));

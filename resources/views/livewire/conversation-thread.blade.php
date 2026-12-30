@@ -1,4 +1,8 @@
 <section id="conversation" aria-label="Conversation" class="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-700">
+    @if ($canReactToSubject)
+        <x-reactions :$subject />
+    @endif
+
     <div class="flex flex-wrap items-center justify-between gap-2">
         <flux:heading size="lg" level="2">Conversation @if ($count)<span class="font-normal text-zinc-500">{{ $count }}</span>@endif</flux:heading>
         @if ($isOpen && $count)
@@ -23,7 +27,7 @@
 
         @foreach ($pinned as $comment)
             <a wire:key="pinned-{{ $comment->id }}" href="{{ $comment->url() }}" class="flex gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
-                <flux:icon.bookmark variant="mini" class="mt-1 shrink-0 text-zinc-500" />
+                <flux:icon :name="$comment->id === $answerId ? 'check-circle' : 'bookmark'" variant="mini" class="mt-1 shrink-0 text-zinc-500" />
                 <span class="min-w-0"><span class="font-medium">{{ $comment->author->name ?? 'A former member' }}:</span> {{ str($comment->body ?: 'Photo')->limit(200) }}</span>
             </a>
         @endforeach
@@ -39,6 +43,9 @@
                                 <time datetime="{{ $comment->created_at->toIso8601String() }}" title="{{ $comment->created_at->timezone($user->displayTimezone())->format('F j, Y g:i A') }}">{{ $comment->created_at->diffForHumans() }}</time>
                                 @if ($comment->edited_at) · edited @endif
                             </flux:text>
+                            @if ($comment->id === $answerId)
+                                <flux:badge size="sm" color="green" icon="check-circle">Solved it</flux:badge>
+                            @endif
                             @if ($comment->isWaitingForReview())
                                 <flux:badge size="sm" color="amber">Waiting for review</flux:badge>
                             @elseif ($comment->isHidden())
@@ -51,6 +58,9 @@
                                     <flux:menu>
                                         @if ($comment->isBy($user))
                                             <flux:menu.item wire:click="startEdit({{ $comment->id }})" icon="pencil">Edit</flux:menu.item>
+                                        @endif
+                                        @if ($canMarkAnswer && ! $comment->isHidden())
+                                            <flux:menu.item wire:click="toggleAnswer({{ $comment->id }})" icon="check-circle">{{ $comment->id === $answerId ? 'This did not solve it' : 'This solved it' }}</flux:menu.item>
                                         @endif
                                         @if ($isManager)
                                             <flux:menu.item wire:click="togglePin({{ $comment->id }})" icon="bookmark">{{ $comment->pinned_at ? 'Unpin' : 'Pin to the top' }}</flux:menu.item>
@@ -96,9 +106,13 @@
                             <div class="flex flex-wrap gap-2">
                                 @foreach ($comment->media as $photo)
                                     @php($photoUrl = route('comments.photo', [$comment, $photo->id]))
-                                    <a href="{{ $photoUrl }}" target="_blank"><img src="{{ $photoUrl }}" alt="Photo from {{ $comment->author->name ?? 'a former member' }}" loading="lazy" class="h-40 rounded-lg object-cover"></a>
+                                    <a href="{{ $photoUrl }}" target="_blank"><img src="{{ $photoUrl }}?small=1" alt="Photo from {{ $comment->author->name ?? 'a former member' }}" loading="lazy" class="h-40 rounded-lg object-cover"></a>
                                 @endforeach
                             </div>
+                        @endif
+
+                        @if ($hasReactions && ! $comment->isHidden())
+                            <x-reactions :subject="$comment" />
                         @endif
                     </div>
                 </li>
@@ -157,32 +171,14 @@
                     </ul>
                 </div>
 
-                @if ($photos)
-                    <div class="flex flex-wrap gap-2">
-                        @foreach ($photos as $index => $photo)
-                            <flux:badge wire:key="photo-{{ $index }}">
-                                {{ str($photo->getClientOriginalName())->limit(24) }}
-                                <flux:badge.close wire:click="removePhoto({{ $index }})" aria-label="Remove photo" />
-                            </flux:badge>
-                        @endforeach
-                    </div>
-                @endif
-                <flux:error name="photos" />
-                <flux:error name="photos.*" />
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="photos,post">Post</flux:button>
-                    @if ($takesPhotos)
-                        <flux:button as="label" icon="photo" class="cursor-pointer">
-                            <span wire:loading.remove wire:target="photos">Add photos</span>
-                            <span wire:loading wire:target="photos">Uploading…</span>
-                            <input type="file" wire:model="photos" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
-                        </flux:button>
-                    @endif
+                <x-photo-picker :$photos>
+                    <x-slot:before>
+                        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="photos,post">Post</flux:button>
+                    </x-slot:before>
                     @if ($isManager)
                         <flux:button wire:click="toggleLock" variant="ghost" class="ms-auto" :icon="$isLocked ? 'lock-open' : 'lock-closed'">{{ $isLocked ? 'Open it again' : 'Close conversation' }}</flux:button>
                     @endif
-                </div>
+                </x-photo-picker>
             </form>
         @endif
     @endif

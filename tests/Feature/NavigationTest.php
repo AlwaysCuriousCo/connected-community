@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
 use App\Enums\Role;
 use App\Filament\Community\Pages\ManageNavigation;
 use App\Filament\Community\Resources\Pages\PageResource;
@@ -158,6 +159,20 @@ class NavigationTest extends TestCase
 
         Navigation::save([['type' => 'taxonomy', 'taxonomy_id' => $taxonomy->id]]);
         $taxonomy->delete();
+        $this->assertEmpty(Navigation::items());
+    }
+
+    public function test_posts_is_in_the_menu_only_for_members_and_while_switched_on(): void
+    {
+        Feature::Conversations->switch(true);
+        Feature::Posts->switch(true);
+        Navigation::save([['type' => 'route', 'route' => 'posts.index']]);
+        $this->assertEmpty(Navigation::items());
+
+        $this->actingAs(User::factory()->create()->assignRole(RoleModel::findOrCreate(Role::Admin->value)));
+        $this->assertSame(['Posts'], Navigation::items()->pluck('label')->all());
+
+        Feature::Posts->switch(false);
         $this->assertEmpty(Navigation::items());
     }
 

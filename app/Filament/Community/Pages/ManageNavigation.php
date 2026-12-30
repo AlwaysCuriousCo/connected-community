@@ -112,7 +112,7 @@ class ManageNavigation extends Page
                 ->color('gray')
                 ->visible(fn (): bool => Navigation::isCustomised())
                 ->requiresConfirmation()
-                ->modalDescription('This removes the menu you arranged. The site goes back to Events, News and Resources, then the pages set to show in the menu.')
+                ->modalDescription('This removes the menu you arranged. The site goes back to the built-in sections, then the pages set to show in the menu.')
                 ->action(function (): void {
                     Navigation::save([]);
                     $this->mount();
@@ -160,6 +160,7 @@ class ManageNavigation extends Page
             Select::make('route')
                 ->label('Section')
                 ->options(Navigation::sections())
+                ->helperText(fn (Get $get): ?string => $get('route') === 'posts.index' ? 'Only members see it, while Show, tell and ask is switched on in the Admin panel.' : null)
                 ->live()
                 ->required()
                 ->visible(fn (Get $get): bool => $get('type') === 'route'),

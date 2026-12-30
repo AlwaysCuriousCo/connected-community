@@ -35,6 +35,7 @@ class FilamentPagesTest extends TestCase
             Filament::setCurrentPanel($panel);
             Feature::FinancePanel->switch($panel->getId() === 'finance');
             Feature::Conversations->switch(true);
+            Feature::Posts->switch(true);
 
             foreach ($panel->getResources() as $resource) {
                 $this->actingAs($admin)->get($resource::getUrl('index', panel: $panel->getId()))->assertOk();

@@ -20,6 +20,8 @@ enum Feature: string implements HasLabel
     case Attendees = 'attendees';
     case EventRecaps = 'event_recaps';
     case Conversations = 'conversations';
+    case Posts = 'posts';
+    case Reactions = 'reactions';
     case HoldFirstPosts = 'hold_first_posts';
 
     public function getLabel(): string
@@ -30,6 +32,8 @@ enum Feature: string implements HasLabel
             self::Attendees => 'Who is going',
             self::EventRecaps => 'Event follow-ups',
             self::Conversations => 'Conversations',
+            self::Posts => 'Show, tell and ask',
+            self::Reactions => 'Reactions',
             self::HoldFirstPosts => 'Review first posts',
         };
     }
@@ -43,6 +47,8 @@ enum Feature: string implements HasLabel
             self::Attendees => 'Members see who is coming on each event page, and can answer Going or Maybe to drop-in events. Only people listed in the directory are named.',
             self::EventRecaps => 'The morning after an event, people who came are invited to share photos and what they learned, and the presenter is asked for slides.',
             self::Conversations => 'Members can talk about each event, news item and resource, with photos and mentions. Only people who can see the page itself can read what is said there.',
+            self::Posts => 'Members post what they made or learned, or ask for help, with photos. Only members see it. The kinds of post are under Post types.',
+            self::Reactions => "One tap on a comment or post says Nice work, Helpful or I'd come to this. Members see who tapped.",
             self::HoldFirstPosts => 'The first thing a new person writes waits until a community manager approves it. People who came to an event, pay dues or were approved before post right away.',
         };
     }
@@ -59,7 +65,7 @@ enum Feature: string implements HasLabel
     public function requires(): ?self
     {
         return match ($this) {
-            self::HoldFirstPosts => self::Conversations,
+            self::Posts, self::Reactions, self::HoldFirstPosts => self::Conversations,
             default => null,
         };
     }

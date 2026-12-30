@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Feature;
 use App\Enums\TaxonomySubject;
 use App\Models\Event;
 use App\Models\Page;
@@ -31,10 +32,11 @@ class Navigation
         'events.past' => 'Past events',
         'news.index' => 'News',
         'resources.index' => 'Resources',
+        'posts.index' => 'Posts',
     ];
 
     /** The sections in the menu of a site that has not arranged its own. */
-    private const DEFAULT_SECTIONS = ['events.index', 'news.index', 'resources.index'];
+    private const DEFAULT_SECTIONS = ['events.index', 'news.index', 'resources.index', 'posts.index'];
 
     /**
      * @return array<string, string>
@@ -154,6 +156,7 @@ class Navigation
     {
         $sections = collect(self::sections())
             ->only(self::DEFAULT_SECTIONS)
+            ->unless(Feature::Posts->enabled(), fn (Collection $sections) => $sections->forget('posts.index'))
             ->map(fn (string $label, string $name): array => ['type' => 'route', 'label' => $label, 'route' => $name, 'guests_only' => false, 'children' => []])
             ->values();
 
@@ -202,6 +205,11 @@ class Navigation
     private static function sectionLink(string $name): ?array
     {
         $label = self::sections()[$name] ?? null;
+
+        // For members only, so nobody else is sent to a closed door.
+        if ($name === 'posts.index' && ! (Feature::Posts->enabled() && auth()->user()?->canTakePart())) {
+            return null;
+        }
 
         return $label === null ? null : [
             'label' => $label,
