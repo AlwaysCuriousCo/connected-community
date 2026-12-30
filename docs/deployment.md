@@ -15,7 +15,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 |---|---|---|
 | `APP_NAME` | `River City Woodworkers Guild` | Name shown on the site and in email |
 | `APP_URL` | `https://your-domain.org` | Used for the links in emails and calendar files |
-| `APP_TIMEZONE` | `America/New_York` | The community's clock. Event times are stored as typed, so set it before adding events |
+| `APP_TIMEZONE` | `America/New_York` | The community's clock, and Eastern if unset. Event times are stored as typed, so set it before adding events. Staff screens always use it; members can pick their own time zone in their profile |
 | `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and the finance panel are hidden. `paid`: members need an active membership record |
 | `RESOURCES_DISK` | `private` | Private disk for library files. Never the public image bucket |
 | `ADMIN_EMAIL` | `you@example.com` | Platform admin created by the first seed |

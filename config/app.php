@@ -62,11 +62,12 @@ return [
     | Here you may specify the default timezone for your application, which
     | will be used by the PHP date and date-time functions. The timezone
     | should be the community's own: event times are stored as typed, and
-    | "upcoming" and "already started" are judged against this clock.
+    | "upcoming" and "already started" are judged against this clock. Members
+    | can pick their own in their profile, which only changes what they see.
     |
     */
 
-    'timezone' => env('APP_TIMEZONE', 'UTC'),
+    'timezone' => env('APP_TIMEZONE', 'America/New_York'),
 
     /*
     |--------------------------------------------------------------------------

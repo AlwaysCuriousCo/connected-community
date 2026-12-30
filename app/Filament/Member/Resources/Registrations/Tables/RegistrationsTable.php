@@ -7,6 +7,7 @@ use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Waitlisted;
+use App\Support\EventTimes;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -30,7 +31,7 @@ class RegistrationsTable
                     ->description(fn (Registration $record): ?string => $record->event->location?->name),
                 TextColumn::make('event.starts_at')
                     ->label('When')
-                    ->dateTime('D, M j · g:i A'),
+                    ->state(fn (Registration $record): string => EventTimes::for($record->event, auth()->user())->short()),
                 TextColumn::make('state')
                     ->label('Status')
                     ->badge()

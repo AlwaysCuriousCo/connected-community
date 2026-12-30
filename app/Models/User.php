@@ -32,7 +32,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 use Throwable;
 
-#[Fillable(['name', 'email', 'password', 'bio', 'location', 'directory_visible'])]
+#[Fillable(['name', 'email', 'password', 'bio', 'location', 'timezone', 'directory_visible'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
@@ -105,6 +105,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
         $query->where('directory_visible', true)
             ->whereNotNull('email_verified_at')
             ->whereNull('suspended_at');
+    }
+
+    /**
+     * The time zone to show this person times in. It never changes when
+     * something happens: that is judged on the community's clock.
+     */
+    public function displayTimezone(): string
+    {
+        return $this->timezone ?? config('app.timezone');
     }
 
     public function isSuspended(): bool

@@ -3,6 +3,7 @@
 namespace App\Filament\Member\Auth;
 
 use App\Filament\Forms\SkillsSelect;
+use App\Filament\Forms\TimezoneSelect;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
@@ -26,6 +27,7 @@ class EditProfile extends BaseEditProfile
                     ->maxLength(2000),
                 TextInput::make('location')
                     ->placeholder('Neighbourhood or town'),
+                TimezoneSelect::make(),
                 SkillsSelect::make(),
                 Toggle::make('directory_visible')
                     ->label('Show me in the member directory')

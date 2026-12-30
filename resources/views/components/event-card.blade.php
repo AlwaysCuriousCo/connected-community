@@ -16,7 +16,7 @@
         <flux:heading size="lg">{{ $event->title }}</flux:heading>
 
         <flux:text>
-            {{ $event->starts_at->format('D, M j · g:i A') }}
+            {{ \App\Support\EventTimes::for($event, auth()->user())->short() }}
             @if ($event->location)
                 <br>
                 @if ($detailsVisible)

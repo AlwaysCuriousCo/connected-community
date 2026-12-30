@@ -1,4 +1,5 @@
 @php($detailsVisible = $event->detailsVisibleTo(auth()->user()))
+@php($times = \App\Support\EventTimes::for($event, auth()->user()))
 
 <x-layouts.public :title="$event->title">
     <x-slot:head>
@@ -54,9 +55,12 @@
                 <div>
                     <flux:subheading>When</flux:subheading>
                     <flux:text class="font-medium">
-                        {{ $event->starts_at->format('l, F j, Y') }}<br>
-                        {{ $event->starts_at->format('g:i A') }}@if ($event->ends_at) – {{ $event->ends_at->format('g:i A') }}@endif
+                        {{ $times->day() }}<br>
+                        {{ $times->hours() }}
                     </flux:text>
+                    @if ($communityStart = $times->communityStart())
+                        <flux:text size="sm">Community time: {{ $communityStart }}</flux:text>
+                    @endif
                     @if ($event->starts_at->isFuture())
                         <flux:button :href="route('events.calendar', $event)" icon="calendar-days" class="mt-3 w-full">Add to calendar</flux:button>
                     @endif
