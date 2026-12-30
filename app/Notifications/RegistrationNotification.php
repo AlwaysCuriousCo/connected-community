@@ -62,13 +62,15 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     }
 
     /**
-     * False once the seat is cancelled or the event is unpublished or started.
+     * False once the seat is cancelled, the person is suspended, or the event
+     * is unpublished or started.
      */
     protected function isStillWanted(): bool
     {
         $event = $this->registration->event;
 
         return $this->registration->state->equals(Confirmed::class)
+            && ! $this->registration->user->isSuspended()
             && $event->published_at?->isPast()
             && $event->starts_at->isFuture();
     }
