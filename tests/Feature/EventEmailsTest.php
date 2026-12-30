@@ -220,6 +220,19 @@ class EventEmailsTest extends TestCase
         $this->assertMailCount(1);
     }
 
+    public function test_a_reminder_that_overtakes_the_confirmation_replaces_it(): void
+    {
+        config(['queue.default' => 'database']);
+        $registration = Event::factory()->create(['starts_at' => now()->addHours(20)])->register(User::factory()->create());
+
+        $registration->user->notifyNow(new EventReminder($registration));
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertMailCount(1);
+        $this->assertEquals($registration->event->starts_at, $registration->fresh()->reminded_for);
+    }
+
     public function test_a_confirmation_that_failed_close_to_the_event_is_followed_by_a_reminder(): void
     {
         config([

@@ -20,6 +20,12 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
     public bool $deleteWhenMissingModels = true;
 
+    /**
+     * A second try would find the reminder already claimed. failed() releases
+     * the claim instead, and the next hourly run is the retry.
+     */
+    public int $tries = 1;
+
     public function __construct(public Registration $registration)
     {
         $this->afterCommit();
@@ -39,17 +45,12 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
     /**
      * Runs in the queue worker. Within a day of the start any of these emails
-     * is also the reminder, so sending one claims it and nobody gets two.
+     * is also the reminder, so whichever goes out first is the only one.
      */
     public function shouldSend(User $notifiable, string $channel): bool
     {
-        if (! $this->isStillWanted()) {
-            return false;
-        }
-
-        $this->claimReminder();
-
-        return true;
+        return $this->isStillWanted()
+            && (! $this->registration->event->startsWithinReminderWindow() || $this->claimReminder());
     }
 
     /**

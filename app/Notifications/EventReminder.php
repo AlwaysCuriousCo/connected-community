@@ -7,12 +7,6 @@ use App\Models\User;
 class EventReminder extends RegistrationNotification
 {
     /**
-     * A second try would find the reminder already claimed. The next hourly
-     * run is the retry instead, because failed() releases the claim.
-     */
-    public int $tries = 1;
-
-    /**
      * One start time means one email however often it was queued, and an event
      * that moves gets a new reminder. Anything dropped here stays unclaimed.
      */
