@@ -107,6 +107,25 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     }
 
     /**
+     * The query form of isMember(): keep the two in step.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function members(Builder $query): void
+    {
+        $query->whereNull('suspended_at');
+
+        match (MembershipMode::current()) {
+            MembershipMode::Account => $query->whereNotNull('email_verified_at'),
+            MembershipMode::Paid => $query->whereHas('memberships', fn (Builder $query) => $query
+                ->whereNull('cancelled_at')
+                ->whereDate('starts_at', '<=', today())
+                ->whereDate('expires_at', '>=', today())),
+        };
+    }
+
+    /**
      * The time zone to show this person times in. It never changes when
      * something happens: that is judged on the community's clock.
      */

@@ -35,39 +35,59 @@ class DirectoryTable
             ->defaultSort('name')
             ->contentGrid(['md' => 2, 'xl' => 3])
             ->columns([
-                Stack::make([
-                    Split::make([
-                        SpatieMediaLibraryImageColumn::make('avatar')
-                            ->collection('avatar')
-                            ->conversion('thumb')
-                            ->defaultImageUrl(self::NO_PHOTO)
-                            ->circular()
-                            ->grow(false),
-                        Stack::make([
-                            TextColumn::make('name')
-                                ->weight(FontWeight::SemiBold)
-                                ->searchable(),
-                            TextColumn::make('location')
-                                ->icon(Heroicon::OutlinedMapPin)
-                                ->color('gray')
-                                ->searchable(),
-                        ]),
-                    ]),
-                    ...self::taxonomyColumns(),
-                    TextColumn::make('bio')
-                        ->color('gray')
-                        ->wrap(),
-                ])->space(3),
+                self::card(),
             ])
             ->filters(TaxonomyTable::filters(TaxonomySubject::Members), layout: FiltersLayout::AboveContent)
             ->deferFilters(false)
-            ->searchPlaceholder(fn (): string => Arr::join([
-                'Name',
-                'town',
-                ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->singular_name)),
-            ], ', ', ' or '))
+            ->searchPlaceholder(fn (): string => self::searchPlaceholder('Name', 'town'))
             ->emptyStateHeading('Nobody to show yet')
             ->emptyStateDescription('Members appear here once they turn on "Show me in the member directory" in their profile.');
+    }
+
+    /**
+     * One person as a card. Staff lists pass the contact details members
+     * never see.
+     *
+     * @param  array<int, TextColumn>  $contactColumns
+     */
+    public static function card(array $contactColumns = []): Stack
+    {
+        return Stack::make([
+            Split::make([
+                self::photo()->grow(false),
+                Stack::make([
+                    TextColumn::make('name')
+                        ->weight(FontWeight::SemiBold)
+                        ->searchable(),
+                    TextColumn::make('location')
+                        ->icon(Heroicon::OutlinedMapPin)
+                        ->color('gray')
+                        ->searchable(),
+                    ...$contactColumns,
+                ]),
+            ]),
+            ...self::taxonomyColumns(),
+            TextColumn::make('bio')
+                ->color('gray')
+                ->wrap(),
+        ])->space(3);
+    }
+
+    public static function photo(): SpatieMediaLibraryImageColumn
+    {
+        return SpatieMediaLibraryImageColumn::make('avatar')
+            ->collection('avatar')
+            ->conversion('thumb')
+            ->defaultImageUrl(self::NO_PHOTO)
+            ->circular();
+    }
+
+    public static function searchPlaceholder(string ...$fields): string
+    {
+        return Arr::join([
+            ...$fields,
+            ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->singular_name)),
+        ], ', ', ' or ');
     }
 
     /**
