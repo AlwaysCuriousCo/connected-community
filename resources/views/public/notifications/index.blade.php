@@ -3,7 +3,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:heading size="xl" level="1">Notifications</flux:heading>
             <div class="flex gap-2">
-                @if ($notifications->contains(fn ($notification) => $notification->unread()))
+                @if ($hasUnread)
                     <form method="POST" action="{{ route('notifications.read') }}">
                         @csrf
                         <flux:button type="submit" size="sm" variant="ghost">Mark all as read</flux:button>

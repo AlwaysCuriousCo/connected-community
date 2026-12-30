@@ -347,7 +347,8 @@ class Event extends Model implements HasMedia
         $answer = $maybe ? Maybe::class : Confirmed::class;
         $registration = $this->registrations()->createOrFirst(['user_id' => $user->getKey()], ['state' => $answer]);
 
-        if (! $registration->state->equals($answer)) {
+        // Someone already checked in stays checked in.
+        if (! $registration->state->equals($answer, Attended::class)) {
             $registration->state->transitionTo($answer);
         }
 

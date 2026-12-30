@@ -17,6 +17,7 @@ class NotificationController extends Controller
     {
         return view('public.notifications.index', [
             'notifications' => $request->user()->notifications()->paginate(20),
+            'hasUnread' => $request->user()->unreadNotifications()->exists(),
         ]);
     }
 

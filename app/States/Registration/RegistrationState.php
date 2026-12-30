@@ -35,7 +35,7 @@ abstract class RegistrationState extends State
             ->allowTransition([Confirmed::class, Waitlisted::class, Maybe::class], Cancelled::class)
             ->allowTransition(Cancelled::class, Confirmed::class)
             ->allowTransition(Cancelled::class, Waitlisted::class)
-            ->allowTransition([Confirmed::class, Cancelled::class], Maybe::class)
+            ->allowTransition([Confirmed::class, Waitlisted::class, Cancelled::class], Maybe::class)
             ->allowTransition(Maybe::class, Confirmed::class)
             ->allowTransition(Maybe::class, Waitlisted::class)
             ->allowTransition([Confirmed::class, Maybe::class], Attended::class);

@@ -69,9 +69,15 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     {
         $event = $this->registration->event;
 
-        return $this->registration->state->wantsReminder()
+        return ($this->needsSeat() ? $this->registration->state->holdsSeat() : $this->registration->state->wantsReminder())
             && ! $this->registration->user->isSuspended()
             && $event->isExpected();
+    }
+
+    /** Most of these emails say "you have a seat", so they are wrong for a "maybe". */
+    protected function needsSeat(): bool
+    {
+        return true;
     }
 
     /**
@@ -96,7 +102,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
     protected function closing(): string
     {
-        return $this->registration->event->isDropIn()
+        return $this->registration->event->isDropIn() || ! $this->registration->state->holdsSeat()
             ? 'Plans changed? Update your answer on the event page.'
             : "Can't make it? Please cancel on the event page so someone else can have your seat.";
     }

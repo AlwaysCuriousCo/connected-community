@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Livewire\EventRegistration;
+use App\Models\Announcement;
 use App\Models\Event;
 use App\Models\User;
+use App\Notifications\NewsPublished;
 use App\Notifications\SignInLink;
 use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
@@ -52,6 +54,16 @@ class SignInTest extends TestCase
             $this->get(route('sign-in', ['next' => $next]))->assertRedirect(route('filament.member.auth.login'));
             $this->assertNull(session('url.intended'));
         }
+    }
+
+    public function test_members_only_links_in_emails_lead_through_sign_in(): void
+    {
+        $news = Announcement::factory()->create(['is_public' => false]);
+        $url = (new NewsPublished($news))->toMail($member = User::factory()->create())->actionUrl;
+
+        $this->get($url)->assertRedirect(route('filament.member.auth.login'));
+        $this->assertSame(route('news.show', $news), session('url.intended'));
+        $this->actingAs($member)->get($url)->assertRedirect(route('news.show', $news));
     }
 
     public function test_an_emailed_link_signs_in_once_and_ends_a_strangers_password(): void

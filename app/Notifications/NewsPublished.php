@@ -32,11 +32,20 @@ class NewsPublished extends CommunityNotification
 
     protected function url(User $notifiable): string
     {
-        return route('news.show', $this->announcement);
+        $url = route('news.show', $this->announcement);
+
+        return $this->announcement->is_public ? $url : $this->membersUrl($url);
     }
 
     protected function isStillWanted(User $notifiable): bool
     {
+        // Taken back before it went out. Let it be sent when it is published again.
+        if (! $this->announcement->published_at?->isPast()) {
+            Announcement::query()->whereKey($this->announcement->getKey())->update(['emailed_at' => null]);
+
+            return false;
+        }
+
         return Announcement::published()->visibleTo($notifiable)->whereKey($this->announcement->getKey())->exists();
     }
 
