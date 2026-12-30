@@ -16,7 +16,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `APP_NAME` | `River City Woodworkers Guild` | Name shown on the site and in the header, sign-off and footer of every email. Some hosts fill in a run-together default, so set it yourself |
 | `APP_URL` | `https://your-domain.org` | Used for the links in emails and calendar files |
 | `APP_TIMEZONE` | `America/New_York` | The community's clock, and Eastern if unset. Event times are stored as typed, so set it before adding events. Staff screens always use it; members can pick their own time zone in their profile |
-| `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and the finance panel are hidden. `paid`: members need an active membership record |
+| `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and memberships are hidden from staff and visitors. `paid`: members need an active membership record |
 | `RESOURCES_DISK` | `private` | Private disk for library files. Never the public image bucket |
 | `ADMIN_EMAIL` | `you@example.com` | Platform admin created by the first seed |
 | `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
@@ -44,6 +44,8 @@ In the Admin panel, open the actions menu on a row in **Users** and choose **Imp
 ## Turning features on and off
 
 In the Admin panel, **Features** has a switch for each part of the site a community may or may not want. Turning one off hides it and keeps its data. Features that change what members see start off, so a new release does not surprise anyone.
+
+**Create separate finance control panel** decides where membership plans and dues are managed. It starts off, which puts them in the Admin panel. People with the `treasurer` role can then sign in at `/admin`, where they see only plans and memberships, and old `/finance` links lead there. Switch it on to move both to a panel of their own at `/finance`; treasurers then cannot open the Admin panel. Neither shows when `COMMUNITY_MEMBERSHIP` is `account`.
 
 In code, each switch is a case of `App\Enums\Feature`. Ask `Feature::Directory->enabled()`, or put the `feature:directory` middleware on a route.
 

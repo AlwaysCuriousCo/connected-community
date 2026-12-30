@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Pages;
 
 use App\Enums\Feature;
+use App\Filament\Admin\Concerns\ForAdmins;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Toggle;
@@ -16,13 +17,14 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * One switch per App\Enums\Feature. Open to whoever may enter the admin
- * panel, which is only admins; see Role::panels().
+ * One switch per App\Enums\Feature.
  *
  * @property-read Schema $form
  */
 class ManageFeatures extends Page
 {
+    use ForAdmins;
+
     protected static ?string $slug = 'features';
 
     protected static ?string $title = 'Features';
@@ -72,6 +74,10 @@ class ManageFeatures extends Page
         foreach ($this->form->getState() as $feature => $on) {
             Feature::from($feature)->switch((bool) $on);
         }
+
+        // A switch can add or remove menu entries.
+        $this->dispatch('refresh-sidebar');
+        $this->dispatch('refresh-topbar');
 
         Notification::make()->success()->title('Features saved')->send();
     }

@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\Taxonomies;
 
 use App\Enums\TaxonomySubject;
+use App\Filament\Admin\Concerns\ForAdmins;
 use App\Filament\Admin\Resources\Taxonomies\Pages\ManageTaxonomies;
 use App\Filament\Community\Pages\ManageTerms;
 use App\Models\Taxonomy;
@@ -31,6 +32,8 @@ use Illuminate\Support\Str;
  */
 class TaxonomyResource extends Resource
 {
+    use ForAdmins;
+
     protected static ?string $model = Taxonomy::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
