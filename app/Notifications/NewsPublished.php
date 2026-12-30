@@ -6,12 +6,14 @@ use App\Enums\NotificationTopic;
 use App\Models\Announcement;
 use App\Models\User;
 use App\Support\MailText;
+use Carbon\CarbonInterface;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Cache;
 
 class NewsPublished extends CommunityNotification
 {
-    public function __construct(public Announcement $announcement)
+    /** @param  CarbonInterface|null  $sentAt  Which send this belongs to: the emailed_at it was claimed with. */
+    public function __construct(public Announcement $announcement, public ?CarbonInterface $sentAt = null)
     {
         parent::__construct();
     }
@@ -46,7 +48,7 @@ class NewsPublished extends CommunityNotification
 
     public function afterSending(User $notifiable, string $channel, mixed $response): void
     {
-        Cache::put($this->sentKey($notifiable, $channel), true, now()->addDays(90));
+        Cache::put($this->sentKey($notifiable, $channel), true, now()->addYear());
     }
 
     private function sentKey(User $notifiable, string $channel): string
@@ -57,9 +59,14 @@ class NewsPublished extends CommunityNotification
     protected function isStillWanted(User $notifiable): bool
     {
         // Taken back before it went out. Let it be sent when it is published again.
-        if (! $this->announcement->published_at?->isPast()) {
-            Announcement::query()->whereKey($this->announcement->getKey())->update(['emailed_at' => null]);
+        if (! $this->announcement->published_at?->isPast() || ! $this->announcement->email_members) {
+            Announcement::query()->whereKey($this->announcement->getKey())->where('emailed_at', $this->sentAt)->update(['emailed_at' => null]);
 
+            return false;
+        }
+
+        // Left over from a send that was taken back. The newer one reaches this person.
+        if ($this->sentAt && ! $this->announcement->emailed_at?->equalTo($this->sentAt)) {
             return false;
         }
 

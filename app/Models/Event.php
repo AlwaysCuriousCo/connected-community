@@ -77,16 +77,17 @@ class Event extends Model implements Feedable, HasMedia
                 return;
             }
 
+            // First, so "you have a seat" is the email these people get, and it already has any new time or place.
+            if ($event->wasChanged(['capacity', 'published_at'])) {
+                DB::transaction(fn () => static::query()->lockForUpdate()->findOrFail($event->getKey())->promoteFromWaitlist());
+            }
+
             if ($event->wasChanged(EventChanged::DETAILS)) {
                 $before = Arr::map(array_flip(EventChanged::DETAILS), fn (int $index, string $detail): mixed => $event->getRawOriginal($detail));
 
                 $event->peopleExpectingIt()->eachById(
                     fn (Registration $registration) => $registration->user->notify(new EventChanged($registration, $before)),
                 );
-            }
-
-            if ($event->wasChanged('capacity')) {
-                DB::transaction(fn () => static::query()->lockForUpdate()->findOrFail($event->getKey())->promoteFromWaitlist());
             }
         });
     }
@@ -175,6 +176,12 @@ class Event extends Model implements Feedable, HasMedia
     public function isExpected(): bool
     {
         return ! $this->isCancelled() && $this->published_at?->isPast() && $this->starts_at->isFuture();
+    }
+
+    /** Deleting tells nobody, so not while people are waiting for the event, also when it is unpublished. */
+    public function canBeDeleted(): bool
+    {
+        return $this->isCancelled() || $this->starts_at->isPast() || $this->peopleExpectingIt()->doesntExist();
     }
 
     /**
