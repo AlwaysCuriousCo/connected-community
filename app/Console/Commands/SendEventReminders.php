@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\Feature;
 use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
@@ -51,27 +52,28 @@ class SendEventReminders extends Command
 
         // Helpers hear earlier than guests. Before that, those an organizer put down while
         // the event was a draft hear that they are helping. HelperNotice skips who knows already.
-        Event::query()->published()->upcoming()
+        $helped = ! Feature::HelpWanted->enabled() ? collect() : Event::query()->published()->upcoming()
             ->whereNull('cancelled_at')
             ->whereHas('helpOffers')
-            ->get()
-            ->each(function (Event $event) use (&$queued, &$failed): void {
-                $isAlmostTime = $event->starts_at->lte(now()->addHours(Event::HELP_REMINDER_HOURS));
-                $toTell = $isAlmostTime
-                    ? $event->helpOffers()->where(fn ($query) => $query->whereNull('reminded_for')->orWhere('reminded_for', '!=', $event->starts_at))
-                    : $event->helpOffers()->whereNull('informed_of')->where('help_offers.created_at', '<', $event->published_at);
+            ->get();
 
-                User::query()->whereIn('id', $toTell->select('help_offers.user_id'))
-                    ->eachById(function (User $user) use ($event, $isAlmostTime, &$queued, &$failed): void {
-                        try {
-                            $user->notify(new HelperNotice($event, $isAlmostTime ? HelperNotice::REMINDER : HelperNotice::CONFIRMED));
-                            $queued++;
-                        } catch (Throwable $exception) {
-                            report($exception);
-                            $failed++;
-                        }
-                    });
-            });
+        $helped->each(function (Event $event) use (&$queued, &$failed): void {
+            $isAlmostTime = $event->starts_at->lte(now()->addHours(Event::HELP_REMINDER_HOURS));
+            $toTell = $isAlmostTime
+                ? $event->helpOffers()->where(fn ($query) => $query->whereNull('reminded_for')->orWhere('reminded_for', '!=', $event->starts_at))
+                : $event->helpOffers()->whereNull('informed_of')->where('help_offers.created_at', '<', $event->published_at);
+
+            User::query()->whereIn('id', $toTell->select('help_offers.user_id'))
+                ->eachById(function (User $user) use ($event, $isAlmostTime, &$queued, &$failed): void {
+                    try {
+                        $user->notify(new HelperNotice($event, $isAlmostTime ? HelperNotice::REMINDER : HelperNotice::CONFIRMED));
+                        $queued++;
+                    } catch (Throwable $exception) {
+                        report($exception);
+                        $failed++;
+                    }
+                });
+        });
 
         $this->info("Queued {$queued} reminder(s).");
 

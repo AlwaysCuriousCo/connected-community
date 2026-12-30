@@ -201,8 +201,12 @@ class Event extends Model implements Feedable, HasMedia
     {
         $hearAnyway = $this->peopleExpectingIt()->pluck('user_id');
 
-        // They know from the other email, so what this one told them last no longer counts.
-        HelpOffer::query()->whereIn('id', $this->helpOffers()->select('help_offers.id'))->whereIn('user_id', $hearAnyway)->update(['informed_of' => null]);
+        // They know the new details from the other email. Those who never heard that they are helping still need to.
+        HelpOffer::query()
+            ->whereIn('id', $this->helpOffers()->select('help_offers.id'))
+            ->whereIn('user_id', $hearAnyway)
+            ->whereNotNull('informed_of')
+            ->update(['informed_of' => json_encode((new HelperNotice($this, $about))->after)]);
 
         User::query()
             ->whereIn('id', $this->helpOffers()->select('help_offers.user_id'))
@@ -267,7 +271,7 @@ class Event extends Model implements Feedable, HasMedia
                         ->selectRaw('count(*)')
                         ->whereColumn('event_id', 'events.id')
                         // A free seat goes to whoever is waiting.
-                        ->whereState('state', [Confirmed::class, Attended::class, Waitlisted::class])))))
+                        ->where(fn (Builder $query) => $query->whereState('state', [Confirmed::class, Attended::class])->orWhere->waitingInLine())))))
             ->limit(3);
     }
 
@@ -365,7 +369,9 @@ class Event extends Model implements Feedable, HasMedia
             $this->helpSlots->each(fn (HelpSlot $slot) => $slot->replicate()->event()->associate($copy)->save());
 
             if ($this->poll) {
-                $copy->setPoll($this->poll->question, $this->poll->answers->pluck('label')->implode("\n"), $this->poll->is_multiple, $this->poll->is_anonymous);
+                // As long before the new date as before this one.
+                $closesAt = $this->poll->closes_at ? $startsAt->copy()->sub($this->poll->closes_at->diff($this->starts_at)) : null;
+                $copy->setPoll($this->poll->question, $this->poll->answers->pluck('label')->implode("\n"), $this->poll->is_multiple, $this->poll->is_anonymous, $closesAt?->isFuture() ? $closesAt : null);
             }
 
             $this->getFirstMedia('cover')?->copy($copy, 'cover');

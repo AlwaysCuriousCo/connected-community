@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\Feature;
 use App\Models\Event;
 use App\Models\HelpOffer;
 use App\Models\User;
@@ -69,7 +70,7 @@ class HelperNotice extends Notification implements ShouldQueue
     {
         $offers = $this->offersOf($notifiable)->get();
 
-        if ($offers->isEmpty() || $notifiable->isSuspended()) {
+        if (! Feature::HelpWanted->enabled() || $offers->isEmpty() || $notifiable->isSuspended()) {
             return false;
         }
 
@@ -82,7 +83,8 @@ class HelperNotice extends Notification implements ShouldQueue
             self::REMINDER => $this->event->isExpected()
                 && $this->isAlmostTime()
                 && $offers->contains(fn (HelpOffer $offer): bool => $offer->reminded_for?->equalTo($this->event->starts_at) !== true),
-            default => $this->event->isExpected(),
+            // Once, however often it was queued. A job taken later has not been told about yet.
+            default => $this->event->isExpected() && $offers->contains(fn (HelpOffer $offer): bool => $offer->informed_of === null),
         };
     }
 

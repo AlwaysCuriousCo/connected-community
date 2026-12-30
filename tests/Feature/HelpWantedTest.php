@@ -88,6 +88,9 @@ class HelpWantedTest extends TestCase
         $event->update(['starts_at' => now()->addDays(8)]);
         // One each, whatever they do there: the person with a seat hears as before.
         $this->assertEqualsCanonicalizing([$helper->email, $registered->email], $this->recipients());
+        // Queued again by accident: they know already.
+        $registered->notify(new HelperNotice($event, HelperNotice::CONFIRMED));
+        $this->assertSame([], $this->recipients());
 
         $this->travelTo($event->starts_at->copy()->subHours(47));
         $this->artisan('events:send-reminders')->assertSuccessful();
