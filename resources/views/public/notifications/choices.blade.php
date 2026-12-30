@@ -13,8 +13,8 @@
         @foreach ($topics as $topic)
             <flux:card>
                 <flux:radio.group :name="'choices['.$topic->value.']'" :label="$topic->getLabel()" :description="$topic->description()">
-                    @foreach (\App\Enums\Delivery::cases() as $delivery)
-                        <flux:radio :value="$delivery->value" :label="$delivery->getLabel()" :checked="$user->deliveryFor($topic) === $delivery" />
+                    @foreach ($topic->choices() as $value => $label)
+                        <flux:radio :$value :$label :checked="$user->deliveryFor($topic)->value === $value" />
                     @endforeach
                 </flux:radio.group>
             </flux:card>

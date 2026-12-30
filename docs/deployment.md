@@ -75,6 +75,12 @@ In code, extend `App\Notifications\CommunityNotification` for anything optional.
 
 One news email to everyone counts once per person against your mail plan. Resend's free plan stops at 100 emails a day.
 
+### The weekly summary
+
+With **Weekly summary** switched on, everyone gets one email a week with events in the next two weeks, news that was not emailed, questions without an answer, new posts and new members in the directory. People can also choose to get mentions, conversations and news there instead of right away. Nobody gets one in a quiet week. It goes out at 8 in the morning on the day chosen in the Admin panel under **Settings**, Thursday to begin with, and it counts once per person against your mail plan.
+
+`App\Support\WeeklyDigest` builds it, one method per section.
+
 ## News and messages
 
 In the Community panel, **News and messages** holds both. **Send a message** opens the form set to private and emailed now. Each item is either public, which makes it news on the site, or private, for all members or only certain lists: a membership level, a staff role, or people picked by name. Lists can also be left out with **Hide from**. People a private item is not for cannot see that it exists.

@@ -90,6 +90,8 @@ abstract class CommunityNotification extends Notification implements ShouldQueue
                 ->actions([Action::make('open')->label('Open')->url($url)->markAsRead()])
                 ->getDatabaseMessage(),
             'url' => $url,
+            // For the weekly summary, which picks out the topics someone gets there.
+            'topic' => $this->topic()->value,
         ];
     }
 
@@ -102,7 +104,7 @@ abstract class CommunityNotification extends Notification implements ShouldQueue
             ->greeting("Hi {$notifiable->name},");
 
         return $this->compose($message, $notifiable)
-            ->line("You get these emails because you hear about \"{$this->topic()->getLabel()}\" right away. [Change what we email you]({$notifiable->notificationChoicesUrl()}) or [stop these emails]({$unsubscribe}).")
+            ->line("You get these emails because you hear about \"{$this->topic()->getLabel()}\". [Change what we email you]({$notifiable->notificationChoicesUrl()}) or [stop these emails]({$unsubscribe}).")
             // Mail apps show their own "Unsubscribe" button from these (RFC 8058).
             ->withSymfonyMessage(function (Email $email) use ($unsubscribe): void {
                 $email->getHeaders()->addTextHeader('List-Unsubscribe', "<{$unsubscribe}>");
