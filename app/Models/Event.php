@@ -191,8 +191,12 @@ class Event extends Model implements Feedable, HasMedia
     {
         $hearAnyway = $this->peopleExpectingIt()->pluck('user_id');
 
-        // They know from the other email, so what this one told them last no longer counts.
-        HelpOffer::query()->whereIn('id', $this->helpOffers()->select('help_offers.id'))->whereIn('user_id', $hearAnyway)->update(['informed_of' => null]);
+        // They know the new details from the other email. Those who never heard that they are helping still need to.
+        HelpOffer::query()
+            ->whereIn('id', $this->helpOffers()->select('help_offers.id'))
+            ->whereIn('user_id', $hearAnyway)
+            ->whereNotNull('informed_of')
+            ->update(['informed_of' => json_encode((new HelperNotice($this, $about))->after)]);
 
         User::query()
             ->whereIn('id', $this->helpOffers()->select('help_offers.user_id'))
