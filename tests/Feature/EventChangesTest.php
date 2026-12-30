@@ -238,6 +238,8 @@ class EventChangesTest extends TestCase
         $first = $event->register(User::factory()->create());
         $second = $event->register(User::factory()->create());
         $event->update(['published_at' => now()->addHour(), 'capacity' => 2]);
+        $event->register(User::factory()->create());
+        $this->assertTrue($first->fresh()->state->equals(Waitlisted::class), 'Too early: the seat email is not sent yet.');
         $this->travel(2)->hours();
 
         $this->assertTrue($event->register(User::factory()->create())->state->equals(Waitlisted::class));
