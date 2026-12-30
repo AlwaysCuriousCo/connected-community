@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6097b7f80a395db2952eb7391ea9b2d7",
+    "content-hash": "01fa3a1adbbb4b09c34867534760e689",
     "packages": [
         {
             "name": "alwayscurious/filament-flux-theme",
@@ -12564,7 +12564,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.3"
+        "php": "^8.4.1"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"
