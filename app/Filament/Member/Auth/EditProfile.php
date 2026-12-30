@@ -3,6 +3,7 @@
 namespace App\Filament\Member\Auth;
 
 use App\Enums\Delivery;
+use App\Enums\Feature;
 use App\Enums\NotificationTopic;
 use App\Enums\TaxonomySubject;
 use App\Filament\Forms\TaxonomyFields;
@@ -40,6 +41,7 @@ class EditProfile extends BaseEditProfile
                 ...TaxonomyFields::for(TaxonomySubject::Members),
                 Toggle::make('directory_visible')
                     ->label('Show me in the member directory')
+                    ->visible(fn (): bool => Feature::Directory->enabled())
                     ->helperText(fn (): string => 'Other members see your '.Arr::join([
                         'name', 'photo', 'location', 'bio',
                         ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->fieldLabel())),
