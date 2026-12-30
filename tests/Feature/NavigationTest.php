@@ -162,6 +162,21 @@ class NavigationTest extends TestCase
         $this->assertEmpty(Navigation::items());
     }
 
+    public function test_a_dropdown_outlives_its_unpublished_page_without_naming_it(): void
+    {
+        $draft = Page::factory()->draft()->create(['title' => 'Secret plans']);
+        $history = Page::factory()->create(['title' => 'History']);
+        $item = ['type' => 'page', 'page_id' => $draft->id, 'children' => [['type' => 'page', 'page_id' => $history->id]]];
+
+        Navigation::save([$item]);
+        $this->get('/')->assertOk()->assertSee('History')->assertDontSee('Secret plans');
+        $this->assertSame(['History'], array_column(Navigation::items()[0]['children'], 'label'));
+
+        Navigation::save([[...$item, 'guests_only' => true]]);
+        $this->actingAs(User::factory()->create());
+        $this->assertEmpty(Navigation::items());
+    }
+
     public function test_posts_is_in_the_menu_only_for_members_and_while_switched_on(): void
     {
         Feature::Conversations->switch(true);

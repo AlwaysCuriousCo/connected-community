@@ -85,7 +85,7 @@ class Navigation
     /**
      * What this visitor sees. Links to unpublished or deleted things are left
      * out. An item with children opens a dropdown, and its own link is the
-     * first one in it.
+     * first one in it. The dropdown stays when only that link is left out.
      *
      * @return Collection<int, array{label: string, url: string, current: bool, section: bool, navigate: bool, children: array<int, Link>}>
      */
@@ -99,21 +99,28 @@ class Navigation
 
         $items = collect($stored)
             ->map(function (array $item) use ($pages, $terms, $taxonomies): ?array {
-                $link = self::link($item, $pages, $terms, $taxonomies);
-
-                if ($link === null) {
+                if (self::isHidden($item)) {
                     return null;
                 }
 
+                $link = self::link($item, $pages, $terms, $taxonomies);
+
                 $children = $item['type'] === 'taxonomy'
-                    ? self::termLinks($taxonomies->get($item['taxonomy_id']))
+                    ? ($link ? self::termLinks($taxonomies->get($item['taxonomy_id'])) : collect())
                     : collect($item['children'] ?? [])->map(fn (array $child): ?array => self::link($child, $pages, $terms, $taxonomies))->filter();
 
-                if ($children->isNotEmpty()) {
+                if ($link === null && $children->isEmpty()) {
+                    return null;
+                }
+
+                if ($link && $children->isNotEmpty()) {
                     $children->prepend($link['url'] === route('events.index') ? [...$link, 'label' => 'All events'] : $link);
                 }
 
                 $children = self::markClosest($children);
+
+                // The title of an unpublished page is not public.
+                $link ??= ['label' => ($item['label'] ?? null) ?: 'More', 'url' => '', 'current' => false, 'navigate' => false];
 
                 return [
                     ...$link,
@@ -170,6 +177,14 @@ class Navigation
 
     /**
      * @param  StoredLink  $item
+     */
+    private static function isHidden(array $item): bool
+    {
+        return ($item['guests_only'] ?? false) && auth()->check();
+    }
+
+    /**
+     * @param  StoredLink  $item
      * @param  EloquentCollection<int, Page>  $pages
      * @param  EloquentCollection<int, Term>  $terms
      * @param  EloquentCollection<int, Taxonomy>  $taxonomies
@@ -177,7 +192,7 @@ class Navigation
      */
     private static function link(array $item, EloquentCollection $pages, EloquentCollection $terms, EloquentCollection $taxonomies): ?array
     {
-        if (($item['guests_only'] ?? false) && auth()->check()) {
+        if (self::isHidden($item)) {
             return null;
         }
 
@@ -189,7 +204,7 @@ class Navigation
             'url' => [
                 'label' => $item['url'],
                 'url' => $item['url'],
-                'current' => url($item['url']) === request()->url(),
+                'current' => url($item['url']) === (str_contains($item['url'], '?') ? request()->fullUrl() : request()->url()),
                 // It can lead to another site or a panel, which need a full page load.
                 'navigate' => false,
             ],

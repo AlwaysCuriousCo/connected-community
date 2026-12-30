@@ -34,7 +34,7 @@ use UnitEnum;
  *
  * @property-read Schema $form
  * @property-read array<int, string> $pageOptions
- * @property-read array<string, array<int, string>> $termOptions
+ * @property-read array<int, string> $termOptions
  * @property-read array<int, string> $taxonomyOptions
  */
 class ManageNavigation extends Page
@@ -208,7 +208,7 @@ class ManageNavigation extends Page
         return match ($state['type'] ?? null) {
             'page' => $this->pageOptions[$state['page_id'] ?? null] ?? null,
             'route' => Navigation::sections()[$state['route'] ?? null] ?? null,
-            'term' => array_replace(...array_values($this->termOptions ?: [[]]))[$state['term_id'] ?? null] ?? null,
+            'term' => $this->termOptions[$state['term_id'] ?? null] ?? null,
             'taxonomy' => $this->taxonomyOptions[$state['taxonomy_id'] ?? null] ?? null,
             default => null,
         } ?? 'New link';
@@ -226,13 +226,14 @@ class ManageNavigation extends Page
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<int, string>
      */
     #[Computed]
     public function termOptions(): array
     {
         return $this->eventTaxonomies()->load('terms')
-            ->mapWithKeys(fn (Taxonomy $taxonomy): array => [$taxonomy->name => $taxonomy->terms->mapWithKeys(fn (Term $term): array => [$term->id => $term->name])->all()])
+            ->flatMap(fn (Taxonomy $taxonomy) => $taxonomy->terms->map(fn (Term $term): array => ['id' => $term->id, 'name' => "{$taxonomy->name} › {$term->name}"]))
+            ->pluck('name', 'id')
             ->all();
     }
 
