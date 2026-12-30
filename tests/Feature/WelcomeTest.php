@@ -8,10 +8,12 @@ use App\Enums\TaxonomySubject;
 use App\Filament\Member\Pages\Welcome as WelcomePage;
 use App\Models\Event;
 use App\Models\Post;
+use App\Models\Registration;
 use App\Models\Taxonomy;
 use App\Models\User;
 use App\Notifications\FirstEventNudge;
 use App\Notifications\MemberToWelcome;
+use App\States\Registration\Waitlisted;
 use App\Support\Welcome;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -102,5 +104,12 @@ class WelcomeTest extends TestCase
         Notification::assertSentToTimes($quiet, FirstEventNudge::class, 1);
         Notification::assertNotSentTo($active, FirstEventNudge::class);
         $this->assertStringContainsString($event->title, (string) (new FirstEventNudge)->toMail($quiet)->render());
+
+        // The one free seat goes to somebody waiting, but not when they are suspended.
+        $event->update(['capacity' => 2]);
+        $waiting = Registration::factory()->for($event)->create(['state' => Waitlisted::class]);
+        $this->assertFalse(Event::query()->suggestedToNewcomers($quiet)->exists());
+        $waiting->user->suspend();
+        $this->assertTrue(Event::query()->suggestedToNewcomers($quiet)->exists());
     }
 }
