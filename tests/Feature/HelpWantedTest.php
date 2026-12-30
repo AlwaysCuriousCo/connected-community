@@ -99,6 +99,26 @@ class HelpWantedTest extends TestCase
         $this->assertEqualsCanonicalizing([$helper->email, $registered->email], $this->recipients());
     }
 
+    public function test_a_helper_from_before_publishing_is_told_and_a_suspended_one_makes_room(): void
+    {
+        $event = Event::factory()->create(['starts_at' => now()->addWeek(), 'published_at' => null]);
+        $slot = HelpSlot::factory()->for($event)->create();
+        [$first, $second] = User::factory()->count(2)->create();
+        $slot->assign($first);
+        $this->assertSame([], $this->recipients());
+
+        $this->travel(1)->hours();
+        $event->update(['published_at' => now()]);
+        $this->artisan('events:send-reminders')->assertSuccessful();
+        $this->artisan('events:send-reminders')->assertSuccessful();
+        $this->assertSame([$first->email], $this->recipients());
+
+        $first->suspend();
+        $slot->fresh()->assign($second);
+        $first->reinstate();
+        $this->assertSame([$second->id], $slot->offers()->pluck('user_id')->all());
+    }
+
     public function test_a_copy_of_an_event_has_its_jobs_but_not_its_helpers(): void
     {
         $slot = HelpSlot::factory()->for(Event::factory()->state(['starts_at' => now()->addWeek()]))->create();

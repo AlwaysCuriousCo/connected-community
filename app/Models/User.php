@@ -349,6 +349,11 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
 
     public function reinstate(): void
     {
+        // Somebody else may have taken over what they were going to help with.
+        HelpOffer::query()->whereBelongsTo($this)->with('slot.offers')->get()
+            ->filter(fn (HelpOffer $offer): bool => $offer->slot->isFull())
+            ->each->delete();
+
         $this->forceFill(['suspended_at' => null])->save();
     }
 
