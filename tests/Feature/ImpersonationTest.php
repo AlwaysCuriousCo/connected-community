@@ -10,6 +10,7 @@ use App\Support\Impersonation;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role as RoleModel;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -109,10 +110,19 @@ class ImpersonationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_the_admin_gets_their_session_back_when_the_member_is_suspended(): void
+    public function test_accepting_an_invitation_does_not_switch_to_impersonating_someone_else(): void
     {
         $this->impersonate();
-        $this->member->suspend();
+        Auth::login(User::factory()->create()); // what AcceptInvitation does
+
+        $this->get('/member')->assertRedirect("/admin/users/{$this->member->id}/edit");
+        $this->assertAuthenticatedAs($this->admin);
+    }
+
+    public function test_the_admin_gets_their_session_back_when_the_member_becomes_an_admin(): void
+    {
+        $this->impersonate();
+        $this->member->assignRole(Role::Admin);
 
         $this->get('/member')->assertRedirect("/admin/users/{$this->member->id}/edit");
         $this->assertAuthenticatedAs($this->admin);

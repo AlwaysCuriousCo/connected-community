@@ -11,6 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Ends impersonation as soon as it stops being allowed: the admin was
  * suspended or lost the role, or the person was suspended, deleted or made
  * an admin. Suspending an admin cannot find this session by its user id.
+ * Suspending the member can, so with database sessions that signs the admin
+ * out too, and they sign in again.
  */
 class GuardImpersonation
 {
@@ -20,12 +22,9 @@ class GuardImpersonation
             return $next($request);
         }
 
-        $user = $request->user();
-        $allowed = $user !== null && Impersonation::impersonator()?->canImpersonate($user);
-
         // "Sign out" gives the admin their own account back. A real sign-out
         // would end the member's remembered logins on their own devices.
-        if (! $allowed || $request->routeIs('filament.*.auth.logout')) {
+        if (! Impersonation::isAllowed() || $request->routeIs('filament.*.auth.logout')) {
             return redirect()->to(Impersonation::stop());
         }
 
