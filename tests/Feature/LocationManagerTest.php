@@ -136,7 +136,10 @@ class LocationManagerTest extends TestCase
         // The control for the refusal above: the same call opens the form for staff.
         Livewire::test(CreateEvent::class)
             ->call('mountAction', 'createOption', [], ['schemaComponent' => 'form.location_id'])
-            ->assertCount('mountedActions', 1);
+            ->assertCount('mountedActions', 1)
+            ->set('mountedActions.0.data.name', 'Pop-up Shop')
+            ->call('callMountedAction');
+        $this->assertDatabaseHas('locations', ['name' => 'Pop-up Shop', 'is_public' => false]);
 
         $this->assertTrue($colleague->fresh()->managesLocation($this->mine->id));
     }

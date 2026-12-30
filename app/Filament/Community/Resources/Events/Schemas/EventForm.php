@@ -50,6 +50,11 @@ class EventForm
                                 TextInput::make('address'),
                                 LocationForm::publicToggle(),
                             ])
+                            ->createOptionUsing(function (array $data): int {
+                                Gate::authorize('create', Location::class);
+
+                                return Location::create($data)->getKey();
+                            })
                             ->createOptionAction(fn (Action $action) => $action->visible(fn (): bool => Gate::allows('create', Location::class))),
                         DateTimePicker::make('starts_at')
                             ->required()
