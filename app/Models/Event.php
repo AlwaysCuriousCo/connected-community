@@ -343,6 +343,8 @@ class Event extends Model implements Feedable, HasMedia
         return DB::transaction(function () use ($user): Registration {
             // ponytail: row lock serialises seat counting on MySQL; SQLite ignores it (fine for tests/local).
             $event = static::query()->lockForUpdate()->findOrFail($this->getKey());
+            // Whoever is already waiting goes before someone new.
+            $event->promoteFromWaitlist();
             $registration = $event->registrations()->firstOrNew(['user_id' => $user->getKey()]);
 
             // "Maybe" is from when the event was still drop-in, so registering replaces it.
