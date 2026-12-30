@@ -85,8 +85,8 @@
                 </flux:dropdown>
             @else
                 <div class="flex gap-2">
-                    <flux:button variant="ghost" size="sm" :href="route('filament.member.auth.login')">Sign in</flux:button>
-                    <flux:button variant="primary" size="sm" :href="route('filament.member.auth.register')">Join</flux:button>
+                    <flux:button variant="ghost" size="sm" :href="route('sign-in', request()->routeIs('home') ? [] : ['next' => request()->getRequestUri()])">Sign in</flux:button>
+                    <flux:button variant="primary" size="sm" :href="route('join', request()->routeIs('home') ? [] : ['next' => request()->getRequestUri()])">Join</flux:button>
                 </div>
             @endauth
         </flux:header>

@@ -25,7 +25,7 @@
                 <flux:callout.text>
                     Some resources are for members only.
                     @guest
-                        <flux:callout.link :href="route('filament.member.auth.login')">Sign in to see them</flux:callout.link>
+                        <flux:callout.link :href="route('sign-in', ['next' => request()->getRequestUri()])">Sign in to see them</flux:callout.link>
                     @endguest
                 </flux:callout.text>
             </flux:callout>

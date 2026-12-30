@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // A new password signs out every other session, here as in the panels.
+        $middleware->authenticateSessions();
         // Panels add these too, in AppServiceProvider. They must run before the access check, in this order.
         $middleware->web(append: [GuardImpersonation::class, SignOutSuspendedUsers::class]);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: GuardImpersonation::class);

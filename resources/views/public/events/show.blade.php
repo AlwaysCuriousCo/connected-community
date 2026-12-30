@@ -39,7 +39,7 @@
                 <flux:callout icon="lock-closed" heading="This event is for members">
                     <flux:callout.text>
                         @guest
-                            <flux:callout.link :href="route('filament.member.auth.login')">Sign in</flux:callout.link> to see the location and full details.
+                            <flux:callout.link :href="route('sign-in', ['next' => route('events.show', $event, absolute: false)])">Sign in</flux:callout.link> to see the location and full details.
                         @else
                             {{ \App\Enums\MembershipMode::chargesDues()
                                 ? 'The location and full details are shown to members.'
@@ -81,7 +81,7 @@
                                 <flux:link :href="$mapUrl" external class="text-sm">{{ $event->location->address }}</flux:link>
                             @endif
                         @elseif (auth()->guest())
-                            <flux:link :href="route('filament.member.auth.login')" class="text-sm">Sign in to see the location</flux:link>
+                            <flux:link :href="route('sign-in', ['next' => route('events.show', $event, absolute: false)])" class="text-sm">Sign in to see the location</flux:link>
                         @else
                             <flux:text>{{ $event->members_only ? 'Shown to members' : 'Shown to members and people with a seat' }}</flux:text>
                         @endif
