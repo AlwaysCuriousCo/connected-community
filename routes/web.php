@@ -65,7 +65,7 @@ Route::middleware(['auth', 'feature:posts'])->group(function () {
 });
 
 Route::get('/comments/{comment}/photos/{photo}', CommentPhotoController::class)
-    ->whereNumber('photo')->middleware(['auth', 'feature:conversations'])->name('comments.photo');
+    ->whereNumber('photo')->middleware('feature:conversations')->name('comments.photo');
 
 // Linked from emails, so they work without signing in.
 Route::middleware(['signed', 'throttle:60,1'])->group(function () {
