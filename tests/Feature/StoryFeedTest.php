@@ -85,6 +85,7 @@ class StoryFeedTest extends TestCase
         $event->register($this->person('Morgan'));
 
         $this->actingAs($this->person('Sam'))->get('/community')->assertForbidden();
+        $this->assertFalse(CommunityActivity::canView());
 
         $this->actingAs($staff)->get('/community')->assertOk()->assertSeeLivewire(CommunityActivity::class);
         Livewire::test(CommunityActivity::class)

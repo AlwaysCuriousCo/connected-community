@@ -2,6 +2,8 @@
 
 namespace App\Filament\Community\Widgets;
 
+use App\Enums\Role;
+use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
@@ -24,6 +26,12 @@ class CommunityActivity extends Widget
 
     #[Locked]
     public int $limit = self::PAGE_SIZE;
+
+    /** Asked here as well as at the panel door, which may open to people who should not see everyone. */
+    public static function canView(): bool
+    {
+        return (bool) Filament::auth()->user()?->hasAnyRole(Role::panels()['community']);
+    }
 
     public function showMore(): void
     {
