@@ -62,7 +62,8 @@ class Registration extends Model
     public function cancel(): void
     {
         DB::transaction(function (): void {
-            $freesSeat = $this->state->holdsSeat();
+            // Without a limit there is no seat to pass on.
+            $freesSeat = $this->state->holdsSeat() && $this->event->capacity !== null;
             $this->state->transitionTo(Cancelled::class);
 
             if ($freesSeat) {

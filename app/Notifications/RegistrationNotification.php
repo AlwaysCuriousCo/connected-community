@@ -108,7 +108,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
     protected function closing(): string
     {
-        return $this->registration->event->isDropIn() || ! $this->registration->state->holdsSeat()
+        return $this->registration->event->asksWhoIsGoing() || ! $this->registration->state->holdsSeat()
             ? 'Plans changed? Update your answer on the event page.'
             : "Can't make it? Please cancel on the event page so someone else can have your seat.";
     }

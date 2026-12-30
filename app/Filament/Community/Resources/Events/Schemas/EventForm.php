@@ -115,6 +115,7 @@ class EventForm
                             ->helperText('Hidden from the public site until this time. Empty = draft. To call off an event, use "Cancel event" instead, so people are told.'),
                         TextInput::make('slug')
                             ->helperText('Generated from the title and date when left empty.')
+                            ->notIn(Event::RESERVED_SLUGS)
                             ->unique(ignoreRecord: true),
                     ]),
             ]);

@@ -72,6 +72,22 @@ class EventChangesTest extends TestCase
         $this->assertSame(["New time: {$event->title}"], $subjects[$seated->email]->all());
     }
 
+    public function test_moving_an_event_to_start_right_away_still_tells_people(): void
+    {
+        config(['queue.default' => 'database']);
+        $event = Event::factory()->create(['starts_at' => now()->addHours(3), 'ends_at' => null]);
+        $event->register(User::factory()->create());
+        $this->work();
+        $this->clearMail();
+        $this->travel(1)->minutes();
+
+        $event->update(['starts_at' => now()->addMinutes(2)]);
+        $this->travel(3)->minutes();
+        $this->work();
+
+        $this->assertCount(1, Mail::mailer('array')->getSymfonyTransport()->messages());
+    }
+
     public function test_only_people_with_a_seat_are_asked_to_pay(): void
     {
         Notification::fake();

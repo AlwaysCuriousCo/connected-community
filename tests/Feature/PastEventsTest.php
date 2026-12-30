@@ -57,6 +57,33 @@ class PastEventsTest extends TestCase
         Notification::assertSentToTimes($came, EventRecapInvite::class, 1);
         Notification::assertSentToTimes($event->presenter, PresenterSlidesRequest::class, 1);
         Notification::assertNothingSentTo([$missed, $cancelled]);
+
+        // Checked in late.
+        $event->registrations()->whereBelongsTo($missed)->sole()->state->transitionTo(Attended::class);
+        $this->artisan('events:invite-recaps');
+        Notification::assertSentToTimes($missed, EventRecapInvite::class, 1);
+        Notification::assertSentToTimes($came, EventRecapInvite::class, 1);
+
+        // Switched off before the queue got to it.
+        Feature::EventRecaps->switch(false);
+        $this->assertFalse((new EventRecapInvite($event))->shouldSend($came, 'mail'));
+    }
+
+    public function test_an_event_of_many_days_is_followed_up_when_it_ends(): void
+    {
+        Notification::fake();
+        Feature::EventRecaps->switch(true);
+        $this->travelTo('2027-01-04 09:00:00');
+        $event = Event::factory()->create(['starts_at' => now(), 'ends_at' => now()->addDays(8)]);
+        $member = Registration::factory()->for($event)->create()->user;
+
+        $this->travelTo('2027-01-08 10:00:00');
+        $this->artisan('events:invite-recaps');
+        Notification::assertNothingSent();
+
+        $this->travelTo('2027-01-13 10:00:00');
+        $this->artisan('events:invite-recaps');
+        Notification::assertSentToTimes($member, EventRecapInvite::class, 1);
     }
 
     public function test_the_invitation_opens_the_share_form_with_the_event_picked(): void

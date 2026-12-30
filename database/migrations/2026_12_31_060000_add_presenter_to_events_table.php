@@ -15,6 +15,9 @@ return new class extends Migration
             $table->foreignId('presenter_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('recap_invited_at')->nullable();
         });
+        Schema::table('registrations', function (Blueprint $table) {
+            $table->timestamp('recap_invited_at')->nullable();
+        });
     }
 
     /**
@@ -24,6 +27,9 @@ return new class extends Migration
     {
         Schema::table('events', function (Blueprint $table) {
             $table->dropConstrainedForeignId('presenter_id');
+            $table->dropColumn('recap_invited_at');
+        });
+        Schema::table('registrations', function (Blueprint $table) {
             $table->dropColumn('recap_invited_at');
         });
     }
