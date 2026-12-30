@@ -74,6 +74,7 @@ class GroupResource extends Resource
                 ->saveRelationshipsUsing(fn (Group $record, ?array $state) => $record->setLeaders($state ?? [])),
             SpatieMediaLibraryFileUpload::make('cover')
                 ->collection('cover')
+                ->helperText('Choose one that anyone may see. The picture itself is not hidden, also not for a private group.')
                 ->image(),
         ]);
     }

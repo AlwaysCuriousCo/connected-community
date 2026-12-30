@@ -72,7 +72,7 @@ class GroupTest extends TestCase
         // Asking is not being in it.
         $group->join($out);
         Conversation::about($group)->post($in, 'The key is under the mat');
-        $file = LibraryItem::factory()->for($group)->create(['title' => 'Secret plans', 'is_public' => true, 'approved_at' => now()]);
+        $file = LibraryItem::factory()->for($group)->create(['submitted_by' => $out->id, 'title' => 'Secret plans', 'is_public' => true, 'approved_at' => now()]);
 
         $this->actingAs($out)->get(route('groups.index'))->assertSee($group->name);
         $this->get(route('groups.show', $group))->assertOk()->assertDontSee('under the mat')->assertDontSee('Secret plans')->assertDontSee($in->name);

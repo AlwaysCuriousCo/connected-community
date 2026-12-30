@@ -193,13 +193,17 @@ class LibraryItem extends Model implements Feedable, HasMedia
      */
     public function isVisibleTo(?User $user): bool
     {
-        if ($user && ($this->submitted_by === $user->getKey() || self::isManagedBy($user))) {
+        if ($user && self::isManagedBy($user)) {
             return true;
         }
 
-        return $this->isApproved()
-            && ($this->is_public || self::seesMembersOnly($user))
-            && (! $this->group?->is_private || ($user !== null && $this->group->hasMember($user)));
+        // Also for what they shared there themselves, because the group talks about it.
+        if ($this->group?->is_private && ! ($user && $this->group->hasMember($user))) {
+            return false;
+        }
+
+        return ($user && $this->submitted_by === $user->getKey())
+            || ($this->isApproved() && ($this->is_public || self::seesMembersOnly($user)));
     }
 
     public static function seesMembersOnly(?User $user): bool
