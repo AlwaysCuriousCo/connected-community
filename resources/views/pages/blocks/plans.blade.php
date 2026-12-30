@@ -1,3 +1,4 @@
+@if (\App\Enums\MembershipMode::chargesDues())
 @php($plans = \App\Models\MembershipPlan::query()->where('is_active', true)->orderBy('position')->get())
 @php($ctaUrl = filled($data['cta_url'] ?? null) ? $data['cta_url'] : route('filament.member.auth.register'))
 <div class="space-y-6">
@@ -33,3 +34,4 @@
         @endforeach
     </div>
 </div>
+@endif

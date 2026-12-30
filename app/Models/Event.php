@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CredentialType;
 use App\Enums\EventCategory;
+use App\Enums\MembershipMode;
 use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
@@ -186,7 +187,9 @@ class Event extends Model implements HasMedia
         return match (true) {
             ! $this->registration_open => 'Registration is closed for this event.',
             $this->starts_at->isPast() => 'This event has already started.',
-            $this->members_only && ! $user->isMember() => 'This event is for members. Join or renew to register.',
+            $this->members_only && ! $user->isMember() => MembershipMode::chargesDues()
+                ? 'This event is for members. Join or renew to register.'
+                : 'This event is for members. Verify your email address to register.',
             $this->requires_safety_class && ! $user->hasValidCredential(CredentialType::SafetyClass) => 'Complete the safety class before registering for this event.',
             default => null,
         };
