@@ -120,7 +120,8 @@ class PostEditor extends Component
 
         $isNew = $this->post === null;
         $post = DB::transaction(function () use ($user, $isNew): Post {
-            $post = $this->post ?? (new Post)->author()->associate($user);
+            // Read again, because an organizer can hide or show it while someone edits.
+            $post = $isNew ? (new Post)->author()->associate($user) : Post::query()->lockForUpdate()->findOrFail($this->post->getKey());
             $post->fill(['title' => trim($this->title), 'body' => trim($this->body), 'post_type_id' => $this->type]);
 
             if (Feature::LivingHome->enabled()) {
