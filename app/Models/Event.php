@@ -205,6 +205,14 @@ class Event extends Model implements Feedable, HasMedia
     }
 
     /**
+     * Whether there is a location and this user may see it.
+     */
+    public function locationVisibleTo(?User $user): bool
+    {
+        return $this->location !== null && $this->detailsVisibleTo($user);
+    }
+
+    /**
      * Why this user cannot register, or null when they can.
      */
     public function ineligibilityReason(User $user): ?string
