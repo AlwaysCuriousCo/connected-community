@@ -110,13 +110,18 @@ final readonly class WeeklyDigest
             ->toBase();
     }
 
+    /** Those about something they know come first. */
     private function questions(): Collection
     {
+        $skills = $this->user->terms->modelKeys();
+
         return $this->readablePosts(fn (Builder $query) => $query
             ->whereRelation('type', 'is_question', true)
             ->whereNull('solved_at')
             ->where('user_id', '!=', $this->user->getKey())
-            ->where('created_at', '>', now()->subMonth()));
+            ->where('created_at', '>', now()->subMonth())
+            ->withCount(['terms as known_count' => fn (Builder $query) => $query->whereKey($skills)])
+            ->orderByDesc('known_count'));
     }
 
     private function posts(): Collection

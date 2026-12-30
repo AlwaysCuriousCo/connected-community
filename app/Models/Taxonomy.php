@@ -148,6 +148,8 @@ class Taxonomy extends Model
     {
         return DB::table('termables')
             ->join('terms', 'terms.id', '=', 'termables.term_id')
-            ->where('terms.taxonomy_id', $this->getKey());
+            ->where('terms.taxonomy_id', $this->getKey())
+            // Questions borrow the skills of members, and are neither.
+            ->where('termables.termable_type', (new ($this->applies_to->model()))->getMorphClass());
     }
 }

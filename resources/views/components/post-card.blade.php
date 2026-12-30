@@ -1,6 +1,6 @@
 @props(['post'])
 
-{{-- Eager load type, author.media, media, and conversation with its comments count. --}}
+{{-- Eager load type, terms, author.media, media, and conversation with its comments count. --}}
 @php($photo = $post->getFirstMedia('photos'))
 @php($answers = $post->conversation?->comments_count ?? 0)
 
@@ -12,6 +12,9 @@
 
         <div class="flex flex-wrap items-center gap-2">
             <flux:badge size="sm">{{ $post->type->name }}</flux:badge>
+            @foreach ($post->terms as $term)
+                <flux:badge size="sm" color="blue">{{ $term->name }}</flux:badge>
+            @endforeach
             @if ($post->solved_at)
                 <flux:badge size="sm" color="green">Solved</flux:badge>
             @endif

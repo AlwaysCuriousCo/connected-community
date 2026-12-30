@@ -101,6 +101,10 @@ In code, add the `HasConversation` concern to a model, fill in its three methods
 
 With **Show, tell and ask** switched on, members get a **Posts** page for what they made or learned and what they are stuck on. Only members see it. The kinds of post are in the Admin panel under **Post types**: rename them, add more, or retire one without losing its posts. A kind that asks for help can be marked as solved, and community managers hear about each new question.
 
+### Asking the people who know
+
+With **Ask the people who know** also switched on, a question can name up to three skills from the member profiles. Up to five members who listed one are invited to answer, those asked longest ago first, and nobody more than once every three days. The person who asked sees how many were asked, never who. After a day without an answer, up to five more are asked and community managers get a reminder. Members can turn this off in their email choices.
+
 ## Reactions
 
 With **Reactions** switched on, one tap on a comment or a post says *Nice work* or *Helpful*, and *I'd come to this* on a post shows which topics could fill an evening. Members see who tapped. Nobody is emailed about it.
