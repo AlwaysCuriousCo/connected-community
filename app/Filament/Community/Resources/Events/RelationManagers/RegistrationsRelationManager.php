@@ -17,10 +17,24 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 class RegistrationsRelationManager extends RelationManager
 {
     protected static string $relationship = 'registrations';
+
+    public function mount(): void
+    {
+        Gate::authorize('update', $this->getOwnerRecord());
+
+        parent::mount();
+    }
+
+    /** Recheck on every action: the page may have been open since before they lost the location. */
+    public function hydrate(): void
+    {
+        Gate::authorize('update', $this->getOwnerRecord());
+    }
 
     public function table(Table $table): Table
     {
@@ -62,7 +76,10 @@ class RegistrationsRelationManager extends RelationManager
                     ->schema([
                         Select::make('user_id')
                             ->label('Member')
-                            ->options(fn (): array => User::query()->orderBy('name')->pluck('name', 'id')->all())
+                            ->options(fn (): array => User::query()
+                                // Only staff see every account; others pick from people who chose to be listed.
+                                ->unless(auth()->user()->managesCommunity(), fn (Builder $query) => $query->inDirectory())
+                                ->orderBy('name')->pluck('name', 'id')->all())
                             ->searchable()
                             ->required(),
                     ])

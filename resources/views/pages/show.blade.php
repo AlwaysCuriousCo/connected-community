@@ -18,10 +18,14 @@
         <flux:callout variant="warning" icon="eye" class="mt-6" heading="Draft preview — only community managers can see this page." />
     @endunless
 
+    @can('update', $page)
+        <livewire:page-editor :page="$page" />
+    @endcan
+
     <article class="mx-auto {{ $page->isWide() ? 'max-w-6xl' : 'max-w-3xl' }} space-y-6 py-8">
         @unless (($page->blocks[0]['type'] ?? null) === 'hero')
             <flux:heading size="xl" level="1">{{ $page->title }}</flux:heading>
         @endunless
-        <x-page-blocks :page="$page" />
+        <x-page-blocks :page="$page" :editable="auth()->user()?->can('update', $page) ?? false" />
     </article>
 </x-layouts.public>
