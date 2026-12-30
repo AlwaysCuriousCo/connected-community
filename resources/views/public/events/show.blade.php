@@ -38,7 +38,9 @@
                         @guest
                             <flux:callout.link :href="route('filament.member.auth.login')">Sign in</flux:callout.link> to see the location and full details.
                         @else
-                            The location and full details are shown to members.
+                            {{ \App\Enums\MembershipMode::chargesDues()
+                                ? 'The location and full details are shown to members.'
+                                : 'Verify your email address to see the location and full details.' }}
                         @endguest
                     </flux:callout.text>
                 </flux:callout>

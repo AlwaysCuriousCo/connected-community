@@ -79,6 +79,21 @@ class EventDetailsVisibilityTest extends TestCase
             ->assertDontSee('12 Secret Lane');
     }
 
+    public function test_without_dues_a_verified_account_is_enough_to_see_the_details(): void
+    {
+        config(['community.membership' => 'account']);
+        $event = $this->membersOnlyEvent();
+
+        $this->actingAs(User::factory()->unverified()->create())
+            ->get(route('events.show', $event))
+            ->assertSee('Verify your email address to see the location')
+            ->assertDontSee('12 Secret Lane');
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('events.show', $event))
+            ->assertSee('12 Secret Lane');
+    }
+
     public function test_a_seat_keeps_the_details_visible_after_a_membership_lapses(): void
     {
         $event = $this->membersOnlyEvent();
