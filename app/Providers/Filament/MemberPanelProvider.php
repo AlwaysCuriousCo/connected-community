@@ -34,7 +34,8 @@ class MemberPanelProvider extends PanelProvider
             ->profile(EditProfile::class, isSimple: false)
             ->brandName(config('app.name').' · Members')
             ->viteTheme('resources/css/filament/theme.css')
-            ->plugin(FluxTheme::make()->accent('amber'))
+            ->plugin(FluxTheme::make()->accent('blue'))
+            ->colors(['primary' => config('brand.colors.brand')])
             ->discoverResources(in: app_path('Filament/Member/Resources'), for: 'App\Filament\Member\Resources')
             ->discoverPages(in: app_path('Filament/Member/Pages'), for: 'App\Filament\Member\Pages')
             ->pages([

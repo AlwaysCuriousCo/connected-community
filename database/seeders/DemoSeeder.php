@@ -79,9 +79,15 @@ class DemoSeeder extends Seeder
         Announcement::factory()->create(['title' => 'December Newsletter', 'slug' => 'december-newsletter', 'type' => AnnouncementType::Newsletter]);
         Announcement::factory(3)->create();
 
+        $this->call(SponsorsPageSeeder::class);
+        Page::where('slug', 'sponsors')->update(['status' => 'published', 'published_at' => now()]);
+
         Page::factory()->create([
             'title' => 'Join the guild',
             'slug' => 'join',
+            'show_in_nav' => true,
+            'nav_order' => 20,
+            'nav_guests_only' => true,
             'excerpt' => 'Membership, shop access and how to get started.',
             'blocks' => [
                 ['type' => 'hero', 'data' => ['key' => 'join-hero', 'eyebrow' => 'Membership', 'title' => 'Make things with your neighbours', 'subtitle' => 'Classes, open shop nights and community service builds.', 'align' => 'center', 'buttons' => [['label' => 'See events', 'url' => '/events', 'style' => 'solid']]]],

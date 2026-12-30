@@ -412,6 +412,11 @@ class Blocks
             ->icon('heroicon-s-squares-2x2')
             ->schema([
                 self::blockKey(),
+                Select::make('fit')
+                    ->label('Image fit')
+                    ->options(['cover' => 'Fill the frame (photos)', 'contain' => 'Show the whole image (logos)'])
+                    ->default('cover')
+                    ->selectablePlaceholder(false),
                 Repeater::make('items')
                     ->hiddenLabel()
                     ->schema([
@@ -419,6 +424,9 @@ class Blocks
                         self::blockUpload('image')->required()->columnSpanFull(),
                         TextInput::make('alt')->label('Alt text')->required()->maxLength(255),
                         TextInput::make('caption')->maxLength(255),
+                        self::link('link', 'Link (optional)')
+                            ->helperText('Without a link, the image opens at full size.')
+                            ->columnSpanFull(),
                     ])
                     ->columns(2)
                     ->reorderable()

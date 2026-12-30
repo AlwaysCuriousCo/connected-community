@@ -1,13 +1,15 @@
 @php($media = collect($data['items'] ?? [])
-    ->map(fn (array $row) => ['media' => $page->blockMedia($row['key'] ?? '')->first(), 'alt' => $row['alt'] ?? '', 'caption' => $row['caption'] ?? ''])
+    ->map(fn (array $row) => ['media' => $page->blockMedia($row['key'] ?? '')->first(), 'alt' => $row['alt'] ?? '', 'caption' => $row['caption'] ?? '', 'link' => $row['link'] ?? null])
     ->filter(fn (array $row) => $row['media'] !== null))
+@php($contain = ($data['fit'] ?? 'cover') === 'contain')
 @if ($media->isNotEmpty())
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
         @foreach ($media as $row)
             <figure class="space-y-1">
-                <a href="{{ $row['media']->getUrl() }}" target="_blank" rel="noopener">
+                <a href="{{ filled($row['link']) ? $row['link'] : $row['media']->getUrl() }}" @if (blank($row['link']) || str_starts_with($row['link'], 'http')) target="_blank" rel="noopener" @endif>
+                    {{-- Logos get a white mat in both themes: most are drawn for white paper. --}}
                     <img src="{{ $row['media']->hasGeneratedConversion('card') ? $row['media']->getUrl('card') : $row['media']->getUrl() }}"
-                         alt="{{ $row['alt'] }}" loading="lazy" class="aspect-[4/3] w-full rounded-xl object-cover">
+                         alt="{{ $row['alt'] }}" loading="lazy" class="aspect-[4/3] w-full rounded-xl {{ $contain ? 'border border-zinc-200 bg-white object-contain p-4 dark:border-zinc-700' : 'object-cover' }}">
                 </a>
                 @if (filled($row['caption']))
                     <figcaption class="text-center text-xs text-zinc-500 dark:text-zinc-400">{{ $row['caption'] }}</figcaption>

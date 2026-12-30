@@ -1,0 +1,53 @@
+<?php
+
+namespace Tests\Feature;
+
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class BrandTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_panel_colours_match_the_stylesheet(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        foreach (config('brand.colors') as $name => $shades) {
+            foreach ($shades as $shade => $hex) {
+                $this->assertStringContainsString("--color-{$name}-{$shade}: {$hex};", $css);
+            }
+        }
+    }
+
+    public function test_brand_images_exist_and_the_favicon_is_not_empty(): void
+    {
+        $this->assertFileExists(public_path(config('brand.logo')));
+        $this->assertFileExists(public_path(config('brand.icon')));
+        $this->assertFileExists(public_path('apple-touch-icon.png'));
+        $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
+    }
+
+    public function test_public_pages_show_the_logo(): void
+    {
+        $this->get('/')->assertOk()->assertSee(asset(config('brand.logo')), false);
+    }
+
+    #[DataProvider('panels')]
+    public function test_every_panel_shows_the_logo_and_its_own_name(string $panel): void
+    {
+        $this->get(Filament::getPanel($panel)->getLoginUrl())
+            ->assertOk()
+            ->assertSee(asset(config('brand.logo')), false)
+            ->assertSee(asset(config('brand.icon')), false)
+            ->assertSee(Filament::getPanel($panel)->getBrandName());
+    }
+
+    /** @return array<int, array{string}> */
+    public static function panels(): array
+    {
+        return [['admin'], ['community'], ['finance'], ['member']];
+    }
+}

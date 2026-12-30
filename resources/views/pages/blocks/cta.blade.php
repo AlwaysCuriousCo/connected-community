@@ -1,7 +1,7 @@
 @php($background = $data['background'] ?? 'brand')
 @php($classes = match ($background) {
     'dark' => 'bg-brand-900 text-white',
-    'accent' => 'bg-teal-600 text-white',
+    'accent' => 'bg-forest-600 text-white',
     'stone' => 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100',
     default => 'bg-brand-600 text-white',
 })
