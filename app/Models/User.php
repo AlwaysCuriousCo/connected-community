@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\CredentialType;
+use App\Enums\Feature;
 use App\Enums\MembershipMode;
 use App\Enums\Role;
 use App\Events\MemberJoined;
+use App\Filament\Member\Resources\Directory\DirectoryResource;
 use App\Notifications\UserInvitation;
 use App\States\Registration\Attended;
+use App\Support\MemberFeed;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -117,12 +120,29 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
         return $this->getFirstMediaUrl('avatar', 'thumb') ?: null;
     }
 
-    /** Where the story feed links to, and their picture. Without one the feed draws initials. */
+    /**
+     * Where the story feed links to, and their picture. Without one the feed
+     * draws initials. Members are only shown people from the directory, so
+     * anyone else, such as staff who published something, goes unnamed.
+     */
     public static function feedMedia(FeedContext $context): ?FeedMedia
     {
+        $user = $context->model(with: ['media']);
+
+        if ($context->feed() !== MemberFeed::name()) {
+            return FeedMedia::make(
+                route('filament.community.resources.members.view', ['record' => $context->routeKey()]),
+                icon: $user?->getFilamentAvatarUrl(),
+            );
+        }
+
+        if (! $user?->isInDirectory()) {
+            return FeedMedia::make(label: 'An organizer', initials: 'O');
+        }
+
         return FeedMedia::make(
-            route('filament.community.resources.members.view', ['record' => $context->routeKey()]),
-            icon: $context->model(with: ['media'])?->getFilamentAvatarUrl(),
+            Feature::Directory->enabled() ? DirectoryResource::getUrl(parameters: ['search' => $user->name], panel: 'member') : null,
+            icon: $user->getFilamentAvatarUrl(),
         );
     }
 

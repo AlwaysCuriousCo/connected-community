@@ -16,6 +16,7 @@ use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Maybe;
 use App\States\Registration\Waitlisted;
+use App\Support\MemberFeed;
 use Carbon\CarbonInterface;
 use Database\Factories\EventFactory;
 use DomainException;
@@ -113,7 +114,9 @@ class Event extends Model implements Feedable, HasMedia
     /** Where the story feed links to. */
     public static function feedMedia(FeedContext $context): ?FeedMedia
     {
-        return FeedMedia::make(route('filament.community.resources.events.edit', ['record' => $context->routeKey()]));
+        return FeedMedia::make($context->feed() === MemberFeed::name()
+            ? route('events.show', $context->routeKey())
+            : route('filament.community.resources.events.edit', ['record' => $context->routeKey()]));
     }
 
     /**

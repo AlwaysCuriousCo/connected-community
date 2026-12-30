@@ -19,6 +19,7 @@ enum Feature: string implements HasLabel
     case FinancePanel = 'finance_panel';
     case Attendees = 'attendees';
     case EventRecaps = 'event_recaps';
+    case ActivityFeed = 'activity_feed';
     case Conversations = 'conversations';
     case HoldFirstPosts = 'hold_first_posts';
 
@@ -29,6 +30,7 @@ enum Feature: string implements HasLabel
             self::FinancePanel => 'Create separate finance control panel',
             self::Attendees => 'Who is going',
             self::EventRecaps => 'Event follow-ups',
+            self::ActivityFeed => 'Activity on the member dashboard',
             self::Conversations => 'Conversations',
             self::HoldFirstPosts => 'Review first posts',
         };
@@ -42,6 +44,7 @@ enum Feature: string implements HasLabel
                 .(MembershipMode::chargesDues() ? '' : ' It makes no difference now, because this community does not collect dues.'),
             self::Attendees => 'Members see who is coming on each event page, and can answer Going or Maybe to drop-in events. Only people listed in the directory are named.',
             self::EventRecaps => 'The morning after an event, people who came are invited to share photos and what they learned, and the presenter is asked for slides.',
+            self::ActivityFeed => 'Members see new events, news, resources and members on their dashboard, and who is going when that is switched on. Only people listed in the directory are named, and each member sees only what is open to them.',
             self::Conversations => 'Members can talk about each event, news item and resource, with photos and mentions. Only people who can see the page itself can read what is said there.',
             self::HoldFirstPosts => 'The first thing a new person writes waits until a community manager approves it. People who came to an event, pay dues or were approved before post right away.',
         };
