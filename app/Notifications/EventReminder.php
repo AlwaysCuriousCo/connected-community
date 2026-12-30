@@ -31,7 +31,7 @@ class EventReminder extends RegistrationNotification
     {
         $answer = match (true) {
             $this->registration->state->equals(Maybe::class) => 'you said you might come',
-            $this->registration->event->isDropIn() => 'you said you are going',
+            $this->registration->event->asksWhoIsGoing() => 'you said you are going',
             default => 'you have a seat',
         };
 
