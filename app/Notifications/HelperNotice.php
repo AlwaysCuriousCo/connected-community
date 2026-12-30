@@ -16,6 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * To somebody who helps at an event: that they do, that it is almost time,
@@ -84,7 +85,9 @@ class HelperNotice extends Notification implements ShouldQueue
             // Once for each start time, also when the hourly run queued it twice.
             self::REMINDER => $this->event->isExpected()
                 && $this->isAlmostTime()
-                && $offers->contains(fn (HelpOffer $offer): bool => $offer->reminded_for?->equalTo($this->event->starts_at) !== true),
+                && $offers->contains(fn (HelpOffer $offer): bool => $offer->reminded_for?->equalTo($this->event->starts_at) !== true)
+                // Two workers at the same moment. Shorter than the wait before another try.
+                && Cache::add("helper-reminder:{$this->event->getKey()}:{$notifiable->getKey()}", true, 50),
             // Once, however often it was queued. A job taken later has not been told about yet.
             default => $this->event->isExpected() && $offers->contains(fn (HelpOffer $offer): bool => $offer->informed_of === null),
         };
