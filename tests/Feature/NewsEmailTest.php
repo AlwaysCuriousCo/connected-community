@@ -42,6 +42,23 @@ class NewsEmailTest extends TestCase
         Notification::assertNotSentTo([$unverified, $suspended], NewsPublished::class);
     }
 
+    public function test_news_taken_back_before_it_went_out_is_sent_when_published_again(): void
+    {
+        config(['queue.default' => 'database']);
+        User::factory()->create();
+        $news = Announcement::factory()->create(['email_members' => true]);
+
+        $this->artisan('news:send-emails');
+        $news->update(['published_at' => null]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->assertCount(0, Mail::mailer()->getSymfonyTransport()->messages());
+
+        $news->fresh()->update(['published_at' => now()]);
+        $this->artisan('news:send-emails');
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->assertCount(1, Mail::mailer()->getSymfonyTransport()->messages());
+    }
+
     public function test_the_email_carries_the_whole_item_without_anything_unsafe(): void
     {
         User::factory()->create();
