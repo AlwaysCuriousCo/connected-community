@@ -45,6 +45,12 @@ class BrandTest extends TestCase
             ->assertSee(Filament::getPanel($panel)->getBrandName());
     }
 
+    public function test_member_and_community_panels_use_the_palette(): void
+    {
+        $this->assertSame(config('brand.colors.brand'), Filament::getPanel('member')->getColors()['primary']);
+        $this->assertSame(config('brand.colors.forest'), Filament::getPanel('community')->getColors()['primary']);
+    }
+
     /** @return array<int, array{string}> */
     public static function panels(): array
     {

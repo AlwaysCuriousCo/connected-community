@@ -35,7 +35,6 @@ class MemberPanelProvider extends PanelProvider
             ->brandName(config('app.name').' · Members')
             ->viteTheme('resources/css/filament/theme.css')
             ->plugin(FluxTheme::make()->accent('blue'))
-            ->colors(['primary' => config('brand.colors.brand')])
             ->discoverResources(in: app_path('Filament/Member/Resources'), for: 'App\Filament\Member\Resources')
             ->discoverPages(in: app_path('Filament/Member/Pages'), for: 'App\Filament\Member\Pages')
             ->pages([
@@ -58,6 +57,8 @@ class MemberPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // After the theme plugin, so the community's own shades win.
+            ->colors(['primary' => config('brand.colors.brand')]);
     }
 }

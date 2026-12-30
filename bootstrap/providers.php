@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use App\Providers\BrandServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\Filament\CommunityPanelProvider;
 use App\Providers\Filament\FinancePanelProvider;
@@ -8,6 +9,7 @@ use App\Providers\Filament\MemberPanelProvider;
 
 return [
     AppServiceProvider::class,
+    BrandServiceProvider::class,
     AdminPanelProvider::class,
     CommunityPanelProvider::class,
     FinancePanelProvider::class,

@@ -79,9 +79,6 @@ class DemoSeeder extends Seeder
         Announcement::factory()->create(['title' => 'December Newsletter', 'slug' => 'december-newsletter', 'type' => AnnouncementType::Newsletter]);
         Announcement::factory(3)->create();
 
-        $this->call(SponsorsPageSeeder::class);
-        Page::where('slug', 'sponsors')->update(['status' => 'published', 'published_at' => now()]);
-
         Page::factory()->create([
             'title' => 'Join the guild',
             'slug' => 'join',
@@ -96,5 +93,8 @@ class DemoSeeder extends Seeder
                 ['type' => 'accordion', 'data' => ['key' => 'join-faq', 'items' => [['question' => 'Do I need experience?', 'answer' => '<p>No. Start with a safety class and we will take it from there.</p>'], ['question' => 'Can kids come?', 'answer' => '<p>Yes, with a guardian waiver.</p>']]]],
             ],
         ]);
+
+        $this->call(SponsorsPageSeeder::class);
+        Page::where('slug', 'sponsors')->update(['status' => 'published', 'published_at' => now()]);
     }
 }
