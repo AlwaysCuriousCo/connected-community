@@ -3,6 +3,7 @@
 namespace App\Filament\Community\Resources\Announcements\Pages;
 
 use App\Filament\Community\Resources\Announcements\AnnouncementResource;
+use App\Filament\Community\Resources\Announcements\Schemas\AnnouncementForm;
 use App\Models\Announcement;
 use App\Notifications\NewsPreview;
 use Filament\Actions\Action;
@@ -15,6 +16,11 @@ use Illuminate\Support\Facades\Notification;
 class EditAnnouncement extends EditRecord
 {
     protected static string $resource = AnnouncementResource::class;
+
+    protected function afterSave(): void
+    {
+        AnnouncementForm::saveLists($this->getRecord(), $this->data);
+    }
 
     protected function getHeaderActions(): array
     {
