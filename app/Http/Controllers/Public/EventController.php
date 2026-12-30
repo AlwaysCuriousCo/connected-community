@@ -19,7 +19,7 @@ class EventController extends Controller
         return view('public.events.index', [
             'events' => Event::published()->upcoming()
                 ->when($category, fn ($query) => $query->where('category', $category))
-                ->with('location')
+                ->with(['location', 'media'])
                 ->paginate(12)
                 ->withQueryString(),
             'categories' => EventCategory::cases(),

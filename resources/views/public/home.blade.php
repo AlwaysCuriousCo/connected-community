@@ -37,6 +37,7 @@
             @foreach ($announcements as $announcement)
                 <a href="{{ route('news.show', $announcement) }}" wire:navigate>
                     <flux:card class="h-full space-y-2 transition hover:border-accent">
+                        <x-cover icon="newspaper" :url="$announcement->coverUrl('card')" />
                         <flux:text size="sm">{{ $announcement->published_at->format('M j, Y') }} · {{ $announcement->type->getLabel() }}</flux:text>
                         <flux:heading>{{ $announcement->title }}</flux:heading>
                         <flux:text>{{ $announcement->summary }}</flux:text>

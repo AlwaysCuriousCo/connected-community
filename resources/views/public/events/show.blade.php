@@ -1,8 +1,20 @@
 @php($detailsVisible = $event->detailsVisibleTo(auth()->user()))
 
 <x-layouts.public :title="$event->title">
+    <x-slot:head>
+        <x-share-meta
+            :title="$event->title"
+            :url="route('events.show', $event)"
+            :description="$detailsVisible ? $event->summary : 'Members-only event on '.$event->starts_at->format('l, F j, Y')"
+            :body="$detailsVisible ? $event->body : null"
+            :image="$detailsVisible ? $event->coverUrl() : null"
+        />
+    </x-slot:head>
+
     <div class="grid gap-8 py-8 lg:grid-cols-3">
         <article class="space-y-4 lg:col-span-2">
+            <x-cover banner :url="$detailsVisible ? $event->coverUrl() : null" />
+
             <div class="flex items-center gap-2">
                 <flux:badge size="sm">{{ $event->category->getLabel() }}</flux:badge>
                 @if ($event->members_only)

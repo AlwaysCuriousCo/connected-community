@@ -11,7 +11,7 @@ class AnnouncementController extends Controller
     public function index(): View
     {
         return view('public.news.index', [
-            'announcements' => Announcement::published()->where('is_public', true)->latest('published_at')->paginate(10),
+            'announcements' => Announcement::published()->where('is_public', true)->with('media')->latest('published_at')->paginate(10),
         ]);
     }
 
