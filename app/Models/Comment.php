@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\ReactionKind;
 use App\Models\Concerns\HasPhotos;
+use App\Models\Concerns\HasReactions;
 use App\Models\Concerns\Moderated;
 use App\Support\MemberText;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,7 +20,7 @@ use Spatie\MediaLibrary\HasMedia;
 #[Fillable(['body'])]
 class Comment extends Model implements HasMedia
 {
-    use HasPhotos, Moderated;
+    use HasPhotos, HasReactions, Moderated;
 
     public const MAX_LENGTH = 5000;
 
@@ -52,6 +54,12 @@ class Comment extends Model implements HasMedia
     public function names(User $user): bool
     {
         return Str::isMatch('/@'.preg_quote($user->name, '/').'(?![\p{L}\p{N}])/u', $this->body);
+    }
+
+    /** @return array<int, ReactionKind> */
+    public function reactionKinds(): array
+    {
+        return [ReactionKind::NiceWork, ReactionKind::Helpful];
     }
 
     public function moderationExcerpt(): string
