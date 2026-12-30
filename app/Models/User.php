@@ -107,6 +107,17 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     }
 
     /**
+     * People we may write to: verified and not suspended.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function reachable(Builder $query): void
+    {
+        $query->whereNotNull('email_verified_at')->whereNull('suspended_at');
+    }
+
+    /**
      * The time zone to show this person times in. It never changes when
      * something happens: that is judged on the community's clock.
      */

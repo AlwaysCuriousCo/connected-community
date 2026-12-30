@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AnnouncementType;
+use App\Notifications\NewsPublished;
 use Database\Factories\AnnouncementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -10,9 +11,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\HasMedia;
 
-#[Fillable(['title', 'slug', 'summary', 'body', 'type', 'is_public', 'published_at', 'author_id'])]
+#[Fillable(['title', 'slug', 'summary', 'body', 'type', 'is_public', 'published_at', 'author_id', 'email_members'])]
 class Announcement extends Model implements HasMedia
 {
     /** @use HasFactory<AnnouncementFactory> */
@@ -24,6 +26,8 @@ class Announcement extends Model implements HasMedia
             'type' => AnnouncementType::class,
             'is_public' => 'boolean',
             'published_at' => 'datetime',
+            'email_members' => 'boolean',
+            'emailed_at' => 'datetime',
         ];
     }
 
@@ -47,6 +51,34 @@ class Announcement extends Model implements HasMedia
     protected function published(Builder $query): void
     {
         $query->whereNotNull('published_at')->where('published_at', '<=', now());
+    }
+
+    /**
+     * Published with "Email this to members" on, and not sent yet.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function dueForEmail(Builder $query): void
+    {
+        $query->published()->where('email_members', true)->whereNull('emailed_at');
+    }
+
+    /**
+     * Email it to everyone who hears about news, once however often this is
+     * called. False when it was already sent.
+     */
+    public function emailMembers(): bool
+    {
+        return DB::transaction(function (): bool {
+            if (static::query()->dueForEmail()->whereKey($this->getKey())->update(['emailed_at' => now()]) !== 1) {
+                return false;
+            }
+
+            User::query()->reachable()->eachById(fn (User $user) => $user->notify(new NewsPublished($this)));
+
+            return true;
+        });
     }
 
     /**
