@@ -112,6 +112,7 @@ trait Moderated
     {
         DB::transaction(function () use ($by): void {
             $record = static::query()->lockForUpdate()->findOrFail($this->getKey());
+            $wasHidden = $record->isHidden();
             $isWaiting = $record->isWaitingForReview();
 
             $record->forceFill(['hidden_at' => null])->save();
@@ -121,7 +122,7 @@ trait Moderated
                 $record->author?->trust();
             }
 
-            if ($isWaiting || $record->isStillToAnnounce()) {
+            if ($isWaiting || ($wasHidden && $record->isStillToAnnounce())) {
                 $record->announce();
             }
         });
