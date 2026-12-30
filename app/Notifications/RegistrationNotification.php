@@ -38,12 +38,16 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     }
 
     /**
-     * Runs in the queue worker, so a seat cancelled in the meantime sends nothing.
+     * Runs in the queue worker, so a seat cancelled or an event unpublished in
+     * the meantime sends nothing.
      */
     public function shouldSend(User $notifiable, string $channel): bool
     {
+        $event = $this->registration->event;
+
         return $this->registration->state->equals(Confirmed::class)
-            && $this->registration->event->starts_at->isFuture();
+            && $event->published_at?->isPast()
+            && $event->starts_at->isFuture();
     }
 
     public function toMail(User $notifiable): MailMessage

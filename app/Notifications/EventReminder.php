@@ -2,8 +2,32 @@
 
 namespace App\Notifications;
 
+use App\Models\Registration;
+use App\Models\User;
+
 class EventReminder extends RegistrationNotification
 {
+    /**
+     * The start time this reminder is about, as a timestamp.
+     */
+    public int $startsAt;
+
+    public function __construct(Registration $registration)
+    {
+        parent::__construct($registration);
+
+        $this->startsAt = $registration->event->starts_at->getTimestamp();
+    }
+
+    /**
+     * An event moved while this was queued gets a new reminder for the new time instead.
+     */
+    public function shouldSend(User $notifiable, string $channel): bool
+    {
+        return parent::shouldSend($notifiable, $channel)
+            && $this->registration->event->starts_at->getTimestamp() === $this->startsAt;
+    }
+
     protected function subject(): string
     {
         return "Reminder: {$this->registration->event->title} is {$this->day()}";

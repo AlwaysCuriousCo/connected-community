@@ -7,7 +7,6 @@ use App\Models\Registration;
 use App\Notifications\EventReminder;
 use App\States\Registration\Confirmed;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class SendEventReminders extends Command
@@ -50,19 +49,23 @@ class SendEventReminders extends Command
      */
     private function remind(Registration $registration): bool
     {
-        return DB::transaction(function () use ($registration): bool {
-            $claimed = Registration::query()
-                ->whereKey($registration->getKey())
-                ->whereNull('reminded_at')
-                ->update(['reminded_at' => now()]);
+        $claimed = Registration::query()
+            ->whereKey($registration->getKey())
+            ->whereNull('reminded_at')
+            ->update(['reminded_at' => now()]);
 
-            if ($claimed === 0) {
-                return false;
-            }
+        if ($claimed === 0) {
+            return false;
+        }
 
+        try {
             $registration->user->notify(new EventReminder($registration));
+        } catch (Throwable $exception) {
+            Registration::query()->whereKey($registration->getKey())->update(['reminded_at' => null]);
 
-            return true;
-        });
+            throw $exception;
+        }
+
+        return true;
     }
 }

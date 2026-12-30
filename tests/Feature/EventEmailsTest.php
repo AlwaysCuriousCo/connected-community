@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class EventEmailsTest extends TestCase
@@ -123,6 +124,42 @@ class EventEmailsTest extends TestCase
         $registration->cancel();
 
         $this->assertFalse($reminder->shouldSend($registration->user, 'mail'));
+    }
+
+    public function test_a_queued_email_is_dropped_when_the_event_is_unpublished(): void
+    {
+        $registration = Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addHours(20)]))->create();
+        $reminder = new EventReminder($registration);
+
+        $registration->event->update(['published_at' => null]);
+
+        $this->assertFalse($reminder->shouldSend($registration->user, 'mail'));
+        $this->assertFalse((new RegistrationConfirmed($registration))->shouldSend($registration->user, 'mail'));
+    }
+
+    public function test_moving_an_event_drops_the_reminder_already_queued_for_the_old_time(): void
+    {
+        $registration = Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addHours(20)]))->create();
+        $queued = new EventReminder($registration);
+
+        $registration->event->update(['starts_at' => now()->addHours(22)]);
+
+        $this->assertFalse($queued->shouldSend($registration->user, 'mail'));
+        $this->assertTrue((new EventReminder($registration))->shouldSend($registration->user, 'mail'));
+    }
+
+    public function test_a_reminder_that_could_not_be_queued_is_tried_again(): void
+    {
+        $registration = Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addHours(20)]))->create();
+        config(['queue.default' => 'database']);
+        Schema::rename('jobs', 'jobs_offline');
+
+        $this->artisan('events:send-reminders')->assertFailed();
+        $this->assertNull($registration->fresh()->reminded_at);
+
+        Schema::rename('jobs_offline', 'jobs');
+        $this->artisan('events:send-reminders')->assertSuccessful();
+        $this->assertNotNull($registration->fresh()->reminded_at);
     }
 
     public function test_the_email_has_the_details_and_a_calendar_file(): void
