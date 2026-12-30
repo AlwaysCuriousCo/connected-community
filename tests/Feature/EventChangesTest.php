@@ -48,6 +48,7 @@ class EventChangesTest extends TestCase
         $mail = collect(Mail::mailer('array')->getSymfonyTransport()->messages())->map->getOriginalMessage();
         $this->assertEqualsCanonicalizing([$seated->email, $waiting->email], $mail->map(fn ($message) => $message->getTo()[0]->getAddress())->all());
         $this->assertStringContainsString('New Hall', $mail->first()->getHtmlBody());
+        $this->assertSame('New time and place: Bench Night', $mail->first()->getSubject());
     }
 
     public function test_someone_already_told_the_new_details_is_not_told_again(): void
@@ -70,6 +71,22 @@ class EventChangesTest extends TestCase
             ->mapToGroups(fn ($message) => [$message->getTo()[0]->getAddress() => $message->getSubject()]);
         $this->assertSame(["You have a seat: {$event->title}"], $subjects[$promoted->email]->all());
         $this->assertSame(["New time: {$event->title}"], $subjects[$seated->email]->all());
+    }
+
+    public function test_a_new_place_on_the_day_is_told_even_after_the_reminder(): void
+    {
+        config(['queue.default' => 'database']);
+        $event = Event::factory()->create(['starts_at' => now()->addHours(5), 'ends_at' => now()->addHours(7)]);
+        $event->register(User::factory()->create());
+        $this->work();
+        $this->clearMail();
+        $this->travel(1)->minutes();
+
+        $event->update(['location_id' => Location::factory()->create()->id, 'ends_at' => now()->addHours(8)]);
+        $this->travel(6)->minutes();
+        $this->work();
+
+        $this->assertCount(1, Mail::mailer('array')->getSymfonyTransport()->messages());
     }
 
     public function test_moving_an_event_to_start_right_away_still_tells_people(): void

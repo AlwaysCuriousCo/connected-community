@@ -2,6 +2,7 @@
 
 namespace App\Filament\Finance\Resources\MembershipPlans;
 
+use App\Filament\Finance\Concerns\InFinancePanel;
 use App\Filament\Finance\Resources\MembershipPlans\Pages\CreateMembershipPlan;
 use App\Filament\Finance\Resources\MembershipPlans\Pages\EditMembershipPlan;
 use App\Filament\Finance\Resources\MembershipPlans\Pages\ListMembershipPlans;
@@ -17,6 +18,8 @@ use UnitEnum;
 
 class MembershipPlanResource extends Resource
 {
+    use InFinancePanel;
+
     protected static ?string $model = MembershipPlan::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;

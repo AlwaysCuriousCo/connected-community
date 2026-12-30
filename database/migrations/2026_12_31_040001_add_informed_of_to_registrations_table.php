@@ -11,9 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // When the last email with the event's time and place went out to this person.
+        // The event's time and place as this person was last told.
         Schema::table('registrations', function (Blueprint $table) {
-            $table->timestamp('informed_at')->nullable();
+            $table->json('informed_of')->nullable();
         });
     }
 
@@ -23,7 +23,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('registrations', function (Blueprint $table) {
-            $table->dropColumn('informed_at');
+            $table->dropColumn('informed_of');
         });
     }
 };
