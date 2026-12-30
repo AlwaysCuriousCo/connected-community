@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EventView;
 use App\Enums\Feature;
 use App\Filament\Member\Resources\Library\Pages\CreateSharedFile;
 use App\Models\Event;
@@ -29,6 +30,9 @@ class PastEventsTest extends TestCase
         Event::factory()->create(['title' => 'Snowed Off', 'starts_at' => now()->subWeek()])->forceFill(['cancelled_at' => now()->subWeeks(2)])->save();
 
         $this->get(route('events.past'))->assertSee('Spring Turning')->assertDontSee(['Next Turning', 'Unannounced', 'Snowed Off']);
+
+        EventView::Calendar->makeDefault();
+        $this->get(route('events.past', ['view' => 'calendar']))->assertSee('Spring Turning')->assertSee(route('events.index', ['view' => 'cards']));
         $this->get(route('events.index'))->assertSee('Next Turning')->assertDontSee('Spring Turning');
     }
 
