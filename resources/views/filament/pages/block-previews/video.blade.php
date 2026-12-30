@@ -1,4 +1,4 @@
-@php($src = $url ? \App\Support\VideoEmbed::url($url) : null)
+@php($src = filled($url ?? null) ? \App\Support\VideoEmbed::url($url) : null)
 @if ($src)
     <div class="overflow-hidden rounded-lg"><iframe src="{{ $src }}" class="aspect-video w-full" loading="lazy"></iframe></div>
 @else

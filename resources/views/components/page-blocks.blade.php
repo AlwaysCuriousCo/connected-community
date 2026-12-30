@@ -1,6 +1,7 @@
 @props(['page', 'blocks' => null, 'editable' => false])
+{{-- $blocks holds a section column's blocks, which the page's own filtering has already covered. --}}
 <div class="space-y-8">
-    @foreach ($blocks ?? $page->blocks ?? [] as $block)
+    @foreach ($blocks ?? ($editable ? $page->blocks : $page->visibleBlocks()) ?? [] as $block)
         @php($key = $editable ? ($block['data']['key'] ?? null) : null)
         @if ($key)
             {{-- The pencil opens this block in App\Livewire\PageEditor. --}}
@@ -8,6 +9,9 @@
         @endif
         @includeIf('pages.blocks.'.$block['type'], ['page' => $page, 'data' => $block['data'] ?? [], 'first' => $loop->first && $blocks === null, 'editable' => $editable])
         @if ($key)
+                @if (\App\Support\SampleContent::isIn($block))
+                    <span class="pointer-events-none absolute -top-3 end-7 z-10 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900 shadow-sm print:hidden">Sample content, hidden from visitors</span>
+                @endif
                 {{-- Sections take the left corner, so their pencil never covers a block's inside them. --}}
                 <button
                     type="button"

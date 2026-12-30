@@ -37,6 +37,10 @@
                         @endif
                     @endif
 
+                    @if (! $hasMedia && ($editable ?? false))
+                        <x-block-placeholder label="Photo goes here, hidden from visitors" class="{{ $position === 'top' ? 'aspect-[4/3] w-full' : 'w-32 shrink-0 sm:w-36' }} rounded-none" />
+                    @endif
+
                     <div class="relative z-10 flex flex-1 flex-col gap-2 p-5 {{ $isBackground ? 'min-h-48 justify-end text-white' : '' }}">
                         @if (filled($card['chip'] ?? null))
                             <span class="w-fit rounded-full {{ $isBackground ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-700 dark:bg-zinc-800 dark:text-brand-300' }} px-2.5 py-0.5 text-xs font-semibold">{{ $card['chip'] }}</span>
