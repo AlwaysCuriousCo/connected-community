@@ -23,7 +23,10 @@ trait Moderated
 {
     protected static function bootModerated(): void
     {
-        static::deleting(fn (self $record) => $record->cases()->delete());
+        // No return value: anything but null stops the hooks after this one.
+        static::deleting(function (self $record): void {
+            $record->cases()->delete();
+        });
     }
 
     /** What organizers read in the queue. */

@@ -95,4 +95,20 @@ class PostsTest extends TestCase
         Livewire::test(PostActions::class, ['post' => $post])->call('hide')->assertForbidden();
         Livewire::test(PostActions::class, ['post' => $post])->call('remove')->assertForbidden();
     }
+
+    public function test_deleting_a_post_leaves_nothing_behind(): void
+    {
+        $post = Post::factory()->create();
+        $photo = UploadedFile::fake()->image('table.jpg', 900, 600);
+        $post->addPhoto($photo->getPathname());
+        $comment = Conversation::about($post)->post(User::factory()->create(), 'Lovely');
+        $comment->report($reporter = User::factory()->create(), 'Spam');
+        $post->report($reporter, 'Spam');
+
+        Livewire::actingAs($post->author)->test(PostActions::class, ['post' => $post])->call('remove');
+
+        foreach (['posts', 'conversations', 'comments', 'media', 'moderation_cases'] as $table) {
+            $this->assertDatabaseEmpty($table);
+        }
+    }
 }
