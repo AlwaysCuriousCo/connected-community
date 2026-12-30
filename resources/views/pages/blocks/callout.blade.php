@@ -1,7 +1,7 @@
 @php
     $tones = [
         'info' => 'border-brand-400 bg-brand-50 dark:bg-zinc-800',
-        'success' => 'border-emerald-400 bg-emerald-50 dark:bg-zinc-800',
+        'success' => 'border-forest-400 bg-forest-50 dark:bg-zinc-800',
         'warning' => 'border-amber-400 bg-amber-50 dark:bg-zinc-800',
     ];
     $icons = [

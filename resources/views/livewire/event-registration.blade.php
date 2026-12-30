@@ -6,13 +6,13 @@
     @endif
 
     @if ($this->registration?->state->holdsSeat())
-        <flux:callout variant="success" icon="check-circle" heading="You're registered." />
+        <flux:callout variant="success" icon="check-circle" heading="You're registered." text="We'll email you a reminder the day before." />
         @if ($event->price_cents > 0 && ! $this->registration->paid_at)
             <flux:text size="sm">Payment of {{ $event->priceLabel() }} is due before the event.</flux:text>
         @endif
         <flux:button wire:click="cancel" wire:confirm="Cancel your registration?" variant="ghost" class="w-full">Cancel registration</flux:button>
     @elseif ($this->registration?->state->equals(\App\States\Registration\Waitlisted::class))
-        <flux:callout icon="clock" heading="You're on the waitlist." text="We'll move you up automatically if a seat opens." />
+        <flux:callout icon="clock" heading="You're on the waitlist." text="We'll move you up automatically and email you if a seat opens." />
         <flux:button wire:click="cancel" variant="ghost" class="w-full">Leave the waitlist</flux:button>
     @elseif (! $event->registration_open)
         <flux:text>No registration needed — just come along.</flux:text>

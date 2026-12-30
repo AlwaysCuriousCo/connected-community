@@ -8,7 +8,7 @@
             @foreach ($items as $item)
                 <figure class="flex h-full flex-col justify-between gap-3 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                     <blockquote class="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-                        <span class="text-teal-500">&ldquo;</span>{{ $item['quote'] }}<span class="text-teal-500">&rdquo;</span>
+                        <span class="text-forest-500">&ldquo;</span>{{ $item['quote'] }}<span class="text-forest-500">&rdquo;</span>
                     </blockquote>
                     <figcaption class="text-xs text-zinc-500 dark:text-zinc-400">
                         <span class="font-semibold text-zinc-800 dark:text-zinc-200">{{ $item['name'] ?? '' }}</span>@if (filled($item['role'] ?? null)) · {{ $item['role'] }}@endif

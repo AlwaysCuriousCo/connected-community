@@ -5,10 +5,14 @@ namespace App\Models;
 use App\Enums\CredentialType;
 use App\Enums\EventCategory;
 use App\Enums\MembershipMode;
+use App\Notifications\MovedUpFromWaitlist;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\RegistrationNotification;
 use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Waitlisted;
+use Carbon\CarbonInterface;
 use Database\Factories\EventFactory;
 use DomainException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -22,13 +26,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
 
 #[Fillable(['title', 'slug', 'summary', 'body', 'category', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at'])]
 class Event extends Model implements HasMedia
 {
     /** @use HasFactory<EventFactory> */
-    use HasFactory, InteractsWithMedia;
+    use Concerns\HasCover, HasFactory;
+
+    /**
+     * How long before the start the reminder email goes out.
+     */
+    public const REMINDER_HOURS = 24;
 
     protected function casts(): array
     {
@@ -48,8 +56,20 @@ class Event extends Model implements HasMedia
     protected static function booted(): void
     {
         static::creating(function (self $event): void {
-            $event->slug ??= Str::slug($event->title.' '.$event->starts_at->format('Y-m-d'));
+            $event->slug ??= static::uniqueSlug(Str::slug($event->title.' '.$event->starts_at->format('Y-m-d')));
         });
+    }
+
+    /** The slug, suffixed -2, -3… when another event already has it. */
+    private static function uniqueSlug(string $base): string
+    {
+        $slug = $base;
+
+        for ($i = 2; static::query()->where('slug', $slug)->exists(); $i++) {
+            $slug = "{$base}-{$i}";
+        }
+
+        return $slug;
     }
 
     public function getRouteKeyName(): string
@@ -91,9 +111,43 @@ class Event extends Model implements HasMedia
         $query->where('starts_at', '>=', now())->orderBy('starts_at');
     }
 
-    public function registerMediaCollections(): void
+    /**
+     * The next upcoming date on the same monthly pattern, such as the second
+     * Tuesday at 6:30 PM. A fifth weekday falls back to the month's last.
+     */
+    public function nextMonthlyDate(): CarbonInterface
     {
-        $this->addMediaCollection('cover')->singleFile();
+        $week = (int) ceil($this->starts_at->day / 7);
+        $month = $this->starts_at->copy()->startOfMonth();
+
+        do {
+            $month = $month->addMonth();
+            $date = $month->copy()->nthOfMonth($week, $this->starts_at->dayOfWeek)
+                ?: $month->copy()->lastOfMonth($this->starts_at->dayOfWeek);
+            $date = $date->setTimeFrom($this->starts_at);
+        } while ($date->isPast());
+
+        return $date;
+    }
+
+    /**
+     * A draft copy on a new date with everything else kept: the length, place,
+     * registration settings and cover, but not the registrations.
+     */
+    public function duplicate(CarbonInterface $startsAt, ?string $title = null): self
+    {
+        return DB::transaction(function () use ($startsAt, $title): self {
+            // Read fresh so counts selected by a table query are not copied as columns.
+            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at']);
+            $copy->title = $title ?? $this->title;
+            $copy->starts_at = $startsAt;
+            $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;
+            $copy->save();
+
+            $this->getFirstMedia('cover')?->copy($copy, 'cover');
+
+            return $copy;
+        });
     }
 
     public function priceLabel(): string
@@ -114,6 +168,23 @@ class Event extends Model implements HasMedia
     public function hasSeatAvailable(): bool
     {
         return $this->capacity === null || $this->seatsRemaining() > 0;
+    }
+
+    /**
+     * Whether this user may see where the event is, what it involves and the
+     * live stream link. Guests only get the title and date of a members-only
+     * event. Anyone holding a seat keeps access if their membership lapses.
+     */
+    public function detailsVisibleTo(?User $user): bool
+    {
+        if (! $this->members_only) {
+            return true;
+        }
+
+        return $user !== null && ($user->isMember() || $this->registrations()
+            ->whereBelongsTo($user)
+            ->whereState('state', [Confirmed::class, Attended::class])
+            ->exists());
     }
 
     /**
@@ -159,6 +230,7 @@ class Event extends Model implements HasMedia
             if (! $registration->exists) {
                 $registration->state = $target;
                 $registration->save();
+                $event->confirmSeat($registration, RegistrationConfirmed::class);
 
                 return $registration;
             }
@@ -166,6 +238,7 @@ class Event extends Model implements HasMedia
             // Rejoining goes to the back of the waitlist queue.
             $registration->created_at = now();
             $registration->state->transitionTo($target);
+            $event->confirmSeat($registration, RegistrationConfirmed::class);
 
             return $registration;
         });
@@ -189,6 +262,29 @@ class Event extends Model implements HasMedia
             }
 
             $next->state->transitionTo(Confirmed::class);
+            $this->confirmSeat($next, MovedUpFromWaitlist::class);
         }
+    }
+
+    public function startsWithinReminderWindow(): bool
+    {
+        return $this->starts_at->isFuture() && $this->starts_at->lte(now()->addHours(self::REMINDER_HOURS));
+    }
+
+    /**
+     * Email someone who just got a seat, and start their reminder afresh in
+     * case they had the seat before.
+     *
+     * @param  class-string<RegistrationNotification>  $notification
+     */
+    protected function confirmSeat(Registration $registration, string $notification): void
+    {
+        if (! $registration->state->equals(Confirmed::class)) {
+            return;
+        }
+
+        $registration->update(['reminded_for' => null]);
+
+        $registration->user->notify(new $notification($registration));
     }
 }
