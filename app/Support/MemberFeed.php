@@ -12,6 +12,8 @@ use App\Models\User;
 use App\States\Registration\Attended;
 use App\States\Registration\Confirmed;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 use Storyfeed\Feed;
 use Storyfeed\FeedBuilder;
 use Storyfeed\Models\Activity;
@@ -55,9 +57,24 @@ class MemberFeed extends Feed
                         ->where('verb', 'register')
                         ->where('object_type', (new Event)->getMorphClass())
                         ->tap(self::byListedMember(...))
-                        ->whereExists(self::seatStillHeld()));
+                        ->whereExists(self::seatStillHeld())
+                        ->whereNotExists(self::registeredAgainLater()));
                 }
             });
+    }
+
+    /**
+     * Names appear in two places: the directory, and who is coming to an
+     * event. Someone who can open neither is not told who published something.
+     */
+    public static function mayName(User $person, ?User $viewer): bool
+    {
+        if ($viewer === null || $viewer->is($person)) {
+            return $viewer !== null;
+        }
+
+        return $person->isInDirectory()
+            && (DirectoryResource::isOpenTo($viewer) || (Feature::Attendees->enabled() && $viewer->isMember()));
     }
 
     private static function byListedMember(ActivityBuilder $query): void
@@ -79,5 +96,20 @@ class MemberFeed extends Feed
             ->whereColumn('registrations.user_id', "{$activities}.actor_id")
             ->whereColumn('registrations.event_id', "{$activities}.object_id")
             ->whereState('state', [Confirmed::class, Attended::class]);
+    }
+
+    /** Someone who cancels and comes back has two stories; only the last one counts. */
+    private static function registeredAgainLater(): QueryBuilder
+    {
+        $activities = (new Activity)->getTable();
+
+        return DB::table($activities, 'later')
+            ->whereNull('later.deleted_at')
+            ->where('later.verb', 'register')
+            ->whereColumn('later.actor_type', "{$activities}.actor_type")
+            ->whereColumn('later.actor_id', "{$activities}.actor_id")
+            ->whereColumn('later.object_type', "{$activities}.object_type")
+            ->whereColumn('later.object_id', "{$activities}.object_id")
+            ->whereColumn('later.id', '>', "{$activities}.id");
     }
 }

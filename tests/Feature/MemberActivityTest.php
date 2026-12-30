@@ -99,6 +99,12 @@ class MemberActivityTest extends TestCase
         Feature::Attendees->switch(true);
         $this->assertHeadlines([...$published, 'Morgan registered for Turning Class', 'Morgan registered for Members Night']);
 
+        // Leaving and coming back is one story, not two.
+        $this->travel(1)->minutes();
+        $membersOnly->registrations()->sole()->cancel();
+        $membersOnly->register($morgan);
+        $this->assertHeadlines([...$published, 'Morgan registered for Turning Class', 'Morgan registered for Members Night']);
+
         $seat->cancel();
         $this->assertHeadlines([...$published, 'Morgan registered for Members Night']);
 
@@ -139,6 +145,22 @@ class MemberActivityTest extends TestCase
         $this->get('/member')->assertOk()->assertDontSeeLivewire(MemberActivity::class);
     }
 
+    public function test_listed_organizers_are_named_only_to_people_who_may_look_them_up(): void
+    {
+        $this->staff->update(['directory_visible' => true]);
+        $this->actingAs($this->staff);
+        Event::factory()->create(['title' => 'Turning Class']);
+
+        $this->actingAs($this->viewer);
+        Livewire::test(MemberActivity::class)->assertSee(['Casey', 'Turning Class']);
+
+        config(['community.membership' => 'paid']);
+        Livewire::test(MemberActivity::class)
+            ->assertSee(['An organizer', 'Turning Class'])
+            ->assertDontSeeHtml('Casey')
+            ->assertDontSeeHtml('/member/directory');
+    }
+
     private function person(string $name, bool $listed = true): User
     {
         return User::factory()->create(['name' => $name, 'directory_visible' => $listed]);
@@ -157,7 +179,15 @@ class MemberActivityTest extends TestCase
      */
     private function assertHeadlines(array $expected): void
     {
-        $this->assertEqualsCanonicalizing($expected, MemberFeed::visibleTo($this->viewer->fresh())->log()->get()
-            ->map(fn ($story): string => (string) $story->headline())->all());
+        $previousUser = auth()->user();
+        $viewer = $this->viewer->fresh();
+        $this->actingAs($viewer);
+
+        $headlines = MemberFeed::visibleTo($viewer)->log()->get()
+            ->map(fn ($story): string => (string) $story->headline())->all();
+
+        $previousUser ? $this->actingAs($previousUser) : auth()->forgetUser();
+
+        $this->assertEqualsCanonicalizing($expected, $headlines);
     }
 }

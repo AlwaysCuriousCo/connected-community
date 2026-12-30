@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\CredentialType;
-use App\Enums\Feature;
 use App\Enums\MembershipMode;
 use App\Enums\Role;
 use App\Events\MemberJoined;
@@ -122,8 +121,8 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
 
     /**
      * Where the story feed links to, and their picture. Without one the feed
-     * draws initials. Members are only shown people from the directory, so
-     * anyone else, such as staff who published something, goes unnamed.
+     * draws initials. In the member feed, people the viewer may not look up,
+     * such as unlisted staff who published something, go unnamed.
      */
     public static function feedMedia(FeedContext $context): ?FeedMedia
     {
@@ -136,12 +135,14 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
             );
         }
 
-        if (! $user?->isInDirectory()) {
+        $viewer = auth()->user();
+
+        if ($user === null || ! MemberFeed::mayName($user, $viewer)) {
             return FeedMedia::make(label: 'An organizer', initials: 'O');
         }
 
         return FeedMedia::make(
-            Feature::Directory->enabled() ? DirectoryResource::getUrl(parameters: ['search' => $user->name], panel: 'member') : null,
+            $user->isInDirectory() && DirectoryResource::isOpenTo($viewer) ? DirectoryResource::getUrl(parameters: ['search' => $user->name], panel: 'member') : null,
             icon: $user->getFilamentAvatarUrl(),
         );
     }
