@@ -13,6 +13,7 @@ use App\Models\Post;
 use App\Models\PostType;
 use App\Models\Taxonomy;
 use App\Models\User;
+use App\Notifications\QuestionAsked;
 use App\Notifications\QuestionWaiting;
 use App\Notifications\SkillQuestion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,5 +88,40 @@ class AskWhoKnowsTest extends TestCase
         Notification::assertSentToTimes($manager, QuestionWaiting::class, 1);
         Notification::assertSentTo($manager, fn (QuestionWaiting $sent): bool => $sent->post->is($waiting));
         Notification::assertSentToTimes($helper, SkillQuestion::class, 1);
+    }
+
+    public function test_the_day_starts_when_members_can_see_the_question(): void
+    {
+        Feature::HoldFirstPosts->switch(true);
+        $manager = User::factory()->create()->assignRole(Role::CommunityManager);
+        $question = $this->ask('First ever');
+
+        $this->travel(25)->hours();
+        $question->approve($manager);
+        $this->artisan('questions:follow-up');
+        Notification::assertNotSentTo($manager, QuestionWaiting::class);
+
+        $suspended = User::factory()->create();
+        $suspended->trust();
+        Conversation::about($question)->post($suspended, 'Buy my glue');
+        $suspended->suspend();
+        $this->travel(25)->hours();
+        $this->artisan('questions:follow-up');
+        Notification::assertSentTo($manager, QuestionWaiting::class);
+    }
+
+    public function test_changing_what_a_post_is(): void
+    {
+        $manager = User::factory()->create()->assignRole(Role::CommunityManager);
+        $types = PostType::query()->pluck('id', 'is_question');
+        $post = Post::factory()->create(['post_type_id' => $types[0]]);
+        $change = fn (int $type) => Livewire::actingAs($post->author)->test(PostEditor::class, ['post' => $post->fresh()])->set('type', $type)->set('skill', $this->skills->termNamed('Turning')->id)->call('save')->assertHasNoErrors();
+
+        $change($types[1]);
+        Notification::assertSentToTimes($manager, QuestionAsked::class, 1);
+        $this->assertCount(1, $post->terms()->get());
+
+        $change($types[0]);
+        $this->assertCount(0, $post->terms()->get());
     }
 }
