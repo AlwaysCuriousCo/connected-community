@@ -127,6 +127,7 @@ class NavigationTest extends TestCase
         $this->get('/logos')->assertOk()
             ->assertSee('object-contain', false)
             ->assertSee('href="HTTPS://example.com/sponsor"  target="_blank"', false)
+            ->assertSee('src="'.$page->blockMedia('plain')->first()->getUrl().'"', false)
             ->assertSee('href="'.$page->blockMedia('plain')->first()->getUrl().'"', false);
     }
 

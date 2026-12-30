@@ -7,8 +7,9 @@
         @foreach ($media as $row)
             <figure class="space-y-1">
                 <a href="{{ filled($row['link']) ? $row['link'] : $row['media']->getUrl() }}" @if (blank($row['link']) || preg_match('#^https?:#i', $row['link'])) target="_blank" rel="noopener" @endif>
-                    {{-- Logos get a white mat in both themes: most are drawn for white paper. --}}
-                    <img src="{{ $row['media']->hasGeneratedConversion('card') ? $row['media']->getUrl('card') : $row['media']->getUrl() }}"
+                    {{-- Logos get a white mat in both themes: most are drawn for white paper.
+                         They use the original file, as the JPEG conversions turn transparency black. --}}
+                    <img src="{{ ! $contain && $row['media']->hasGeneratedConversion('card') ? $row['media']->getUrl('card') : $row['media']->getUrl() }}"
                          alt="{{ $row['alt'] }}" loading="lazy" class="aspect-[4/3] w-full rounded-xl {{ $contain ? 'border border-zinc-200 bg-white object-contain p-4 dark:border-zinc-700' : 'object-cover' }}">
                 </a>
                 @if (filled($row['caption']))
