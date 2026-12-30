@@ -121,6 +121,13 @@ class AskWhoKnowsTest extends TestCase
         Notification::assertSentToTimes($manager, QuestionAsked::class, 1);
         $this->assertCount(1, $post->terms()->get());
 
+        // The same when it changed while an organizer had hidden it.
+        $hidden = Post::factory()->create(['post_type_id' => $types[0]]);
+        $hidden->hide($manager);
+        $hidden->update(['post_type_id' => $types[1]]);
+        $hidden->fresh()->approve($manager);
+        Notification::assertSentToTimes($manager, QuestionAsked::class, 2);
+
         $change($types[0]);
         $this->assertCount(0, $post->terms()->get());
     }
