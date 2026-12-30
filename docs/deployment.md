@@ -22,6 +22,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
 | `MAIL_MAILER` | `resend` | The default, `log`, sends nothing |
 | `RESEND_API_KEY` | | Needed for `resend` |
+| `RESEND_REPLY_DOMAIN`, `RESEND_WEBHOOK_SECRET` | `reply.your-domain.org` | Optional. Both set lets people answer conversations by email. See below |
 | `MAIL_FROM_NAME` | leave unset | Sender name on emails. Uses `APP_NAME` when unset |
 | `MAIL_FROM_ADDRESS` | `hello@your-domain.org` | Must be on a domain verified in Resend |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Optional. Both set shows **Continue with Google**. See below |
@@ -89,6 +90,16 @@ Photos are made smaller and lose their location data. They are stored on the `RE
 **Review first posts** is on by default once conversations are. The first thing a new person writes waits in Community > Review posts, and managers get one email when that list was empty before. People who came to an event, pay dues or were approved before are not held. Members can report a comment, which stays visible until a manager decides. Hidden comments, and everything from a suspended account, are seen only by their author and organizers.
 
 In code, add the `HasConversation` concern to a model, fill in its three methods, and put `<livewire:conversation-thread :subject="$record" />` on its page.
+
+## Answering by email
+
+People can answer a conversation by replying to its email. To set it up:
+
+1. In Resend, add a domain that is only for replies, such as `reply.your-domain.org`, turn on receiving, and add the MX record it shows to your DNS. Use a subdomain: an MX record on your main domain would redirect all of its mail.
+2. In Resend, add a webhook to `https://your-domain.org/webhooks/resend` for the event `email.received`.
+3. Set `RESEND_REPLY_DOMAIN` to that domain and `RESEND_WEBHOOK_SECRET` to the webhook's signing secret. `RESEND_API_KEY` must be allowed to read received emails, so a key for sending only is not enough.
+
+Each email then has a private reply address for that person and conversation. A reply is posted only when it comes from the address on their account. Quoted text and signatures are left out, and photos are added. Someone whose reply cannot be posted is told why. Changing `APP_KEY` stops the reply addresses in emails already sent.
 
 ## Changing or cancelling an event
 
