@@ -11,25 +11,28 @@ use Filament\Support\Contracts\HasLabel;
 enum NotificationTopic: string implements HasLabel
 {
     case News = 'news';
+    case OrganizerMessages = 'organizer_messages';
 
     public function getLabel(): string
     {
         return match ($this) {
             self::News => 'News and newsletters',
+            self::OrganizerMessages => 'Messages from organizers',
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::News => 'When organizers send news to everyone.',
+            self::News => 'When organizers send news that is also on the public site.',
+            self::OrganizerMessages => 'When they write to members only, or to a list you are on.',
         };
     }
 
     public function defaultDelivery(): Delivery
     {
         return match ($this) {
-            self::News => Delivery::RightAway,
+            self::News, self::OrganizerMessages => Delivery::RightAway,
         };
     }
 

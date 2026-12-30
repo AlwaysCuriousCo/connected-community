@@ -62,6 +62,12 @@ In code, extend `App\Notifications\CommunityNotification` for anything optional.
 
 One news email to everyone counts once per person against your mail plan. Resend's free plan stops at 100 emails a day.
 
+## News and messages
+
+In the Community panel, **News and messages** holds both. **Send a message** opens the form set to private and emailed now. Each item is either public, which makes it news on the site, or private, for all members or only certain lists: a membership level, a staff role, or people picked by name. Lists can also be left out with **Hide from**. People a private item is not for cannot see that it exists.
+
+A list is worked out when someone reads or the email goes out, so a new community manager also sees older messages to community managers. `App\Support\MemberLists` is where to add another kind of list.
+
 ## Changing or cancelling an event
 
 Changing the time or place of a published event emails everyone signed up, with a new calendar file. The email waits five minutes, so several saves in a row send one. Adding seats moves people up from the waitlist. **Cancel event** on the edit page tells everyone and keeps the page up; deleting an event tells nobody.

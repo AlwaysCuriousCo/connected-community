@@ -9,7 +9,7 @@
                 <li class="py-4 first:pt-0 last:pb-0">
                     <a href="{{ route('news.show', $announcement) }}" class="group block space-y-1">
                         <span class="block text-sm text-gray-500 dark:text-gray-400">
-                            {{ $announcement->published_at->format('M j, Y') }} · {{ $announcement->is_public ? $announcement->type->getLabel() : 'Members only' }}
+                            {{ $announcement->published_at->format('M j, Y') }} · {{ $announcement->privacyLabel() ?? $announcement->type->getLabel() }}
                         </span>
                         <span class="block text-base font-semibold text-gray-950 group-hover:underline dark:text-white">{{ $announcement->title }}</span>
                         @if ($announcement->summary)
