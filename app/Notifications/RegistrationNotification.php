@@ -108,9 +108,13 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
     protected function closing(): string
     {
-        return $this->registration->event->asksWhoIsGoing() || ! $this->registration->state->holdsSeat()
-            ? 'Plans changed? Update your answer on the event page.'
-            : "Can't make it? Please cancel on the event page so someone else can have your seat.";
+        $event = $this->registration->event;
+
+        return match (true) {
+            $event->asksWhoIsGoing() || ! $this->registration->state->holdsSeat() => 'Plans changed? Update your answer on the event page.',
+            $event->capacity === null => "Can't make it? Please cancel on the event page so we know how many to expect.",
+            default => "Can't make it? Please cancel on the event page so someone else can have your seat.",
+        };
     }
 
     public function toMail(User $notifiable): MailMessage
