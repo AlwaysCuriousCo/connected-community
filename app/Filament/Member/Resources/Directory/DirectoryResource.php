@@ -25,7 +25,7 @@ class DirectoryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
-    protected static ?string $navigationLabel = 'Member directory';
+    protected static ?string $navigationLabel = 'Members';
 
     protected static ?string $modelLabel = 'member';
 
@@ -35,7 +35,12 @@ class DirectoryResource extends Resource
     {
         $user = auth()->user();
 
-        return Feature::Directory->enabled() && $user instanceof User && ($user->isMember() || $user->hasAnyRole(Role::cases()));
+        return $user instanceof User && self::isOpenTo($user);
+    }
+
+    public static function isOpenTo(User $user): bool
+    {
+        return Feature::Directory->enabled() && ($user->isMember() || $user->hasAnyRole(Role::cases()));
     }
 
     /**

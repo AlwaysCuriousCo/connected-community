@@ -1,6 +1,6 @@
 @php
+    use App\Filament\Member\Resources\Events\Actions\ViewEventAction;
     use App\Filament\Member\Resources\Events\EventResource;
-    use App\States\Registration\Cancelled;
     use App\Support\EventTimes;
 
     $days = $month->days($events);
@@ -63,15 +63,16 @@
                     @foreach ($day['events'] as $event)
                         @php
                             $starts = EventTimes::for($event, auth()->user())->start;
-                            $state = EventResource::registrationFor($event)?->state;
-                            $registered = $state !== null && ! $state->equals(Cancelled::class) && ! $event->isCancelled();
+                            $state = EventResource::statusFor($event);
+                            $registered = $state !== null && ! $event->isCancelled();
                         @endphp
 
-                        <a
-                            href="{{ route('events.show', $event) }}"
+                        <button
+                            type="button"
+                            wire:click="mountTableAction('{{ ViewEventAction::NAME }}', '{{ $event->getKey() }}')"
                             title="{{ $event->title }}"
                             @class([
-                                'block rounded-md px-2 py-1.5 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary-600 md:px-1.5 md:py-1 md:text-xs',
+                                'block w-full rounded-md px-2 text-start py-1.5 text-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary-600 md:px-1.5 md:py-1 md:text-xs',
                                 'bg-primary-600 text-white' => $registered,
                                 'bg-primary-50 text-primary-800 dark:bg-white/10 dark:text-primary-200' => ! $registered,
                             ])
@@ -84,7 +85,7 @@
                             @if ($registered)
                                 <span class="block">{{ $state->label() }}</span>
                             @endif
-                        </a>
+                        </button>
                     @endforeach
                 </li>
             @endforeach

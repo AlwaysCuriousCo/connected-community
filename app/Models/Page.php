@@ -67,12 +67,10 @@ class Page extends Model implements HasMedia
             ->where('published_at', '<=', now());
     }
 
-    /** Published pages for the site menu, in menu order. */
-    public function scopeInNavigation(Builder $query, bool $guest): Builder
+    /** Pages for the default site menu, in menu order. */
+    public function scopeInNavigation(Builder $query): Builder
     {
-        return $query->published()
-            ->where('show_in_nav', true)
-            ->unless($guest, fn (Builder $query) => $query->where('nav_guests_only', false))
+        return $query->where('show_in_nav', true)
             ->orderBy('nav_order')
             ->orderBy('title');
     }

@@ -3,17 +3,21 @@
 namespace App\Filament\Member\Resources\Events\Tables;
 
 use App\Enums\TaxonomySubject;
+use App\Filament\Member\Resources\Events\Actions\RegisterAction;
+use App\Filament\Member\Resources\Events\Actions\ViewEventAction;
 use App\Filament\Member\Resources\Events\EventResource;
 use App\Filament\Tables\TaxonomyTable;
 use App\Models\Event;
 use App\States\Registration\Attended;
-use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
+use App\States\Registration\Maybe;
 use App\States\Registration\Waitlisted;
 use App\Support\EventMonth;
 use App\Support\EventTimes;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\Layout\View;
@@ -41,9 +45,13 @@ class EventsTable
                 self::location(),
                 ...TaxonomyTable::columns(TaxonomySubject::Events),
                 self::price(),
-                self::status()
-                    ->placeholder('Not registered'),
-            ]);
+            ])
+            ->recordActions([
+                RegisterAction::make()->iconButton(),
+                ViewEventAction::status(),
+                self::details(),
+            ])
+            ->recordActionsColumnLabel('Register');
     }
 
     public static function cards(Table $table): Table
@@ -63,6 +71,10 @@ class EventsTable
                     self::price(),
                     self::status(),
                 ])->space(2),
+            ])
+            ->recordActions([
+                RegisterAction::make()->button()->size(Size::Small),
+                self::details(),
             ]);
     }
 
@@ -83,6 +95,7 @@ class EventsTable
                 self::title(),
                 ...TaxonomyTable::columns(TaxonomySubject::Events),
             ])
+            ->recordActions([self::details()])
             ->content($calendar)
             // A month without events is still a month to page through.
             ->emptyState($calendar);
@@ -100,10 +113,18 @@ class EventsTable
     private static function base(Table $table): Table
     {
         return $table
-            ->recordUrl(fn (Event $record): string => route('events.show', $record))
+            ->recordAction(ViewEventAction::NAME)
             ->filters(TaxonomyTable::filters(TaxonomySubject::Events), layout: FiltersLayout::AboveContent)
             ->deferFilters(false)
             ->searchPlaceholder('Search events');
+    }
+
+    /**
+     * The popup a click on the event opens, so it needs no button of its own.
+     */
+    private static function details(): Action
+    {
+        return ViewEventAction::make()->extraAttributes(['class' => 'hidden']);
     }
 
     private static function title(): TextColumn
@@ -142,26 +163,19 @@ class EventsTable
     private static function status(): TextColumn
     {
         return TextColumn::make('status')
-            ->label('My status')
             ->badge()
-            ->state(function (Event $record): ?string {
-                if ($record->isCancelled()) {
-                    return 'Event cancelled';
-                }
-
-                $state = EventResource::registrationFor($record)?->state;
-
-                return $state?->equals(Cancelled::class) ? null : $state?->label();
-            })
-            ->color(fn (Event $record): string => $record->isCancelled() ? 'danger' : match (EventResource::registrationFor($record)?->state::class) {
-                Confirmed::class, Attended::class => 'success',
-                Waitlisted::class => 'warning',
+            ->state(fn (Event $record): ?string => $record->isCancelled() ? 'Event cancelled' : EventResource::statusFor($record)?->label())
+            ->color(fn (Event $record): string => $record->isCancelled() ? 'danger' : match (EventResource::statusFor($record)?->getValue()) {
+                Confirmed::$name, Attended::$name => 'success',
+                Waitlisted::$name, Maybe::$name => 'warning',
                 default => 'gray',
             });
     }
 
     private static function summary(Event $event): ?string
     {
-        return $event->detailsVisibleTo(auth()->user()) ? $event->summary : null;
+        $summary = $event->detailsVisibleTo(auth()->user()) ? $event->summary : null;
+
+        return $event->isCancelled() ? trim("Cancelled. {$summary}") : $summary;
     }
 }
