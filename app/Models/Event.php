@@ -58,13 +58,6 @@ class Event extends Model implements HasMedia
         static::creating(function (self $event): void {
             $event->slug ??= static::uniqueSlug(Str::slug($event->title.' '.$event->starts_at->format('Y-m-d')));
         });
-
-        // A new date needs a new reminder, even for people already reminded of the old one.
-        static::updated(function (self $event): void {
-            if ($event->wasChanged('starts_at')) {
-                $event->registrations()->whereNotNull('reminded_at')->update(['reminded_at' => null]);
-            }
-        });
     }
 
     /** The slug, suffixed -2, -3… when another event already has it. */
@@ -267,6 +260,11 @@ class Event extends Model implements HasMedia
         }
     }
 
+    public function startsWithinReminderWindow(): bool
+    {
+        return $this->starts_at->isFuture() && $this->starts_at->lte(now()->addHours(self::REMINDER_HOURS));
+    }
+
     /**
      * Email someone who just got a seat. Within a day of the start this email
      * is also the reminder, so they do not get two in a row.
@@ -280,7 +278,7 @@ class Event extends Model implements HasMedia
         }
 
         $registration->update([
-            'reminded_at' => $this->starts_at->lte(now()->addHours(self::REMINDER_HOURS)) ? now() : null,
+            'reminded_for' => $this->startsWithinReminderWindow() ? $this->starts_at : null,
         ]);
 
         $registration->user->notify(new $notification($registration));

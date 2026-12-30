@@ -70,7 +70,7 @@ class EventEmailsTest extends TestCase
         $this->artisan('events:send-reminders')->assertSuccessful();
 
         Notification::assertSentToTimes($registration->user, EventReminder::class, 1);
-        $this->assertNotNull($registration->fresh()->reminded_at);
+        $this->assertNotNull($registration->fresh()->reminded_for);
     }
 
     public function test_only_confirmed_seats_at_published_upcoming_events_are_reminded(): void
@@ -126,40 +126,94 @@ class EventEmailsTest extends TestCase
         $this->assertFalse($reminder->shouldSend($registration->user, 'mail'));
     }
 
-    public function test_a_queued_email_is_dropped_when_the_event_is_unpublished(): void
+    public function test_an_unpublished_event_sends_nothing_and_reminds_once_it_is_back(): void
     {
-        $registration = Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addHours(20)]))->create();
-        $reminder = new EventReminder($registration);
-
+        $registration = $this->seatTomorrow();
         $registration->event->update(['published_at' => null]);
 
-        $this->assertFalse($reminder->shouldSend($registration->user, 'mail'));
         $this->assertFalse((new RegistrationConfirmed($registration))->shouldSend($registration->user, 'mail'));
+        $this->assertFalse((new EventReminder($registration))->shouldSend($registration->user, 'mail'));
+
+        $registration->event->update(['published_at' => now()->subMinute()]);
+        $this->artisan('events:send-reminders');
+
+        $this->assertMailCount(1);
     }
 
-    public function test_moving_an_event_drops_the_reminder_already_queued_for_the_old_time(): void
+    public function test_a_reminder_queued_twice_is_sent_once(): void
     {
-        $registration = Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addHours(20)]))->create();
-        $queued = new EventReminder($registration);
-
-        $registration->event->update(['starts_at' => now()->addHours(22)]);
-
-        $this->assertFalse($queued->shouldSend($registration->user, 'mail'));
-        $this->assertTrue((new EventReminder($registration))->shouldSend($registration->user, 'mail'));
-    }
-
-    public function test_a_reminder_that_could_not_be_queued_is_tried_again(): void
-    {
-        $registration = Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addHours(20)]))->create();
         config(['queue.default' => 'database']);
+        $this->seatTomorrow();
+
+        $this->artisan('events:send-reminders');
+        $this->artisan('events:send-reminders');
+        $this->assertDatabaseCount('jobs', 2);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertMailCount(1);
+    }
+
+    public function test_an_event_moved_while_its_reminder_was_queued_sends_one_with_the_new_time(): void
+    {
+        config(['queue.default' => 'database']);
+        $registration = $this->seatTomorrow();
+        $this->artisan('events:send-reminders');
+
+        $registration->event->update(['starts_at' => now()->addMinutes(30)]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('events:send-reminders');
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertMailCount(1);
+        $this->assertStringContainsString('12:30 PM', Mail::mailer()->getSymfonyTransport()->messages()->first()->getOriginalMessage()->getHtmlBody());
+    }
+
+    public function test_an_event_moved_further_away_while_queued_is_reminded_later(): void
+    {
+        config(['queue.default' => 'database']);
+        $registration = $this->seatTomorrow();
+        $this->artisan('events:send-reminders');
+
+        $registration->event->update(['starts_at' => now()->addWeek()]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->assertMailCount(0);
+
+        $this->travel(6)->days();
+        $this->artisan('events:send-reminders');
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->assertMailCount(1);
+    }
+
+    public function test_a_reminder_that_failed_to_queue_or_send_is_tried_again(): void
+    {
+        config(['queue.default' => 'database']);
+        $registration = $this->seatTomorrow();
+
         Schema::rename('jobs', 'jobs_offline');
-
         $this->artisan('events:send-reminders')->assertFailed();
-        $this->assertNull($registration->fresh()->reminded_at);
-
         Schema::rename('jobs_offline', 'jobs');
+
+        config(['mail.default' => 'broken', 'mail.mailers.broken' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 1]]);
         $this->artisan('events:send-reminders')->assertSuccessful();
-        $this->assertNotNull($registration->fresh()->reminded_at);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->assertDatabaseCount('failed_jobs', 1);
+        $this->assertNull($registration->fresh()->reminded_for);
+
+        config(['mail.default' => 'array']);
+        $this->artisan('events:send-reminders');
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->assertMailCount(1);
+    }
+
+    private function seatTomorrow(): Registration
+    {
+        return Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addHours(20)]))->create();
+    }
+
+    private function assertMailCount(int $count): void
+    {
+        $this->assertCount($count, Mail::mailer('array')->getSymfonyTransport()->messages());
     }
 
     public function test_the_email_has_the_details_and_a_calendar_file(): void

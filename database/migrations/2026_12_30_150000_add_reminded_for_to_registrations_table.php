@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('registrations', function (Blueprint $table) {
-            $table->timestamp('reminded_at')->nullable()->after('paid_at');
+            $table->dateTime('reminded_for')->nullable()->after('paid_at')->comment('event start the last reminder was about');
         });
     }
 
@@ -22,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('registrations', function (Blueprint $table) {
-            $table->dropColumn('reminded_at');
+            $table->dropColumn('reminded_for');
         });
     }
 };

@@ -13,59 +13,40 @@ class SendEventReminders extends Command
 {
     protected $signature = 'events:send-reminders';
 
-    protected $description = 'Email everyone with a seat at an event that starts within a day, once each';
+    protected $description = 'Email everyone with a seat at an event that starts within a day, once per start time';
 
+    /**
+     * Only queues. EventReminder decides at the moment of sending whether the
+     * person still needs it, so queueing someone twice does not email them twice.
+     */
     public function handle(): int
     {
-        $sent = 0;
+        $queued = 0;
         $failed = 0;
 
         Registration::query()
-            ->whereNull('reminded_at')
             ->whereState('state', Confirmed::class)
             ->whereHas('event', fn ($query) => $query
                 ->published()
                 ->where('starts_at', '>', now())
-                ->where('starts_at', '<=', now()->addHours(Event::REMINDER_HOURS)))
-            ->with(['event', 'user'])
-            ->eachById(function (Registration $registration) use (&$sent, &$failed): void {
+                ->where('starts_at', '<=', now()->addHours(Event::REMINDER_HOURS))
+                ->where(fn ($query) => $query
+                    ->whereNull('registrations.reminded_for')
+                    ->orWhereColumn('registrations.reminded_for', '!=', 'events.starts_at')))
+            ->with('user')
+            ->eachById(function (Registration $registration) use (&$queued, &$failed): void {
                 try {
-                    $sent += (int) $this->remind($registration);
+                    $registration->user->notify(new EventReminder($registration));
+                    $queued++;
                 } catch (Throwable $exception) {
-                    // One bad address must not cost everyone after it their reminder.
+                    // One failure must not cost everyone after it their reminder.
                     report($exception);
                     $failed++;
                 }
             });
 
-        $this->info("Queued {$sent} reminder(s).");
+        $this->info("Queued {$queued} reminder(s).");
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
-    }
-
-    /**
-     * Claim the row before queueing, so overlapping runs cannot email twice,
-     * and release it when queueing fails, so the next run tries again.
-     */
-    private function remind(Registration $registration): bool
-    {
-        $claimed = Registration::query()
-            ->whereKey($registration->getKey())
-            ->whereNull('reminded_at')
-            ->update(['reminded_at' => now()]);
-
-        if ($claimed === 0) {
-            return false;
-        }
-
-        try {
-            $registration->user->notify(new EventReminder($registration));
-        } catch (Throwable $exception) {
-            Registration::query()->whereKey($registration->getKey())->update(['reminded_at' => null]);
-
-            throw $exception;
-        }
-
-        return true;
     }
 }

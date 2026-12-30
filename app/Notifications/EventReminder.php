@@ -8,24 +8,34 @@ use App\Models\User;
 class EventReminder extends RegistrationNotification
 {
     /**
-     * The start time this reminder is about, as a timestamp.
+     * A second try would find the reminder already claimed. The next hourly
+     * run is the retry instead: see failed().
      */
-    public int $startsAt;
-
-    public function __construct(Registration $registration)
-    {
-        parent::__construct($registration);
-
-        $this->startsAt = $registration->event->starts_at->getTimestamp();
-    }
+    public int $tries = 1;
 
     /**
-     * An event moved while this was queued gets a new reminder for the new time instead.
+     * Claims the reminder for the event's current start time, so one start
+     * time means one email however often it was queued, and an event that
+     * moves gets a new reminder. Anything dropped here stays unclaimed.
      */
     public function shouldSend(User $notifiable, string $channel): bool
     {
+        $event = $this->registration->event;
+
         return parent::shouldSend($notifiable, $channel)
-            && $this->registration->event->starts_at->getTimestamp() === $this->startsAt;
+            && $event->startsWithinReminderWindow()
+            && Registration::query()
+                ->whereKey($this->registration->getKey())
+                ->where(fn ($query) => $query->whereNull('reminded_for')->orWhere('reminded_for', '!=', $event->starts_at))
+                ->update(['reminded_for' => $event->starts_at]) === 1;
+    }
+
+    /**
+     * The email did not go out, so let the next run try again.
+     */
+    public function failed(): void
+    {
+        Registration::query()->whereKey($this->registration->getKey())->update(['reminded_for' => null]);
     }
 
     protected function subject(): string
