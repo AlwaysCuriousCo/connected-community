@@ -83,13 +83,17 @@ A list is worked out when someone reads or the email goes out, so a new communit
 
 ## Conversations
 
-With **Conversations** switched on, members can talk below each event, news item and resource. A conversation has no privacy of its own: whoever can open the page can read and write there, except guests, who are asked to sign in. Everyone signed up for an event follows its conversation, and so does anyone who writes. Community managers hear about the first comment in each one. They can delete comments and close a conversation; location managers can do that for their events.
+With **Conversations** switched on, members can talk below each event, news item and resource. A conversation has no privacy of its own: whoever can open the page can read and write there, except guests, who are asked to sign in. Private messages to certain people have none, because an answer would show who else got it. Everyone signed up for an event follows its conversation, and so does anyone who writes. Community managers hear about the first comment in each one. They can delete comments and close a conversation; location managers can do that for their events.
 
 Photos are made smaller and lose their location data. They are stored on the `RESOURCES_DISK`, and only comments without photos are possible when that is not set.
 
 **Review first posts** is on by default once conversations are. The first thing a new person writes waits in Community > Review posts, and managers get one email when that list was empty before. People who came to an event, pay dues or were approved before are not held. Members can report a comment, which stays visible until a manager decides. Hidden comments, and everything from a suspended account, are seen only by their author and organizers.
 
 In code, add the `HasConversation` concern to a model, fill in its three methods, and put `<livewire:conversation-thread :subject="$record" />` on its page.
+
+## Show, tell and ask
+
+With **Show, tell and ask** switched on, members get a **Posts** page for what they made or learned and what they are stuck on. Only members see it. The kinds of post are in the Admin panel under **Post types**: rename them, add more, or retire one without losing its posts. A kind that asks for help can be marked as solved, and community managers hear about each new question.
 
 ## Answering by email
 

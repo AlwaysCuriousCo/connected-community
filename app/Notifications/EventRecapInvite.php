@@ -38,6 +38,10 @@ class EventRecapInvite extends CommunityNotification
 
     protected function url(User $notifiable): string
     {
+        if (Feature::Conversations->enabled()) {
+            return $this->membersUrl(route('events.show', $this->event).'#conversation');
+        }
+
         return SharedFileResource::getUrl('create', ['event' => $this->event->getKey()], panel: 'member');
     }
 
