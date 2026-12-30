@@ -206,6 +206,38 @@ class EventEmailsTest extends TestCase
         $this->assertMailCount(1);
     }
 
+    public function test_a_moved_event_with_a_confirmation_still_queued_sends_only_that(): void
+    {
+        config(['queue.default' => 'database']);
+        $event = Event::factory()->create(['starts_at' => now()->addHours(20)]);
+        $event->register(User::factory()->create());
+
+        $event->update(['starts_at' => now()->addHours(22)]);
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->artisan('events:send-reminders');
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertMailCount(1);
+    }
+
+    public function test_a_confirmation_that_failed_close_to_the_event_is_followed_by_a_reminder(): void
+    {
+        config([
+            'queue.default' => 'database',
+            'mail.default' => 'broken',
+            'mail.mailers.broken' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 1],
+        ]);
+        Event::factory()->create(['starts_at' => now()->addHours(20)])->register(User::factory()->create());
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+        $this->assertDatabaseCount('failed_jobs', 1);
+
+        config(['mail.default' => 'array']);
+        $this->artisan('events:send-reminders');
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true]);
+
+        $this->assertMailCount(1);
+    }
+
     private function seatTomorrow(): Registration
     {
         return Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addHours(20)]))->create();

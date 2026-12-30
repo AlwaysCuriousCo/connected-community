@@ -266,8 +266,8 @@ class Event extends Model implements HasMedia
     }
 
     /**
-     * Email someone who just got a seat. Within a day of the start this email
-     * is also the reminder, so they do not get two in a row.
+     * Email someone who just got a seat, and start their reminder afresh in
+     * case they had the seat before.
      *
      * @param  class-string<RegistrationNotification>  $notification
      */
@@ -277,9 +277,7 @@ class Event extends Model implements HasMedia
             return;
         }
 
-        $registration->update([
-            'reminded_for' => $this->startsWithinReminderWindow() ? $this->starts_at : null,
-        ]);
+        $registration->update(['reminded_for' => null]);
 
         $registration->user->notify(new $notification($registration));
     }

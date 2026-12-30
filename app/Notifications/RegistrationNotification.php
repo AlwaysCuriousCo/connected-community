@@ -38,16 +38,52 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     }
 
     /**
-     * Runs in the queue worker, so a seat cancelled or an event unpublished in
-     * the meantime sends nothing.
+     * Runs in the queue worker. Within a day of the start any of these emails
+     * is also the reminder, so sending one claims it and nobody gets two.
      */
     public function shouldSend(User $notifiable, string $channel): bool
+    {
+        if (! $this->isStillWanted()) {
+            return false;
+        }
+
+        $this->claimReminder();
+
+        return true;
+    }
+
+    /**
+     * The email did not go out, so let the hourly run send a reminder.
+     */
+    public function failed(): void
+    {
+        Registration::query()->whereKey($this->registration->getKey())->update(['reminded_for' => null]);
+    }
+
+    /**
+     * False once the seat is cancelled or the event is unpublished or started.
+     */
+    protected function isStillWanted(): bool
     {
         $event = $this->registration->event;
 
         return $this->registration->state->equals(Confirmed::class)
             && $event->published_at?->isPast()
             && $event->starts_at->isFuture();
+    }
+
+    /**
+     * Record that this person knows about the event's current start time.
+     * False when it is too early to remind them or they already know.
+     */
+    protected function claimReminder(): bool
+    {
+        $event = $this->registration->event;
+
+        return $event->startsWithinReminderWindow() && Registration::query()
+            ->whereKey($this->registration->getKey())
+            ->where(fn ($query) => $query->whereNull('reminded_for')->orWhere('reminded_for', '!=', $event->starts_at))
+            ->update(['reminded_for' => $event->starts_at]) === 1;
     }
 
     public function toMail(User $notifiable): MailMessage
