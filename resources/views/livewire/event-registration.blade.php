@@ -40,7 +40,7 @@
         <flux:callout variant="warning" icon="exclamation-triangle" :text="$ineligibilityReason" />
     @else
         <flux:button variant="primary" wire:click="register" class="w-full">
-            {{ $event->hasSeatAvailable() ? 'Register' : 'Join the waitlist' }}
+            {{ $event->hasSeatForNewcomer() ? 'Register' : 'Join the waitlist' }}
         </flux:button>
     @endif
 
