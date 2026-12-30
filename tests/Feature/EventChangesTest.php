@@ -229,4 +229,38 @@ class EventChangesTest extends TestCase
     {
         Mail::mailer('array')->getSymfonyTransport()->flush();
     }
+
+    public function test_seats_added_before_a_scheduled_publish_go_to_the_waitlist_first(): void
+    {
+        Notification::fake();
+        $event = Event::factory()->withCapacity(1)->create(['starts_at' => now()->addWeek()]);
+        $event->register(User::factory()->create());
+        $first = $event->register(User::factory()->create());
+        $second = $event->register(User::factory()->create());
+        $event->update(['published_at' => now()->addHour(), 'capacity' => 2]);
+        $this->travel(2)->hours();
+
+        $this->assertTrue($event->register(User::factory()->create())->state->equals(Waitlisted::class));
+        $this->assertTrue($first->fresh()->state->equals(Confirmed::class));
+
+        $event->update(['published_at' => now()->addHour(), 'capacity' => 3]);
+        $this->travel(2)->hours();
+        $this->artisan('events:fill-seats')->assertSuccessful();
+        $this->assertTrue($second->fresh()->state->equals(Confirmed::class));
+    }
+
+    public function test_a_change_email_neither_hides_a_new_seat_nor_brings_the_reminder_back(): void
+    {
+        Notification::fake();
+        $event = Event::factory()->create(['starts_at' => now()->addHours(10)]);
+        $registration = $event->register($user = User::factory()->create());
+        $notice = new EventChanged($registration->fresh(), ['starts_at' => now()->addHours(5)->toDateTimeString(), 'ends_at' => null, 'location_id' => null]);
+
+        $this->assertTrue($notice->shouldSend($user, 'mail'));
+        $notice->afterSending($user, 'mail', null);
+        $notice->failed();
+
+        $this->assertFalse((new EventReminder($registration->fresh()))->shouldSend($user, 'mail'));
+        $this->assertTrue((new MovedUpFromWaitlist($registration->fresh()))->shouldSend($user, 'mail'));
+    }
 }

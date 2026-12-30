@@ -10,6 +10,8 @@ Artisan::command('inspire', function () {
 
 Schedule::command('news:send-emails')->everyMinute()->withoutOverlapping()->onOneServer();
 
+Schedule::command('events:fill-seats')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
 // Hourly, so each reminder goes out about a day before its own event starts.
 Schedule::command('events:send-reminders')->hourly()->withoutOverlapping()->onOneServer();
 
