@@ -66,7 +66,11 @@ class DuplicateEventTest extends TestCase
         $event = Event::factory()->create();
         $event->addMedia(UploadedFile::fake()->image('flyer.jpg'))->toMediaCollection('cover');
 
+        $event->setPoll('Snacks?', "Yes\nNo", closesAt: $event->starts_at->copy()->subDays(2));
+
         $copy = $event->duplicate(Date::parse('2027-02-09 18:30'));
+
+        $this->assertTrue($copy->poll->closes_at->equalTo($copy->starts_at->copy()->subDays(2)));
         $event->delete();
 
         $path = $copy->fresh()->getFirstMedia('cover')->getPathRelativeToRoot();
