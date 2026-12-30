@@ -116,7 +116,7 @@
             @endif
 
             @if ($news->isNotEmpty())
-                <section class="space-y-3 max-lg:hidden">
+                <section class="space-y-3">
                     <div class="flex items-end justify-between">
                         <flux:heading size="lg" level="2">News</flux:heading>
                         <flux:link :href="route('news.index')" wire:navigate>All news</flux:link>
