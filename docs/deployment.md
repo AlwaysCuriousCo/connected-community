@@ -13,7 +13,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 
 | Variable | Example | What it does |
 |---|---|---|
-| `APP_NAME` | `River City Woodworkers Guild` | Name shown on the site and in email |
+| `APP_NAME` | `River City Woodworkers Guild` | Name shown on the site and in the header, sign-off and footer of every email. Some hosts fill in a run-together default, so set it yourself |
 | `APP_URL` | `https://your-domain.org` | Used for the links in emails and calendar files |
 | `APP_TIMEZONE` | `America/New_York` | The community's clock, and Eastern if unset. Event times are stored as typed, so set it before adding events. Staff screens always use it; members can pick their own time zone in their profile |
 | `COMMUNITY_MEMBERSHIP` | `account` | `account`: every verified account is a member, and plans and the finance panel are hidden. `paid`: members need an active membership record |
@@ -22,6 +22,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 | `ADMIN_PASSWORD` | leave empty | Leave it empty and the admin gets an email to choose their own. If that email fails, use "Forgot password" |
 | `MAIL_MAILER` | `resend` | The default, `log`, sends nothing |
 | `RESEND_API_KEY` | | Needed for `resend` |
+| `MAIL_FROM_NAME` | leave unset | Sender name on emails. Uses `APP_NAME` when unset |
 | `MAIL_FROM_ADDRESS` | `hello@your-domain.org` | Must be on a domain verified in Resend |
 
 ## Deploy command
