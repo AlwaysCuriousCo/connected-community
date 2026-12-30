@@ -4,11 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\Delivery;
 use App\Enums\NotificationTopic;
+use App\Filament\Member\Auth\EditProfile;
 use App\Models\User;
 use App\Notifications\CommunityNotification;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class NotificationChoicesTest extends TestCase
@@ -62,6 +65,20 @@ class NotificationChoicesTest extends TestCase
         $this->get('/member')->assertOk();
         $this->get(route('notifications.open', $id))->assertRedirect(route('news.index'));
         $this->assertSame(0, $user->unreadNotifications()->count());
+    }
+
+    public function test_members_set_the_same_choices_in_their_profile(): void
+    {
+        $user = User::factory()->create();
+
+        Filament::setCurrentPanel('member');
+        $profile = Livewire::actingAs($user)->test(EditProfile::class)->assertSee('What we email you');
+
+        $profile->call('save')->assertHasNoErrors();
+        $this->assertNull($user->fresh()->notification_choices);
+
+        $profile->fillForm(['delivery_news' => 'never'])->call('save')->assertHasNoErrors();
+        $this->assertSame(Delivery::Never, $user->fresh()->deliveryFor(NotificationTopic::News));
     }
 
     private function notification(string $title = 'Shop news'): CommunityNotification
