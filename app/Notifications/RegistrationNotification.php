@@ -129,9 +129,11 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
         return $message
             ->action('View the event', route('events.show', $event))
-            ->line($event->asksWhoIsGoing() || ! $this->registration->state->holdsSeat()
-                ? 'Plans changed? Update your answer on the event page.'
-                : "Can't make it? Please cancel on the event page so someone else can have your seat.")
+            ->line(match (true) {
+                $event->asksWhoIsGoing() || ! $this->registration->state->holdsSeat() => 'Plans changed? Update your answer on the event page.',
+                $event->capacity === null => "Can't make it? Please cancel on the event page so we know how many to expect.",
+                default => "Can't make it? Please cancel on the event page so someone else can have your seat.",
+            })
             ->attachData(EventCalendar::for($event, $notifiable), EventCalendar::filename($event), ['mime' => 'text/calendar']);
     }
 }
