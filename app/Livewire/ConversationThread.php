@@ -8,7 +8,6 @@ use App\Models\LibraryItem;
 use App\Models\User;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
@@ -25,8 +24,6 @@ class ConversationThread extends Component
     use WithFileUploads;
 
     private const PAGE = 20;
-
-    private const PER_TEN_MINUTES = 15;
 
     #[Locked]
     public Model $subject;
@@ -67,18 +64,12 @@ class ConversationThread extends Component
             'body' => ['required_without:photos', 'string', 'max:'.Comment::MAX_LENGTH],
             'mentions.*' => ['integer'],
             'photos' => ['array', 'max:'.Comment::MAX_PHOTOS, ...(LibraryItem::acceptsFiles() ? [] : ['prohibited'])],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:15360', 'dimensions:max_width=6000,max_height=6000'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:15360', 'dimensions:max_width='.Comment::MAX_PHOTO_PIXELS.',max_height='.Comment::MAX_PHOTO_PIXELS],
         ], [
             'body.required_without' => 'Write something first.',
             'photos.max' => 'You can add up to '.Comment::MAX_PHOTOS.' photos.',
             'photos.*.dimensions' => 'That photo is too large. Please send one under 6000 pixels wide.',
         ]);
-
-        $key = "comment:{$user->getKey()}";
-
-        if (RateLimiter::tooManyAttempts($key, self::PER_TEN_MINUTES)) {
-            throw ValidationException::withMessages(['body' => 'That is a lot at once. Please wait a few minutes.']);
-        }
 
         try {
             $comment = Conversation::about($this->subject)->post($user, $this->body, $this->mentions, array_map($this->localCopy(...), $this->photos));
@@ -86,7 +77,6 @@ class ConversationThread extends Component
             throw ValidationException::withMessages(['body' => $exception->getMessage()]);
         }
 
-        RateLimiter::hit($key, 600);
         $this->shown++;
         $this->reset('body', 'mentions', 'photos');
         $this->subject->unsetRelation('conversation');

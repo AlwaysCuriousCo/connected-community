@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\Comment;
+use App\Models\LibraryItem;
+use App\Models\User;
+use App\Notifications\ReplyNotPosted;
+use App\Support\EmailReply;
+use App\Support\ReplyAddress;
+use DomainException;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+
+/**
+ * Turn an email somebody sent to their reply address into a comment. The
+ * webhook only says that it arrived, so the text is fetched here.
+ */
+class PostEmailReply implements ShouldBeUnique, ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 5;
+
+    /** @var array<int, int> */
+    public array $backoff = [30, 120, 600, 3600];
+
+    /** Smaller images are logos in signatures. */
+    private const MIN_PHOTO_BYTES = 30_000;
+
+    private const MAX_PHOTO_BYTES = 15_000_000;
+
+    /**
+     * @param  array<int, string>  $addresses
+     */
+    public function __construct(public string $emailId, public array $addresses)
+    {
+        $this->afterCommit();
+    }
+
+    public function uniqueId(): string
+    {
+        return $this->emailId;
+    }
+
+    public function handle(): void
+    {
+        $target = ReplyAddress::find($this->addresses);
+
+        if ($target === null || Comment::query()->where('inbound_id', $this->emailId)->exists()) {
+            return;
+        }
+
+        ['conversation' => $conversation, 'user' => $user] = $target;
+        $email = $this->resend()->get("emails/receiving/{$this->emailId}")->throw()->json();
+
+        // Out-of-office messages, and mail systems saying ours did not arrive.
+        if ($this->isAutomatic($email)) {
+            return;
+        }
+
+        if (! $this->isFrom($email, $user)) {
+            $this->explain($user, 'It came from a different address than the one on your account.');
+
+            return;
+        }
+
+        $text = EmailReply::text($email['text'] ?? null, $email['html'] ?? null);
+        $photos = $this->photos();
+
+        if ($text === '' && $photos === []) {
+            $this->explain($user, 'We found no text above the email you answered. Please write your answer at the top.');
+
+            return;
+        }
+
+        if (Str::length($text) > Comment::MAX_LENGTH) {
+            $this->explain($user, 'It is longer than '.number_format(Comment::MAX_LENGTH).' characters.');
+
+            return;
+        }
+
+        try {
+            $conversation->post($user, $text, photos: $photos, inboundId: $this->emailId);
+        } catch (DomainException $exception) {
+            $this->explain($user, $exception->getMessage());
+        } finally {
+            array_map(unlink(...), $photos);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $email
+     */
+    private function isFrom(array $email, User $user): bool
+    {
+        preg_match('/<([^<>]+)>\s*$|^([^<>\s]+)$/', trim((string) ($email['from'] ?? '')), $match);
+
+        return Str::lower(($match[1] ?? '') ?: ($match[2] ?? '')) === Str::lower($user->email);
+    }
+
+    /**
+     * @param  array<string, mixed>  $email
+     */
+    private function isAutomatic(array $email): bool
+    {
+        $headers = array_change_key_case((array) ($email['headers'] ?? []));
+        $value = fn (string $name): string => Str::lower(is_string($headers[$name] ?? null) ? $headers[$name] : '');
+
+        return ! in_array($value('auto-submitted'), ['', 'no'], true)
+            || in_array($value('precedence'), ['bulk', 'junk', 'list', 'auto_reply'], true)
+            || $value('x-autoreply') !== ''
+            || $value('x-auto-response-suppress') === 'all'
+            || $value('return-path') === '<>';
+    }
+
+    /**
+     * @return array<int, string> paths of downloaded files
+     */
+    private function photos(): array
+    {
+        if (! LibraryItem::acceptsFiles()) {
+            return [];
+        }
+
+        return collect($this->resend()->get("emails/receiving/{$this->emailId}/attachments")->throw()->json('data'))
+            ->filter(fn (array $file): bool => in_array($file['content_type'] ?? null, ['image/jpeg', 'image/png', 'image/webp'], true)
+                && (int) ($file['size'] ?? 0) >= self::MIN_PHOTO_BYTES
+                && (int) ($file['size'] ?? 0) <= self::MAX_PHOTO_BYTES)
+            ->take(Comment::MAX_PHOTOS)
+            ->map(function (array $file): ?string {
+                $path = tempnam(sys_get_temp_dir(), 'reply');
+                file_put_contents($path, Http::timeout(30)->get($file['download_url'])->throw()->body());
+                $size = @getimagesize($path);
+
+                if ($size && max($size[0], $size[1]) <= Comment::MAX_PHOTO_PIXELS) {
+                    return $path;
+                }
+
+                unlink($path);
+
+                return null;
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function resend(): PendingRequest
+    {
+        return Http::baseUrl('https://api.resend.com')->withToken((string) config('services.resend.key'))->acceptJson()->timeout(15);
+    }
+
+    /** Silence would leave them thinking everyone read it. At most a few a day, in case two machines answer each other. */
+    private function explain(User $user, string $reason): void
+    {
+        RateLimiter::attempt("reply-not-posted:{$user->getKey()}", 3, fn () => $user->notify(new ReplyNotPosted($reason)), 86400);
+    }
+}
