@@ -89,7 +89,7 @@ A list is worked out when someone reads or the email goes out, so a new communit
 
 ## Conversations
 
-With **Conversations** switched on, members can talk below each event, news item and resource. A conversation has no privacy of its own: whoever can open the page can read and write there, except guests, who are asked to sign in. Everyone signed up for an event follows its conversation, and so does anyone who writes. Community managers hear about the first comment in each one. They can delete comments and close a conversation; location managers can do that for their events.
+With **Conversations** switched on, members can talk below each event, news item and resource. A conversation has no privacy of its own: whoever can open the page can read and write there, except guests, who are asked to sign in. Private messages to certain people have none, because an answer would show who else got it. Everyone signed up for an event follows its conversation, and so does anyone who writes. Community managers hear about the first comment in each one. They can delete comments and close a conversation; location managers can do that for their events.
 
 Photos are made smaller and lose their location data. They are stored on the `RESOURCES_DISK`, and only comments without photos are possible when that is not set.
 
