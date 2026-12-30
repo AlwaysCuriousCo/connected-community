@@ -80,7 +80,7 @@ class EventsTable
                     ->visible(fn ($record): bool => (bool) $record->published_at),
                 Action::make('duplicate')
                     ->icon(Heroicon::OutlinedSquare2Stack)
-                    ->modalDescription('Copies everything except registrations. The copy stays a draft until you publish it.')
+                    ->modalDescription('Copies everything except who signed up. The copy stays a draft until you publish it.')
                     ->modalSubmitActionLabel('Create draft')
                     ->modalWidth('md')
                     ->fillForm(fn (Event $record): array => [

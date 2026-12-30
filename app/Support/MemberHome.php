@@ -7,6 +7,7 @@ use App\Models\Announcement;
 use App\Models\Comment;
 use App\Models\Conversation;
 use App\Models\Event;
+use App\Models\HelpSlot;
 use App\Models\Post;
 use App\Models\PrivateConversation;
 use App\Models\User;
@@ -29,6 +30,16 @@ final readonly class MemberHome
 
         return $upcoming()->whereHas('registrations', fn (Builder $query) => $query->whereBelongsTo($this->user)->whereState('state', Confirmed::class))->first()
             ?? $upcoming()->first();
+    }
+
+    /**
+     * Jobs at coming events that nobody took on yet.
+     *
+     * @return Collection<int, HelpSlot>
+     */
+    public function handsNeeded(): Collection
+    {
+        return HelpSlot::openFor($this->user)->limit(3)->get()->toBase();
     }
 
     /** @return Collection<int, Announcement> */

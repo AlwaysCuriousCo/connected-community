@@ -4,7 +4,9 @@ namespace App\Console\Commands;
 
 use App\Models\Event;
 use App\Models\Registration;
+use App\Models\User;
 use App\Notifications\EventReminder;
+use App\Notifications\HelperNotice;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Maybe;
 use Illuminate\Console\Command;
@@ -14,7 +16,7 @@ class SendEventReminders extends Command
 {
     protected $signature = 'events:send-reminders';
 
-    protected $description = 'Email everyone coming to an event that starts within a day, once per start time';
+    protected $description = 'Email everyone coming to an event that starts within a day, and helpers a day earlier, once per start time';
 
     /**
      * Only queues. EventReminder decides at the moment of sending whether the
@@ -45,6 +47,26 @@ class SendEventReminders extends Command
                     report($exception);
                     $failed++;
                 }
+            });
+
+        // Whoever helps hears earlier. HelperNotice skips those who were reminded already.
+        Event::query()->published()->upcoming()
+            ->whereNull('cancelled_at')
+            ->where('starts_at', '<=', now()->addHours(Event::HELP_REMINDER_HOURS))
+            ->get()
+            ->each(function (Event $event) use (&$queued, &$failed): void {
+                User::query()->whereIn('id', $event->helpOffers()
+                    ->where(fn ($query) => $query->whereNull('reminded_for')->orWhere('reminded_for', '!=', $event->starts_at))
+                    ->select('help_offers.user_id'))
+                    ->eachById(function (User $user) use ($event, &$queued, &$failed): void {
+                        try {
+                            $user->notify(new HelperNotice($event, HelperNotice::REMINDER));
+                            $queued++;
+                        } catch (Throwable $exception) {
+                            report($exception);
+                            $failed++;
+                        }
+                    });
             });
 
         $this->info("Queued {$queued} reminder(s).");

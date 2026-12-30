@@ -8,7 +8,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 2. **Attach a public storage bucket** and make it the default disk. Uploaded logos, covers and page images follow `FILESYSTEM_DISK`; set `MEDIA_DISK` only to send them somewhere else.
 3. **Attach a second, private storage bucket** and set `RESOURCES_DISK` to its disk name. Files in the resources library go there, because some are for members only. Never point it at the public bucket. Until it is set, the library takes links only. Then upload a large file once: the library allows 50 MB, and the host's own upload limit or the bucket's CORS rules may stop it sooner.
 4. **Run a queue worker.** Sign-up verification and "Forgot password" emails are queued and are not sent without one, and neither are event confirmations and reminders.
-5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published. Every five minutes, `events:fill-seats` gives free seats to people on the waitlist, for seats added while an event was waiting to be published. If **Event follow-ups** is on, it writes to people the morning after an event.
+5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event, and helpers a day earlier. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published. Every five minutes, `events:fill-seats` gives free seats to people on the waitlist, for seats added while an event was waiting to be published. If **Event follow-ups** is on, it writes to people the morning after an event.
 6. **Set the environment variables** below.
 
 | Variable | Example | What it does |
@@ -124,6 +124,12 @@ With **Reactions** switched on, one tap on a comment or a post says *Nice work* 
 With **Polls** switched on, a news item, a private message, an event or a member's post can ask one question with two to ten answers. Members see the results after they answered; organizers can always look. A poll can leave names out, which cannot be undone once people answered, and a message for certain people never shows names. When the news item is emailed, each answer is a link that opens the page with that answer filled in, and one tap sends it. Opening the link alone does not vote, because mail scanners open links too.
 
 In code, add the `HasPoll` concern to a model that has a conversation, `PollFields::section()` to its form, and `<livewire:poll-box :subject="$record" />` to its page.
+
+## Help at events
+
+With **Help at events** switched on, an event in the Community panel gets a **Help wanted** tab. List what you need there, such as *Five-minute skill presenter*, *Bring a jig* or *Set-up crew* for three people. Members take something on from the event page. They get a confirmation with a calendar file, a reminder two days before, and an email when the event moves or is cancelled. When somebody drops out, the organizers hear and the job is open again. You can also put a member down yourself. Open jobs show on the member home page and in the weekly summary. Duplicating an event copies its jobs, not the people.
+
+Helping does not take a seat: someone who also comes to the event still registers.
 
 ## Messages between members
 

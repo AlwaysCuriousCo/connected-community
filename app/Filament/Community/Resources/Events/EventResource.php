@@ -5,6 +5,7 @@ namespace App\Filament\Community\Resources\Events;
 use App\Filament\Community\Resources\Events\Pages\CreateEvent;
 use App\Filament\Community\Resources\Events\Pages\EditEvent;
 use App\Filament\Community\Resources\Events\Pages\ListEvents;
+use App\Filament\Community\Resources\Events\RelationManagers\HelpSlotsRelationManager;
 use App\Filament\Community\Resources\Events\RelationManagers\RegistrationsRelationManager;
 use App\Filament\Community\Resources\Events\Schemas\EventForm;
 use App\Filament\Community\Resources\Events\Tables\EventsTable;
@@ -50,6 +51,7 @@ class EventResource extends Resource
     {
         return [
             RegistrationsRelationManager::class,
+            HelpSlotsRelationManager::class,
         ];
     }
 

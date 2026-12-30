@@ -59,6 +59,7 @@
 
             @if ($detailsVisible)
                 <livewire:poll-box :subject="$event" />
+                <livewire:help-wanted :event="$event" />
             @endif
 
             <x-event-resources :event="$event" />

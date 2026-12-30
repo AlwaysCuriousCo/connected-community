@@ -25,7 +25,7 @@ class EditEvent extends EditRecord
                 ->visible(fn (Event $record): bool => $record->isExpected())
                 ->modalHeading('Cancel this event?')
                 ->modalDescription(function (Event $record): string {
-                    $people = $record->peopleExpectingIt()->count();
+                    $people = $record->peopleExpectingIt()->pluck('user_id')->merge($record->helpOffers()->pluck('help_offers.user_id'))->unique()->count();
 
                     return ($people === 0 ? 'Nobody has signed up yet.' : "This emails {$people} ".Str::plural('person', $people).' who signed up.')
                         .' The page stays up and says the event is cancelled. This cannot be undone.';

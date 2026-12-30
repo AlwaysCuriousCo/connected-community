@@ -4,8 +4,8 @@ namespace App\Notifications;
 
 use App\Models\Registration;
 use App\Models\User;
+use App\Notifications\Concerns\DescribesEvent;
 use App\Support\EventCalendar;
-use App\Support\EventTimes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -16,7 +16,7 @@ use Illuminate\Notifications\Notification;
  */
 abstract class RegistrationNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use DescribesEvent, Queueable;
 
     public bool $deleteWhenMissingModels = true;
 
@@ -66,13 +66,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
      */
     protected function details(): array
     {
-        $event = $this->registration->event;
-
-        return [
-            'starts_at' => $event->starts_at->toDateTimeString(),
-            'ends_at' => $event->ends_at?->toDateTimeString(),
-            'location_id' => $event->location_id,
-        ];
+        return $this->detailsOf($this->registration->event);
     }
 
     /**
@@ -136,29 +130,15 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
     public function toMail(User $notifiable): MailMessage
     {
         $event = $this->registration->event;
-        $showDetails = $event->detailsVisibleTo($notifiable);
-        $location = $event->locationVisibleTo($notifiable) ? $event->location : null;
-
-        $times = EventTimes::for($event, $notifiable);
-        $when = "{$times->day()}, {$times->hours()}";
-
-        if ($communityStart = $times->communityStart()) {
-            $when .= " (community time: {$communityStart})";
-        }
 
         $message = (new MailMessage)
             ->subject($this->subject())
             ->greeting("Hi {$notifiable->name},")
             ->line($this->intro());
 
-        $message->line("**When:** {$when}");
+        $this->describe($event, $message, $notifiable);
 
-        if ($location) {
-            $address = $location->mapUrl() ? "[{$location->address}]({$location->mapUrl()})" : null;
-            $message->line('**Where:** '.collect([$location->name, $address])->filter()->join(', '));
-        }
-
-        if ($showDetails && $event->stream_url) {
+        if ($event->detailsVisibleTo($notifiable) && $event->stream_url) {
             $message->line("**Live stream:** [Watch online]({$event->stream_url})");
         }
 
