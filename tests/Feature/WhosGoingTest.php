@@ -67,6 +67,19 @@ class WhosGoingTest extends TestCase
         Notification::assertSentTimes(EventReminder::class, 2);
     }
 
+    public function test_changing_your_mind_about_a_drop_in_event_does_not_move_the_old_waitlist(): void
+    {
+        Notification::fake();
+        $event = Event::factory()->withCapacity(1)->create();
+        $registration = $event->register(User::factory()->create());
+        $waiting = $event->register(User::factory()->create());
+        Event::query()->whereKey($event)->update(['capacity' => null, 'registration_open' => false]);
+
+        $registration->fresh()->cancel();
+
+        $this->assertTrue($waiting->fresh()->state->equals(Waitlisted::class));
+    }
+
     public function test_going_is_refused_where_registration_or_membership_is_needed(): void
     {
         $user = User::factory()->unverified()->create();
