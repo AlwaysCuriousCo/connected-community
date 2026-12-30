@@ -27,7 +27,7 @@ class Taxonomy extends Model
     use HasFactory;
 
     /** Query parameters the public pages already use, so no slug may take them. */
-    public const RESERVED_SLUGS = ['page'];
+    public const RESERVED_SLUGS = ['page', 'view', 'month'];
 
     protected $attributes = [
         'multiple' => true,
