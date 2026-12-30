@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class LocationResource extends Resource
@@ -24,6 +25,15 @@ class LocationResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Programs';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /** Location managers only find the locations they manage. */
+    public static function getEloquentQuery(): Builder
+    {
+        $user = auth()->user();
+
+        return parent::getEloquentQuery()
+            ->unless($user->managesCommunity(), fn (Builder $query) => $query->whereKey($user->managedLocations->modelKeys()));
+    }
 
     public static function form(Schema $schema): Schema
     {

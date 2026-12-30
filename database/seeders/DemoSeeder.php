@@ -27,8 +27,18 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        $hall = Location::factory()->create(['name' => 'Meeting Hall', 'address' => '123 Main St']);
-        $shop = Location::factory()->create(['name' => 'Guild Workshop', 'address' => '45 Park Rd']);
+        $hall = Location::factory()->public()->create(['name' => 'Meeting Hall', 'address' => '123 Main St']);
+        $shop = Location::factory()->public()->create([
+            'name' => 'Guild Workshop',
+            'address' => '45 Park Rd',
+            'description' => 'Our shared shop, with a lathe room, a bench room and parking behind the building.',
+            'links' => [['type' => 'website', 'url' => 'https://example.com'], ['type' => 'instagram', 'url' => 'https://instagram.com/example']],
+            'contact_phone' => '(555) 010-0123',
+            'contact_email' => 'shop@example.com',
+            'public_details' => ['description', 'links', 'contact_email'],
+        ]);
+        User::factory()->create(['name' => 'Lee Location', 'email' => 'location@example.com'])
+            ->managedLocations()->attach($shop);
 
         // The demo shows paid memberships, so it needs plans in either mode.
         $this->call(MembershipPlanSeeder::class);
