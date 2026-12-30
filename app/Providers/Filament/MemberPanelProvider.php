@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use AlwaysCurious\FilamentFluxTheme\FluxTheme;
+use App\Filament\Member\Auth\AcceptInvitation;
 use App\Filament\Member\Auth\EditProfile;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -15,6 +16,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class MemberPanelProvider extends PanelProvider
@@ -30,6 +32,8 @@ class MemberPanelProvider extends PanelProvider
             ->passwordReset()
             ->emailVerification()
             ->profile(EditProfile::class, isSimple: false)
+            ->livewireComponents([AcceptInvitation::class])
+            ->routes(fn () => Route::get('/invitation', AcceptInvitation::class)->middleware('signed')->name('invitation'))
             ->brandName(config('app.name').' · Members')
             ->viteTheme('resources/css/filament/theme.css')
             ->plugin(FluxTheme::make()->accent('amber'))
