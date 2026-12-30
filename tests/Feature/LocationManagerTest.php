@@ -77,6 +77,7 @@ class LocationManagerTest extends TestCase
         $this->get(LocationResource::getUrl('edit', ['record' => $this->other]))->assertNotFound();
         $this->get(LocationResource::getUrl('create'))->assertForbidden();
         $this->assertFalse($this->manager->can('delete', $this->mine));
+        Livewire::test(RegistrationsRelationManager::class, ['ownerRecord' => $foreign, 'pageClass' => EditEvent::class])->assertForbidden();
     }
 
     public function test_they_can_only_put_events_at_their_own_locations(): void
@@ -90,6 +91,11 @@ class LocationManagerTest extends TestCase
                 ->call('create')
                 ->assertHasFormErrors(['location_id']);
         }
+
+        // Sent directly, as if the hidden "+" button had been clicked.
+        Livewire::test(CreateEvent::class)
+            ->call('mountAction', 'createOption', [], ['schemaComponent' => 'form.location_id'])
+            ->assertSet('mountedActions', []);
 
         Livewire::test(CreateEvent::class)
             ->fillForm([...$data, 'location_id' => $this->mine->id])
@@ -125,6 +131,11 @@ class LocationManagerTest extends TestCase
             ->fillForm(['managers' => [$this->manager->id, $colleague->id]])
             ->call('save')
             ->assertHasNoFormErrors();
+
+        // The control for the refusal above: the same call opens the form for staff.
+        Livewire::test(CreateEvent::class)
+            ->call('mountAction', 'createOption', [], ['schemaComponent' => 'form.location_id'])
+            ->assertCount('mountedActions', 1);
 
         $this->assertTrue($colleague->fresh()->managesLocation($this->mine->id));
     }

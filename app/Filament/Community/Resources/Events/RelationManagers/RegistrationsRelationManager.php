@@ -23,6 +23,13 @@ class RegistrationsRelationManager extends RelationManager
 {
     protected static string $relationship = 'registrations';
 
+    public function mount(): void
+    {
+        Gate::authorize('update', $this->getOwnerRecord());
+
+        parent::mount();
+    }
+
     /** Recheck on every action: the page may have been open since before they lost the location. */
     public function hydrate(): void
     {
