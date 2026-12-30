@@ -12,7 +12,7 @@ class HomeController extends Controller
     public function __invoke(): View
     {
         return view('public.home', [
-            'events' => Event::published()->upcoming()->with(['location', 'media'])->limit(4)->get(),
+            'events' => Event::published()->upcoming()->with(['location', 'media', 'terms'])->limit(4)->get(),
             'announcements' => Announcement::published()->where('is_public', true)->with('media')->latest('published_at')->limit(3)->get(),
         ]);
     }

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Admin\Resources\Users\Schemas;
 
+use App\Enums\TaxonomySubject;
+use App\Models\Taxonomy;
 use App\Models\User;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
@@ -55,10 +57,13 @@ class UserInfolist
                             ->placeholder('Not filled in'),
                         TextEntry::make('location')
                             ->placeholder('Not filled in'),
-                        TextEntry::make('skills.name')
-                            ->label('Skills')
-                            ->badge()
-                            ->placeholder('None'),
+                        ...Taxonomy::for(TaxonomySubject::Members)->map(
+                            fn (Taxonomy $taxonomy): TextEntry => TextEntry::make("taxonomy_{$taxonomy->slug}")
+                                ->label($taxonomy->fieldLabel())
+                                ->state(fn (User $record): array => $record->termsIn($taxonomy)->pluck('name')->all())
+                                ->badge()
+                                ->placeholder('None'),
+                        ),
                         IconEntry::make('directory_visible')
                             ->label('Shown in member directory')
                             ->boolean(),

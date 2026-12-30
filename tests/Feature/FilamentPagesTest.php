@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Enums\TaxonomySubject;
 use App\Filament\Admin\Resources\Users\Pages\ListUsers;
 use App\Filament\Admin\Resources\Users\UserResource;
 use App\Models\Event;
+use App\Models\Taxonomy;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Filament\Facades\Filament;
@@ -47,7 +49,7 @@ class FilamentPagesTest extends TestCase
         }
     }
 
-    public function test_clicking_a_row_in_the_user_list_opens_the_view_page(): void
+    public function test_clicking_a_row_in_the_user_list_opens_a_view_page_with_their_terms(): void
     {
         $this->seed(DatabaseSeeder::class);
         Filament::setCurrentPanel('admin');
@@ -57,6 +59,10 @@ class FilamentPagesTest extends TestCase
         $table = Livewire::test(ListUsers::class)->instance()->getTable();
 
         $this->assertSame(UserResource::getUrl('view', ['record' => $user]), $table->getRecordUrl($user));
+
+        $skills = Taxonomy::for(TaxonomySubject::Members)->first();
+        $user->syncTerms($skills, [$skills->termNamed('Marquetry')->getKey()]);
+        $this->get(UserResource::getUrl('view', ['record' => $user]))->assertOk()->assertSee('Marquetry');
     }
 
     public function test_the_member_profile_page_renders(): void

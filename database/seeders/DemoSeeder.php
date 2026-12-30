@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\AnnouncementType;
-use App\Enums\EventCategory;
 use App\Enums\Role;
 use App\Models\Announcement;
 use App\Models\Credential;
@@ -13,7 +12,7 @@ use App\Models\Location;
 use App\Models\Membership;
 use App\Models\MembershipPlan;
 use App\Models\Page;
-use App\Models\Skill;
+use App\Models\Taxonomy;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -42,7 +41,8 @@ class DemoSeeder extends Seeder
             ->assignRole(Role::Treasurer);
 
         $member = User::factory()->create(['name' => 'Morgan Member', 'email' => 'member@example.com', 'directory_visible' => true]);
-        $member->skills()->attach([Skill::named('CNC')->id, Skill::named('Woodturning')->id]);
+        $skills = Taxonomy::where('slug', 'skills')->firstOrFail();
+        $member->terms()->attach([$skills->termNamed('CNC')->id, $skills->termNamed('Woodturning')->id]);
         Membership::factory()->for($member)->for($basic, 'plan')->create();
         Credential::factory()->for($member)->create();
 
@@ -50,17 +50,15 @@ class DemoSeeder extends Seeder
             Membership::factory()->for($user)->for($basic, 'plan')->create();
         });
 
-        Event::factory()->create([
+        Event::factory()->inCategory('meeting')->create([
             'title' => 'Monthly Membership Meeting',
-            'category' => EventCategory::Meeting,
             'starts_at' => now()->addDays(8)->setTime(18, 45),
             'location_id' => $hall->id,
             'registration_open' => false,
         ]);
 
-        Event::factory()->withCapacity(8)->create([
+        Event::factory()->withCapacity(8)->inCategory('class')->create([
             'title' => 'Beginners Woodworking Class',
-            'category' => EventCategory::Course,
             'starts_at' => now()->addDays(4)->setTime(9, 0),
             'ends_at' => now()->addDays(4)->setTime(15, 0),
             'location_id' => $shop->id,
@@ -68,16 +66,14 @@ class DemoSeeder extends Seeder
             'requires_safety_class' => true,
         ]);
 
-        Event::factory()->membersOnly()->create([
+        Event::factory()->membersOnly()->inCategory('open_shop')->create([
             'title' => 'Open Shop',
-            'category' => EventCategory::OpenShop,
             'starts_at' => now()->addDays(10)->setTime(9, 0),
             'location_id' => $shop->id,
         ]);
 
-        Event::factory()->withCapacity(20)->create([
+        Event::factory()->withCapacity(20)->inCategory('service')->create([
             'title' => 'Toy Program Build Day',
-            'category' => EventCategory::Service,
             'starts_at' => now()->addDays(15)->setTime(10, 0),
             'location_id' => $shop->id,
         ]);

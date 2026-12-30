@@ -45,7 +45,7 @@ class DirectoryResource extends Resource
         return parent::getEloquentQuery()
             ->select(['users.id', 'users.name', 'users.bio', 'users.location'])
             ->inDirectory()
-            ->with(['skills', 'media']);
+            ->with(['terms', 'media']);
     }
 
     public static function table(Table $table): Table

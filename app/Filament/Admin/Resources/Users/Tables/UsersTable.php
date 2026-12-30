@@ -2,10 +2,12 @@
 
 namespace App\Filament\Admin\Resources\Users\Tables;
 
+use App\Enums\TaxonomySubject;
 use App\Filament\Admin\Resources\Users\Actions\ImpersonateAction;
 use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
 use App\Filament\Admin\Resources\Users\Actions\SendInvitationAction;
 use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
+use App\Filament\Tables\TaxonomyTable;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -16,12 +18,14 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class UsersTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('terms'))
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
@@ -53,12 +57,10 @@ class UsersTable
                 TextColumn::make('location')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('skills.name')
-                    ->label('Skills')
-                    ->badge()
-                    ->limitList(3)
-                    ->toggleable(isToggledHiddenByDefault: true)
-                    ->searchable(),
+                ...array_map(
+                    fn (TextColumn $column): TextColumn => $column->limitList(3)->toggleable(isToggledHiddenByDefault: true),
+                    TaxonomyTable::columns(TaxonomySubject::Members),
+                ),
                 IconColumn::make('directory_visible')
                     ->label('In directory')
                     ->toggleable(isToggledHiddenByDefault: true)
@@ -71,6 +73,7 @@ class UsersTable
                 TernaryFilter::make('suspended_at')
                     ->label('Suspended')
                     ->nullable(),
+                ...TaxonomyTable::filters(TaxonomySubject::Members),
             ])
             ->recordActions([
                 // Clicking a row opens the view page: Filament's default once a resource has one.
