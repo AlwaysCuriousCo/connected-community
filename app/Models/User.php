@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CredentialType;
+use App\Enums\MembershipMode;
 use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -45,10 +46,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
 
     /**
      * Panels bypass the web middleware group, so this is the one place
-     * panel access is decided. The member panel is open to any user.
+     * panel access is decided. The member panel is open to any user, and
+     * finance is closed to everyone while the community collects no dues.
      */
     public function canAccessPanel(Panel $panel): bool
     {
+        if ($panel->getId() === 'finance' && ! MembershipMode::chargesDues()) {
+            return false;
+        }
+
         $roles = Role::panels()[$panel->getId()] ?? null;
 
         return $roles === null || $this->hasAnyRole($roles);
@@ -112,9 +118,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
         return $this->hasMany(ShopVisit::class);
     }
 
+    /**
+     * The one definition of membership; see MembershipMode.
+     */
     public function isMember(): bool
     {
-        return (bool) $this->currentMembership?->isActive();
+        return match (MembershipMode::current()) {
+            MembershipMode::Account => $this->hasVerifiedEmail(),
+            MembershipMode::Paid => (bool) $this->currentMembership?->isActive(),
+        };
     }
 
     public function hasValidCredential(CredentialType $type): bool
