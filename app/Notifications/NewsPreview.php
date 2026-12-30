@@ -20,6 +20,12 @@ class NewsPreview extends NewsPublished
         return true;
     }
 
+    /** The editor still gets the real one. */
+    public function afterSending(User $notifiable, string $channel, mixed $response): void
+    {
+        //
+    }
+
     protected function title(User $notifiable): string
     {
         return '[Preview] '.parent::title($notifiable);

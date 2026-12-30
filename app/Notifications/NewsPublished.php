@@ -7,6 +7,7 @@ use App\Models\Announcement;
 use App\Models\User;
 use App\Support\MailText;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Cache;
 
 class NewsPublished extends CommunityNotification
 {
@@ -33,6 +34,22 @@ class NewsPublished extends CommunityNotification
     protected function url(User $notifiable): string
     {
         return route('news.show', $this->announcement);
+    }
+
+    /** Published again after being taken back halfway: only people it had not reached yet get it. */
+    public function shouldSend(User $notifiable, string $channel): bool
+    {
+        return parent::shouldSend($notifiable, $channel) && ! Cache::has($this->sentKey($notifiable, $channel));
+    }
+
+    public function afterSending(User $notifiable, string $channel, mixed $response): void
+    {
+        Cache::put($this->sentKey($notifiable, $channel), true, now()->addDays(90));
+    }
+
+    private function sentKey(User $notifiable, string $channel): string
+    {
+        return "news-sent:{$this->announcement->getKey()}:{$notifiable->getKey()}:{$channel}";
     }
 
     protected function isStillWanted(User $notifiable): bool
