@@ -2,7 +2,7 @@
     $backgrounds = [
         'none' => '',
         'brand' => 'bg-brand-50 dark:bg-zinc-800',
-        'accent' => 'bg-teal-50 dark:bg-zinc-800',
+        'accent' => 'bg-forest-50 dark:bg-zinc-800',
         'stone' => 'bg-zinc-100 dark:bg-zinc-800/60',
         'dark' => 'bg-brand-900',
     ];

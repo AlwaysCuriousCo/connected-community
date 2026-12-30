@@ -53,6 +53,8 @@ class CommunityPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+            ])
+            // After the theme plugin, so the community's own shades win.
+            ->colors(['primary' => config('brand.colors.forest')]);
     }
 }
