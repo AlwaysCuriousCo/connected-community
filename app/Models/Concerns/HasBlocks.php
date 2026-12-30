@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Models\Page;
+use App\Support\SampleContent;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -180,14 +181,26 @@ trait HasBlocks
     }
 
     /**
+     * The blocks without leftover sample content, for anyone who cannot edit them.
+     *
+     * @return array<int, array{type: string, data?: array<string, mixed>}>
+     */
+    public function visibleBlocks(): array
+    {
+        return SampleContent::without($this->blocks ?? [], $this);
+    }
+
+    /**
      * First paragraph of prose anywhere in the block tree, trimmed to a
      * meta-description length, so a built page is never described by the
      * site default alone.
      */
     public function blockSummary(): ?string
     {
+        $blocks = $this->visibleBlocks();
+
         foreach (['text', 'callout', 'show_more'] as $type) {
-            foreach (self::blocksOfType($this->blocks ?? [], $type) as $block) {
+            foreach (self::blocksOfType($blocks, $type) as $block) {
                 $text = Str::squish(strip_tags((string) ($block['data']['content'] ?? '')));
 
                 if ($text !== '') {
@@ -205,8 +218,10 @@ trait HasBlocks
      */
     public function blockImageUrl(): ?string
     {
+        $blocks = $this->visibleBlocks();
+
         foreach (['hero', 'image'] as $type) {
-            foreach (self::blocksOfType($this->blocks ?? [], $type) as $block) {
+            foreach (self::blocksOfType($blocks, $type) as $block) {
                 if ($media = $this->blockMedia((string) ($block['data']['key'] ?? ''))->first()) {
                     return $media->hasGeneratedConversion('card') ? $media->getUrl('card') : $media->getUrl();
                 }

@@ -22,10 +22,12 @@
         <livewire:page-editor :page="$page" />
     @endcan
 
-    <article class="mx-auto {{ $page->isWide() ? 'max-w-6xl' : 'max-w-3xl' }} space-y-6 py-8">
-        @unless (($page->blocks[0]['type'] ?? null) === 'hero')
+    @php($editable = auth()->user()?->can('update', $page) ?? false)
+    @php($blocks = $editable ? ($page->blocks ?? []) : $page->visibleBlocks())
+    <article class="mx-auto {{ $page::isWide($blocks) ? 'max-w-6xl' : 'max-w-3xl' }} space-y-6 py-8">
+        @unless (($blocks[0]['type'] ?? null) === 'hero')
             <flux:heading size="xl" level="1">{{ $page->title }}</flux:heading>
         @endunless
-        <x-page-blocks :page="$page" :editable="auth()->user()?->can('update', $page) ?? false" />
+        <x-page-blocks :page="$page" :editable="$editable" />
     </article>
 </x-layouts.public>
