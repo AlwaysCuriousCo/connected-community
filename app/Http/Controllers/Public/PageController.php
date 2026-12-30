@@ -11,7 +11,7 @@ class PageController extends Controller
     /** Published pages are public; drafts are a preview for community managers and a 404 for everyone else. */
     public function __invoke(Page $page): View
     {
-        abort_unless($page->isPublished() || auth()->user()?->managesCommunity(), 404);
+        abort_unless($page->isPublished() || auth()->user()?->can('update', $page), 404);
 
         return view('pages.show', ['page' => $page]);
     }
