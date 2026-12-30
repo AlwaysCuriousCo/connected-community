@@ -17,6 +17,8 @@
             <div class="space-y-4 leading-relaxed [&_a]:underline [&_ul]:list-disc [&_ul]:ps-6">
                 {!! str($event->body)->sanitizeHtml() !!}
             </div>
+
+            <x-event-resources :event="$event" />
         </article>
 
         <aside class="space-y-4">

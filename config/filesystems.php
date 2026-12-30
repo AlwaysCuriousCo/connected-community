@@ -17,6 +17,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Resources Library Disk
+    |--------------------------------------------------------------------------
+    |
+    | Where files in the resources library are stored. Some are for members
+    | only, so this must be a private disk or bucket, never "public".
+    |
+    */
+
+    'resources' => env('RESOURCES_DISK', env('FILESYSTEM_DISK', 'local')),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |

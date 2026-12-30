@@ -73,6 +73,14 @@ class Event extends Model implements HasMedia
     }
 
     /**
+     * @return HasMany<LibraryItem, $this>
+     */
+    public function resources(): HasMany
+    {
+        return $this->hasMany(LibraryItem::class);
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     #[Scope]
