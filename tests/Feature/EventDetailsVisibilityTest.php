@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Location;
 use App\Models\Membership;
+use App\Models\Registration;
 use App\Models\User;
+use App\Notifications\EventCancelled;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Waitlisted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,6 +59,17 @@ class EventDetailsVisibilityTest extends TestCase
         foreach (self::SECRETS as $secret) {
             $response->assertDontSee($secret, escape: false);
         }
+    }
+
+    public function test_only_people_who_see_the_details_read_why_a_members_only_event_was_cancelled(): void
+    {
+        $event = $this->membersOnlyEvent();
+        $waiting = Registration::factory()->for($event)->create(['state' => Waitlisted::class]);
+        $event->cancel('The heater at the barn broke');
+
+        $this->get(route('events.show', $event))->assertSee('This event is cancelled')->assertDontSee('heater');
+        $this->assertStringNotContainsString('heater', (string) (new EventCancelled($waiting))->toMail($waiting->user)->render());
+        $this->actingAs($this->member())->get(route('events.show', $event))->assertSee('heater');
     }
 
     public function test_members_see_everything_with_the_address_linked_to_a_map(): void
