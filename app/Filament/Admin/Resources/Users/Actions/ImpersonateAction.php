@@ -13,7 +13,7 @@ final class ImpersonateAction
     public static function make(): Action
     {
         return Action::make('impersonate')
-            ->icon(Heroicon::OutlinedEye)
+            ->icon(Heroicon::OutlinedUserCircle)
             ->color('gray')
             ->requiresConfirmation()
             ->modalHeading(fn (User $record): string => "Use the site as {$record->name}?")

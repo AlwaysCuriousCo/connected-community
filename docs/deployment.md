@@ -38,7 +38,7 @@ In the Admin panel, **Users > Invite user** creates the account and emails a lin
 
 ## Seeing the site as a member
 
-In the Admin panel, **Users > Impersonate** signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
+In the Admin panel, open the actions menu on a row in **Users** and choose **Impersonate**. It signs you in as that person until you choose **Return to my account** in the bar at the bottom of the page, or sign out. Only the `admin` role can do this, and never to another admin or a suspended account. Changes you make are saved as theirs. Each start and end is written to the application log with both user ids.
 
 ## Settings in code
 
