@@ -33,6 +33,17 @@ final class TaxonomyTable
     }
 
     /**
+     * Finds records by the name of any of their terms, for tables that do not
+     * show the terms: ->searchable([TaxonomyTable::search(...)]).
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    public static function search(Builder $query, string $search): void
+    {
+        $query->whereHas('terms', fn (Builder $query) => $query->whereLike('terms.name', "%{$search}%"));
+    }
+
+    /**
      * Only taxonomies an admin offers as filters. Picking several terms finds
      * records with any of them. A taxonomy that hides empty terms offers only
      * those found in the table's own query, before search and filters.
