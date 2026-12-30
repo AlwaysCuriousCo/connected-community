@@ -2,6 +2,8 @@
 
 namespace App\Filament\Admin\Resources\Users\Pages;
 
+use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
+use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
 use App\Filament\Admin\Resources\Users\UserResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -13,6 +15,8 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            SuspendAction::make(),
+            RestoreAction::make(),
             DeleteAction::make(),
         ];
     }

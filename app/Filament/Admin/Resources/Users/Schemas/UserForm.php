@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Users\Schemas;
 
+use App\Filament\Forms\SkillsSelect;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -55,7 +56,7 @@ class UserForm
                         Textarea::make('bio')
                             ->rows(3),
                         TextInput::make('location'),
-                        TextInput::make('skills'),
+                        SkillsSelect::make(),
                         Toggle::make('directory_visible')
                             ->label('Show in member directory'),
                     ]),

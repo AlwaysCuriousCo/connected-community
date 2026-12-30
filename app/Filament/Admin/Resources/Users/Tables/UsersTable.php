@@ -2,12 +2,15 @@
 
 namespace App\Filament\Admin\Resources\Users\Tables;
 
+use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
+use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
 class UsersTable
@@ -29,6 +32,12 @@ class UsersTable
                     ->date()
                     ->placeholder('Unverified')
                     ->sortable(),
+                TextColumn::make('suspended_at')
+                    ->label('Suspended')
+                    ->date()
+                    ->badge()
+                    ->color('danger')
+                    ->sortable(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -38,19 +47,31 @@ class UsersTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('location')
-                    ->searchable(),
-                TextColumn::make('skills')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('skills.name')
+                    ->label('Skills')
+                    ->badge()
+                    ->limitList(3)
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
                 IconColumn::make('directory_visible')
+                    ->label('In directory')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->boolean(),
             ])
             ->filters([
                 SelectFilter::make('roles')
                     ->relationship('roles', 'name')
                     ->multiple(),
+                TernaryFilter::make('suspended_at')
+                    ->label('Suspended')
+                    ->nullable(),
             ])
             ->recordActions([
                 EditAction::make(),
+                SuspendAction::make(),
+                RestoreAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

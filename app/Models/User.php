@@ -11,18 +11,23 @@ use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'bio', 'location', 'skills', 'directory_visible'])]
+#[Fillable(['name', 'email', 'password', 'bio', 'location', 'directory_visible'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
@@ -40,15 +45,22 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'directory_visible' => 'boolean',
+            'suspended_at' => 'datetime',
         ];
     }
 
     /**
      * Panels bypass the web middleware group, so this is the one place
      * panel access is decided. The member panel is open to any user.
+     * Filament also checks this at sign-in and password reset, so a
+     * suspended user is refused there too.
      */
     public function canAccessPanel(Panel $panel): bool
     {
+        if ($this->isSuspended()) {
+            return false;
+        }
+
         $roles = Role::panels()[$panel->getId()] ?? null;
 
         return $roles === null || $this->hasAnyRole($roles);
@@ -67,6 +79,56 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
     public function getFilamentAvatarUrl(): ?string
     {
         return $this->getFirstMediaUrl('avatar', 'thumb') ?: null;
+    }
+
+    /**
+     * People other members may look up: opted in, verified, not suspended.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function inDirectory(Builder $query): void
+    {
+        $query->where('directory_visible', true)
+            ->whereNotNull('email_verified_at')
+            ->whereNull('suspended_at');
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
+     * Shut the account without touching its history, and end any session
+     * or "remember me" login that is already open.
+     */
+    public function suspend(): void
+    {
+        $this->forceFill([
+            'suspended_at' => now(),
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))
+                ->table(config('session.table'))
+                ->where('user_id', $this->getKey())
+                ->delete();
+        }
+    }
+
+    public function reinstate(): void
+    {
+        $this->forceFill(['suspended_at' => null])->save();
+    }
+
+    /**
+     * @return BelongsToMany<Skill, $this>
+     */
+    public function skills(): BelongsToMany
+    {
+        return $this->belongsToMany(Skill::class);
     }
 
     /**
@@ -114,6 +176,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
 
     public function isMember(): bool
     {
+        if ($this->isSuspended()) {
+            return false;
+        }
+
         return (bool) $this->currentMembership?->isActive();
     }
 
