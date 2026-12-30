@@ -116,6 +116,23 @@ class Event extends Model implements HasMedia
     }
 
     /**
+     * Whether this user may see where the event is, what it involves and the
+     * live stream link. Guests only get the title and date of a members-only
+     * event. Anyone holding a seat keeps access if their membership lapses.
+     */
+    public function detailsVisibleTo(?User $user): bool
+    {
+        if (! $this->members_only) {
+            return true;
+        }
+
+        return $user !== null && ($user->isMember() || $this->registrations()
+            ->whereBelongsTo($user)
+            ->whereState('state', [Confirmed::class, Attended::class])
+            ->exists());
+    }
+
+    /**
      * Why this user cannot register, or null when they can.
      */
     public function ineligibilityReason(User $user): ?string

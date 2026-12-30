@@ -14,7 +14,12 @@
         <flux:text>
             {{ $event->starts_at->format('D, M j · g:i A') }}
             @if ($event->location)
-                <br>{{ $event->location->name }}
+                <br>
+                @if ($event->detailsVisibleTo(auth()->user()))
+                    {{ $event->location->name }}
+                @else
+                    {{ auth()->guest() ? 'Sign in to see the location' : 'Location shown to members' }}
+                @endif
             @endif
         </flux:text>
 
