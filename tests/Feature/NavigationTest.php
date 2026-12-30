@@ -115,7 +115,7 @@ class NavigationTest extends TestCase
             ->fillForm([
                 'title' => 'Logos', 'slug' => 'logos', 'status' => 'published', 'published_at' => now(),
                 'blocks' => [['type' => 'gallery', 'data' => ['key' => 'g', 'fit' => 'contain', 'items' => [
-                    ['key' => 'linked', 'image' => $image(), 'alt' => 'Linked', 'link' => 'https://example.com/sponsor'],
+                    ['key' => 'linked', 'image' => $image(), 'alt' => 'Linked', 'link' => 'HTTPS://example.com/sponsor'],
                     ['key' => 'plain', 'image' => $image(), 'alt' => 'Plain'],
                 ]]]],
             ])
@@ -126,7 +126,7 @@ class NavigationTest extends TestCase
 
         $this->get('/logos')->assertOk()
             ->assertSee('object-contain', false)
-            ->assertSee('href="https://example.com/sponsor"', false)
+            ->assertSee('href="HTTPS://example.com/sponsor"  target="_blank"', false)
             ->assertSee('href="'.$page->blockMedia('plain')->first()->getUrl().'"', false);
     }
 
