@@ -8,7 +8,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 2. **Attach a public storage bucket** and make it the default disk. Uploaded logos, covers and page images follow `FILESYSTEM_DISK`; set `MEDIA_DISK` only to send them somewhere else.
 3. **Attach a second, private storage bucket** and set `RESOURCES_DISK` to its disk name. Files in the resources library go there, because some are for members only. Never point it at the public bucket. Until it is set, the library takes links only. Then upload a large file once: the library allows 50 MB, and the host's own upload limit or the bucket's CORS rules may stop it sooner.
 4. **Run a queue worker.** Sign-up verification and "Forgot password" emails are queued and are not sent without one, and neither are event confirmations and reminders.
-5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published.
+5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published. If **Event follow-ups** is on, it writes to people the morning after an event.
 6. **Set the environment variables** below.
 
 | Variable | Example | What it does |

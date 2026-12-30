@@ -15,6 +15,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 class EventForm
 {
@@ -46,6 +47,11 @@ class EventForm
                         DateTimePicker::make('ends_at')
                             ->seconds(false)
                             ->after('starts_at'),
+                        Select::make('presenter_id')
+                            ->label('Presenter')
+                            ->relationship('presenter', 'name', fn (Builder $query) => $query->reachable())
+                            ->searchable()
+                            ->helperText('Optional. Their name shows on the event page.'),
                         Textarea::make('summary')
                             ->rows(2)
                             ->columnSpanFull(),

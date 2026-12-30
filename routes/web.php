@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
+Route::get('/events/past', [EventController::class, 'index'])->name('events.past');
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 Route::get('/events/{event}/calendar.ics', [EventController::class, 'calendar'])->name('events.calendar');
 

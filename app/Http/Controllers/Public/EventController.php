@@ -20,6 +20,8 @@ class EventController extends Controller
      */
     public function index(Request $request): View
     {
+        $showsPast = $request->routeIs('events.past');
+
         $taxonomies = Taxonomy::for(TaxonomySubject::Events)
             ->where('show_in_filters', true)
             ->load('terms')
@@ -32,13 +34,15 @@ class EventController extends Controller
             ->filter();
 
         return view('public.events.index', [
-            'events' => Event::published()->upcoming()
+            'events' => Event::published()
+                ->when($showsPast, fn ($query) => $query->past(), fn ($query) => $query->upcoming())
                 ->tap(fn ($query) => $selected->each(fn (Term $term) => $query->withAnyTerm($term->id)))
                 ->with(['location', 'media', 'terms'])
                 ->paginate(12)
                 ->withQueryString(),
             'taxonomies' => $taxonomies,
             'selected' => $selected,
+            'showsPast' => $showsPast,
         ]);
     }
 

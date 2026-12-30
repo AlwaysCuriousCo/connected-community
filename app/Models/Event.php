@@ -26,12 +26,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 
-#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at'])]
+#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at', 'presenter_id'])]
 class Event extends Model implements HasMedia
 {
     /** @use HasFactory<EventFactory> */
@@ -54,6 +55,7 @@ class Event extends Model implements HasMedia
             'registration_open' => 'boolean',
             'published_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'recap_invited_at' => 'datetime',
         ];
     }
 
@@ -108,6 +110,16 @@ class Event extends Model implements HasMedia
     }
 
     /**
+     * Who is leading or presenting, when that is a member.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function presenter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'presenter_id');
+    }
+
+    /**
      * @return HasMany<Registration, $this>
      */
     public function registrations(): HasMany
@@ -150,6 +162,31 @@ class Event extends Model implements HasMedia
     public function isExpected(): bool
     {
         return ! $this->isCancelled() && $this->published_at?->isPast() && $this->starts_at->isFuture();
+    }
+
+    /**
+     * Took place already, the latest first.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function past(Builder $query): void
+    {
+        $query->where('starts_at', '<', now())->whereNull('cancelled_at')->latest('starts_at');
+    }
+
+    /**
+     * People who were there: those checked in, or everyone with a seat when
+     * nobody took attendance.
+     *
+     * @return Collection<int, User>
+     */
+    public function peopleWhoCame(): Collection
+    {
+        $registrations = $this->registrations()->whereState('state', [Confirmed::class, Attended::class])->with('user')->get();
+        $checkedIn = $registrations->filter(fn (Registration $registration): bool => $registration->state->equals(Attended::class));
+
+        return ($checkedIn->isEmpty() ? $registrations : $checkedIn)->toBase()->pluck('user');
     }
 
     /**
@@ -208,7 +245,7 @@ class Event extends Model implements HasMedia
     {
         return DB::transaction(function () use ($startsAt, $title): self {
             // Read fresh so counts selected by a table query are not copied as columns.
-            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note']);
+            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note', 'recap_invited_at']);
             $copy->title = $title ?? $this->title;
             $copy->starts_at = $startsAt;
             $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;

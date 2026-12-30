@@ -1,6 +1,13 @@
-<x-layouts.public title="Events">
+@php($route = $showsPast ? 'events.past' : 'events.index')
+
+<x-layouts.public :title="$showsPast ? 'Past events' : 'Events'">
     <div class="py-8">
         <flux:heading size="xl" level="1">Events</flux:heading>
+
+        <flux:navbar class="mt-2 -ms-3">
+            <flux:navbar.item :href="route('events.index')" :current="! $showsPast" wire:navigate>Upcoming</flux:navbar.item>
+            <flux:navbar.item :href="route('events.past')" :current="$showsPast" wire:navigate>Past</flux:navbar.item>
+        </flux:navbar>
 
         @foreach ($taxonomies as $taxonomy)
             @php($current = $selected->get($taxonomy->slug))
@@ -10,9 +17,9 @@
                 @if ($taxonomies->count() > 1)
                     <flux:text class="font-medium">{{ $taxonomy->name }}</flux:text>
                 @endif
-                <flux:button size="sm" :variant="$current ? 'ghost' : 'primary'" :href="route('events.index', $others)" wire:navigate>All</flux:button>
+                <flux:button size="sm" :variant="$current ? 'ghost' : 'primary'" :href="route($route, $others)" wire:navigate>All</flux:button>
                 @foreach ($taxonomy->terms as $term)
-                    <flux:button size="sm" :variant="$term->is($current) ? 'primary' : 'ghost'" :href="route('events.index', [...$others, $taxonomy->slug => $term->slug])" wire:navigate>
+                    <flux:button size="sm" :variant="$term->is($current) ? 'primary' : 'ghost'" :href="route($route, [...$others, $taxonomy->slug => $term->slug])" wire:navigate>
                         {{ $term->name }}
                     </flux:button>
                 @endforeach
@@ -23,7 +30,7 @@
             @forelse ($events as $event)
                 <x-event-card :event="$event" />
             @empty
-                <flux:text>{{ $selected->isEmpty() ? 'No upcoming events.' : 'No upcoming events match these filters.' }}</flux:text>
+                <flux:text>{{ 'No '.($showsPast ? 'past' : 'upcoming').' events'.($selected->isEmpty() ? '' : ' match these filters').'.' }}</flux:text>
             @endforelse
         </div>
 

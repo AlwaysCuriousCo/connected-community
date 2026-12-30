@@ -17,12 +17,14 @@ enum Feature: string implements HasLabel
 {
     case Directory = 'directory';
     case Attendees = 'attendees';
+    case EventRecaps = 'event_recaps';
 
     public function getLabel(): string
     {
         return match ($this) {
             self::Directory => 'Member directory',
             self::Attendees => 'Who is going',
+            self::EventRecaps => 'Event follow-ups',
         };
     }
 
@@ -31,6 +33,7 @@ enum Feature: string implements HasLabel
         return match ($this) {
             self::Directory => 'Members can look up other members who chose to be listed.',
             self::Attendees => 'Members see who is coming on each event page, and can answer Going or Maybe to drop-in events. Only people listed in the directory are named.',
+            self::EventRecaps => 'The morning after an event, people who came are invited to share photos and what they learned, and the presenter is asked for slides.',
         };
     }
 
