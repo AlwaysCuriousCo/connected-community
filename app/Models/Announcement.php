@@ -66,7 +66,8 @@ class Announcement extends Model implements Feedable, HasMedia
     }
 
     /**
-     * The lists it goes to and is hidden from. Neither applies to public items.
+     * The lists it goes to and is hidden from, which wins for anyone in both.
+     * Neither applies to public items.
      *
      * @param  list<string>  $to
      * @param  list<string>  $hidden
@@ -77,9 +78,8 @@ class Announcement extends Model implements Feedable, HasMedia
             $this->lists()->delete();
 
             if (! $this->is_public) {
-                // Hidden wins when a list is in both.
                 $this->lists()->createMany([
-                    ...array_map(fn (string $list): array => ['list' => $list], array_values(array_unique(array_diff($to, $hidden)))),
+                    ...array_map(fn (string $list): array => ['list' => $list], array_values(array_unique($to))),
                     ...array_map(fn (string $list): array => ['list' => $list, 'hidden' => true], array_values(array_unique($hidden))),
                 ]);
             }

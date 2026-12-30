@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('announcement_id')->constrained()->cascadeOnDelete();
             $table->string('list')->comment('role:community_manager, plan:3 or user:12');
             $table->boolean('hidden')->default(false)->comment('true = leave this list out');
-            $table->unique(['announcement_id', 'list']);
+            $table->unique(['announcement_id', 'list', 'hidden']);
         });
     }
 
