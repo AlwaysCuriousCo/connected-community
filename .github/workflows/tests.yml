@@ -36,11 +36,14 @@ jobs:
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite
           coverage: none
 
+      - name: Authenticate with the private package repository
+        env:
+          PACKAGE_USERNAME: ${{ secrets.PACKAGE_PIPELINE_USERNAME }}
+          PACKAGE_PASSWORD: ${{ secrets.PACKAGE_PIPELINE_PASSWORD }}
+        run: composer config --global http-basic.packages.alwayscurious.cloud "$PACKAGE_USERNAME" "$PACKAGE_PASSWORD"
+
       - name: Install Composer dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
-        env:
-          # auth.json contents with the login for packages.alwayscurious.cloud (Flux Pro, Filament Flux theme).
-          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
 
       - name: Copy environment file
         run: cp .env.example .env
