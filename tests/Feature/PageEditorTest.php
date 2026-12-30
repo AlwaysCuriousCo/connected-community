@@ -98,6 +98,24 @@ class PageEditorTest extends TestCase
         $this->assertCount(1, $page->blockMedia('photo'));
     }
 
+    public function test_an_image_can_be_replaced_from_its_own_block(): void
+    {
+        $page = $this->page();
+        $old = $page->addMedia(UploadedFile::fake()->image('old.jpg'))->withCustomProperties(['block' => 'photo'])->toMediaCollection(Page::MEDIA_COLLECTION);
+
+        $editor = Livewire::actingAs($this->manager)->test(PageEditor::class, ['page' => $page])
+            ->mountAction('editBlock', ['key' => 'photo']);
+        $item = array_key_first($editor->get('mountedActions.0.data.blocks'));
+        $editor->set("mountedActions.0.data.blocks.{$item}.data.image", [])
+            ->set("mountedActions.0.data.blocks.{$item}.data.image", [UploadedFile::fake()->image('new.png')])
+            ->callMountedAction()
+            ->assertHasNoErrors();
+
+        $photos = $page->fresh()->blockMedia('photo');
+        $this->assertCount(1, $photos);
+        $this->assertNotSame($old->id, $photos->first()->id);
+    }
+
     public function test_a_block_deleted_meanwhile_is_not_brought_back(): void
     {
         $page = $this->page();
