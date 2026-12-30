@@ -2,6 +2,7 @@
 
 namespace App\Filament\Community\Resources\Pages\Support;
 
+use App\Enums\MembershipMode;
 use App\Models\Page;
 use App\Support\VideoEmbed;
 use Filament\Actions\Action;
@@ -714,9 +715,6 @@ class Blocks
     {
         return SpatieMediaLibraryFileUpload::make($name)
             ->collection(Page::MEDIA_COLLECTION)
-            // Filament defaults uploads to the app's (private) local disk;
-            // block images must be publicly servable under /storage.
-            ->disk('public')
             ->visibility('public')
             ->image()
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
@@ -807,7 +805,7 @@ class Blocks
     public static function plans(): Block
     {
         return Block::make('plans')
-            ->label(fn (?array $state) => self::itemLabel('Membership plans', $state['heading'] ?? null))
+            ->label(fn (?array $state) => self::itemLabel(MembershipMode::chargesDues() ? 'Membership plans' : 'Membership plans (hidden, no dues)', $state['heading'] ?? null))
             ->icon('heroicon-o-credit-card')
             ->schema([
                 self::blockKey(),

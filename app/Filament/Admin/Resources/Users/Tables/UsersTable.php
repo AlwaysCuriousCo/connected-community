@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\Users\Tables;
 
+use App\Filament\Admin\Resources\Users\Actions\SendInvitationAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -50,6 +51,7 @@ class UsersTable
                     ->multiple(),
             ])
             ->recordActions([
+                SendInvitationAction::make(),
                 EditAction::make(),
             ])
             ->toolbarActions([
