@@ -96,13 +96,16 @@ class StoryFeedTest extends TestCase
 
     public function test_older_stories_open_on_request(): void
     {
+        $this->seed(DatabaseSeeder::class);
+        $staff = $this->person('Casey')->assignRole(Role::CommunityManager);
+
         foreach (range(1, 16) as $number) {
             $this->travel(1)->minutes();
             $member = User::factory()->unverified()->create(['name' => "Member {$number}."]);
             $member->markEmailAsVerified();
         }
 
-        Livewire::actingAs($this->person('Casey'))->test(CommunityActivity::class)
+        Livewire::actingAs($staff)->test(CommunityActivity::class)
             ->assertSee(['Member 16.', 'Show more'])
             ->assertDontSee('Member 1.')
             ->call('showMore')
