@@ -81,11 +81,13 @@ class Announcement extends Model implements Feedable, HasMedia
     public function emailMembers(): bool
     {
         return DB::transaction(function (): bool {
-            if (static::query()->dueForEmail()->whereKey($this->getKey())->update(['emailed_at' => now()]) !== 1) {
+            $sentAt = now()->startOfSecond();
+
+            if (static::query()->dueForEmail()->whereKey($this->getKey())->update(['emailed_at' => $sentAt]) !== 1) {
                 return false;
             }
 
-            User::query()->reachable()->eachById(fn (User $user) => $user->notify(new NewsPublished($this)));
+            User::query()->reachable()->eachById(fn (User $user) => $user->notify(new NewsPublished($this, $sentAt)));
 
             return true;
         });
