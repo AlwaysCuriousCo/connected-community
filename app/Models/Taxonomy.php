@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * Event categories. Admins configure taxonomies in the admin panel;
  * community managers keep the terms in the community panel.
  */
-#[Fillable(['name', 'singular_name', 'slug', 'applies_to', 'multiple', 'required', 'members_can_add', 'show_in_filters', 'sort_order'])]
+#[Fillable(['name', 'singular_name', 'slug', 'applies_to', 'multiple', 'required', 'members_can_add', 'show_in_filters', 'hide_empty', 'sort_order'])]
 class Taxonomy extends Model
 {
     /** @use HasFactory<TaxonomyFactory> */
@@ -34,6 +34,7 @@ class Taxonomy extends Model
         'required' => false,
         'members_can_add' => false,
         'show_in_filters' => true,
+        'hide_empty' => false,
         'sort_order' => 0,
     ];
 
@@ -45,6 +46,7 @@ class Taxonomy extends Model
             'required' => 'boolean',
             'members_can_add' => 'boolean',
             'show_in_filters' => 'boolean',
+            'hide_empty' => 'boolean',
             'sort_order' => 'integer',
         ];
     }
@@ -101,6 +103,29 @@ class Taxonomy extends Model
     public function termNamed(string $name): Term
     {
         return $this->terms()->firstOrCreate(['normalized_name' => Term::normalize($name)], ['name' => $name]);
+    }
+
+    /**
+     * The terms to offer when filtering these records. With "hide empty" on,
+     * only terms that at least one of the records has, plus any in $keep so
+     * a filter in use never loses its label.
+     *
+     * @param  Builder<covariant Model>  $records
+     * @param  array<int|string>  $keep
+     * @return Collection<int, Term>
+     */
+    public function termsToFilter(Builder $records, array $keep = []): Collection
+    {
+        $model = $records->getModel();
+
+        return $this->terms()
+            ->when($this->hide_empty, fn (Builder $terms) => $terms->where(fn (Builder $terms) => $terms
+                ->whereKey($keep)
+                ->orWhereIn('terms.id', DB::table('termables')
+                    ->select('termables.term_id')
+                    ->where('termables.termable_type', $model->getMorphClass())
+                    ->whereIn('termables.termable_id', $records->clone()->reorder()->toBase()->select($model->getQualifiedKeyName())))))
+            ->get();
     }
 
     /** How many members or events use at least one of its terms. */

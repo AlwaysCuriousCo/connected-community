@@ -99,7 +99,12 @@ class TaxonomyResource extends Resource
                     ->label('Must be filled in'),
                 Toggle::make('show_in_filters')
                     ->label('Offer as a filter')
-                    ->default(true),
+                    ->default(true)
+                    ->live(),
+                Toggle::make('hide_empty')
+                    ->label('Hide empty items')
+                    ->visible(fn (Get $get): bool => (bool) $get('show_in_filters'))
+                    ->helperText('Filters leave out items that would find nothing. Forms still list every item, so an unused one can be picked.'),
                 Toggle::make('members_can_add')
                     ->label('Members can add missing ones')
                     ->visible(fn (Get $get): bool => self::subject($get('applies_to')) === TaxonomySubject::Members)
@@ -130,6 +135,9 @@ class TaxonomyResource extends Resource
                     ->boolean(),
                 IconColumn::make('show_in_filters')
                     ->label('Filter')
+                    ->boolean(),
+                IconColumn::make('hide_empty')
+                    ->label('Hides empty')
                     ->boolean(),
                 IconColumn::make('members_can_add')
                     ->label('Members can add')
