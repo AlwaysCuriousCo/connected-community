@@ -93,6 +93,10 @@ class PollTest extends TestCase
         $this->assertSame([$ids[0], $ids[1]], $post->poll->picksOf($member));
 
         $post->setPoll('Which?', "A\nB\nC");
+        $this->assertSame([$ids[0]], $post->poll->picksOf($member));
+        // A page from before the answers changed does not cost them their vote.
+        Livewire::actingAs($member)->test(PollBox::class, ['subject' => $post->fresh()])->set('pick', 999)->call('vote')->assertHasErrors('pick');
+        $this->assertSame([$ids[0]], $post->poll->picksOf($member));
         $post->poll->vote($member, $ids);
         $this->assertCount(1, $post->poll->picksOf($member));
 

@@ -286,6 +286,10 @@ class Event extends Model implements Feedable, HasMedia
             $copy->save();
             $copy->terms()->attach($this->terms()->pluck('terms.id'));
 
+            if ($this->poll) {
+                $copy->setPoll($this->poll->question, $this->poll->answers->pluck('label')->implode("\n"), $this->poll->is_multiple, $this->poll->is_anonymous);
+            }
+
             $this->getFirstMedia('cover')?->copy($copy, 'cover');
 
             return $copy;
