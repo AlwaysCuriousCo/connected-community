@@ -58,6 +58,10 @@
             @endif
 
             <x-event-resources :event="$event" />
+
+            @if (\App\Enums\Feature::Conversations->enabled())
+                <livewire:conversation-thread :subject="$event" />
+            @endif
         </article>
 
         <aside class="space-y-4">

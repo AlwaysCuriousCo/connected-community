@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Enums\NotificationTopic;
+use App\Models\Comment;
+use App\Models\User;
+use App\Support\MailText;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Str;
+
+class CommentPosted extends CommunityNotification
+{
+    public function __construct(public Comment $comment, public bool $isMention = false)
+    {
+        parent::__construct();
+    }
+
+    public function topic(): NotificationTopic
+    {
+        return $this->isMention ? NotificationTopic::Mentions : NotificationTopic::Conversations;
+    }
+
+    protected function title(User $notifiable): string
+    {
+        $verb = $this->isMention ? 'mentioned you in' : 'wrote in';
+
+        return "{$this->authorName()} {$verb} {$this->comment->conversation->subject->conversationTitle()}";
+    }
+
+    protected function excerpt(User $notifiable): ?string
+    {
+        return Str::limit($this->comment->body, 140) ?: 'Shared a photo';
+    }
+
+    protected function url(User $notifiable): string
+    {
+        return $this->membersUrl($this->comment->url());
+    }
+
+    /** Privacy follows the record, and people can stop following while this waits. */
+    protected function isStillWanted(User $notifiable): bool
+    {
+        $conversation = $this->comment->conversation;
+
+        return $conversation->isOpenTo($notifiable)
+            && ($this->isMention || $conversation->participants()->whereKey($notifiable)->wherePivotNotNull('muted_at')->doesntExist());
+    }
+
+    protected function compose(MailMessage $message, User $notifiable): MailMessage
+    {
+        $photos = $this->comment->getMedia('photos')->count();
+
+        $message->line("**{$this->authorName()}** wrote:");
+
+        if ($this->comment->body !== '') {
+            $message->line(MailText::plain($this->comment->body));
+        }
+
+        if ($photos) {
+            $message->line($photos === 1 ? 'With a photo.' : "With {$photos} photos.");
+        }
+
+        return $message->action('Read and answer', $this->url($notifiable));
+    }
+
+    private function authorName(): string
+    {
+        return $this->comment->author->name ?? 'A former member';
+    }
+}

@@ -1,4 +1,4 @@
-@props(['resource', 'showEvent' => true])
+@props(['resource', 'showEvent' => true, 'showConversation' => true])
 
 <flux:card class="flex h-full flex-col gap-2">
     <div class="flex flex-wrap items-center gap-2">
@@ -24,5 +24,9 @@
         <flux:text size="sm" class="mt-auto pt-2">
             From <flux:link :href="route('events.show', $resource->event)" wire:navigate>{{ $resource->event->title }}</flux:link>
         </flux:text>
+    @endif
+
+    @if ($showConversation && $resource->isApproved() && \App\Enums\Feature::Conversations->enabled())
+        <flux:link :href="route('resources.show', $resource)" wire:navigate class="text-sm">Talk about it</flux:link>
     @endif
 </flux:card>

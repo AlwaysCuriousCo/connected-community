@@ -362,6 +362,12 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
         };
     }
 
+    /** Whether they may talk with other members: a member, or staff, with an address we know is theirs. */
+    public function canTakePart(): bool
+    {
+        return $this->hasVerifiedEmail() && ($this->isMember() || $this->managesCommunity());
+    }
+
     public function hasValidCredential(CredentialType $type): bool
     {
         return $this->credentials()

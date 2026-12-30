@@ -76,6 +76,14 @@ In the Community panel, **News and messages** holds both. **Send a message** ope
 
 A list is worked out when someone reads or the email goes out, so a new community manager also sees older messages to community managers. `App\Support\MemberLists` is where to add another kind of list.
 
+## Conversations
+
+With **Conversations** switched on, members can talk below each event, news item and resource. A conversation has no privacy of its own: whoever can open the page can read and write there, except guests, who are asked to sign in. Everyone signed up for an event follows its conversation, and so does anyone who writes. Community managers hear about the first comment in each one. They can delete comments and close a conversation; location managers can do that for their events.
+
+Photos are made smaller and lose their location data. They are stored on the `RESOURCES_DISK`, and only comments without photos are possible when that is not set.
+
+In code, add the `HasConversation` concern to a model, fill in its three methods, and put `<livewire:conversation-thread :subject="$record" />` on its page.
+
 ## Changing or cancelling an event
 
 Changing the time or place of a published event emails everyone signed up, with a new calendar file. The email waits five minutes, so several saves in a row send one. Adding seats moves people up from the waitlist. **Cancel event** on the edit page tells everyone and keeps the page up; deleting an event tells nobody.

@@ -35,6 +35,14 @@ class ResourceController extends Controller
         ]);
     }
 
+    /** The page to talk about one item. */
+    public function show(Request $request, LibraryItem $resource): View
+    {
+        abort_unless($resource->isApproved() && $resource->isVisibleTo($request->user()), 404);
+
+        return view('public.resources.show', ['resource' => $resource]);
+    }
+
     /** Not found rather than forbidden, so a guest learns nothing about hidden files. */
     public function file(Request $request, LibraryItem $resource): StreamedResponse
     {
