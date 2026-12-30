@@ -71,6 +71,8 @@ class DuplicateEventTest extends TestCase
         $copy = $event->duplicate(Date::parse('2027-02-09 18:30'));
 
         $this->assertTrue($copy->poll->closes_at->equalTo($copy->starts_at->copy()->subDays(2)));
+        $soon = $event->duplicate(now()->addDay());
+        $this->assertTrue($soon->poll->closes_at->equalTo($soon->starts_at));
         $event->delete();
 
         $path = $copy->fresh()->getFirstMedia('cover')->getPathRelativeToRoot();
