@@ -54,7 +54,7 @@ class PostsTest extends TestCase
         $this->assertSame(['Oak table', 0], [$post->fresh()->title, $post->fresh()->getMedia('photos')->count()]);
 
         $this->actingAs(User::factory()->create())->get(route('posts.index'))->assertOk()->assertSee('Oak table');
-        Livewire::test(PostEditor::class, ['post' => $post])->assertForbidden();
+        Livewire::test(PostEditor::class, ['post' => $post])->assertNotFound();
         $this->actingAs(User::factory()->unverified()->create())->get(route('posts.show', $post))->assertNotFound();
         auth()->logout();
         $this->get(route('posts.index'))->assertRedirect();

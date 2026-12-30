@@ -24,6 +24,12 @@ abstract class CommunityNotification extends Notification implements ShouldQueue
 
     public bool $deleteWhenMissingModels = true;
 
+    /** Mail services have bad moments, and nothing sends these again later. */
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 600];
+
     /** Subclasses with their own constructor call this one. */
     public function __construct()
     {

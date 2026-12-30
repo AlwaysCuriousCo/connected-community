@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -21,8 +22,14 @@ return new class extends Migration
         });
 
         Schema::table('posts', function (Blueprint $table) {
+            // When members could first see it as a question, which can be after a review.
+            $table->timestamp('asked_at')->nullable();
             $table->timestamp('asked_again_at')->nullable();
         });
+
+        DB::table('posts')->whereNull('hidden_at')
+            ->whereIn('post_type_id', DB::table('post_types')->where('is_question', true)->select('id'))
+            ->update(['asked_at' => DB::raw('created_at')]);
     }
 
     /**
@@ -31,7 +38,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('posts', function (Blueprint $table) {
-            $table->dropColumn('asked_again_at');
+            $table->dropColumn(['asked_at', 'asked_again_at']);
         });
 
         Schema::dropIfExists('question_invites');

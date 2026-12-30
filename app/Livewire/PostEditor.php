@@ -125,24 +125,28 @@ class PostEditor extends Component
                 $post->edited_at = now();
             }
 
-            $post->save();
+            $post->unsetRelation('type')->save();
             $post->getMedia('photos')->whereIn('id', $this->removed)->each->delete();
 
             foreach ($this->photoPaths() as $path) {
                 $post->addPhoto($path);
             }
 
-            if ($this->taxonomies->isNotEmpty()) {
+            if (! $post->type->is_question) {
+                $post->terms()->detach();
+            } elseif ($this->taxonomies->isNotEmpty()) {
                 $post->terms()->sync($this->taxonomies->pluck('terms')->collapse()->whereIn('id', $this->skills)->take(self::MAX_SKILLS)->pluck('id')->all());
-                $post->unsetRelation('terms');
             }
 
-            if (! $isNew && $post->invites()->doesntExist()) {
-                $post->askWhoKnows();
-            }
+            $post->unsetRelation('terms');
 
             if ($isNew) {
                 $post->publishOrHold();
+            } elseif ($post->type->is_question && ! $post->isHidden() && ! $post->asked_at) {
+                // It was something else before.
+                $post->announce();
+            } elseif ($post->invites()->doesntExist()) {
+                $post->askWhoKnows();
             }
 
             return $post;
@@ -164,7 +168,9 @@ class PostEditor extends Component
     private function writer(): User
     {
         $user = auth()->user();
-        abort_unless($user !== null && Feature::Posts->enabled() && ($this->post ? $this->post->isOpenTo($user) && $this->post->isBy($user) : $user->canTakePart()), 403);
+        abort_unless($user !== null && Feature::Posts->enabled() && $user->canTakePart(), 403);
+        // Not found, so nobody learns that a hidden post exists.
+        abort_unless($this->post === null || ($this->post->isOpenTo($user) && $this->post->isBy($user)), 404);
 
         return $user;
     }

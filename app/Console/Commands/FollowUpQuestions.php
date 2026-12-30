@@ -26,9 +26,13 @@ class FollowUpQuestions extends Command
         Post::query()
             ->whereRelation('type', 'is_question', true)
             ->whereNull(['solved_at', 'hidden_at', 'asked_again_at'])
-            ->whereBetween('created_at', [now()->subWeek(), now()->subDay()])
+            ->whereBetween('asked_at', [now()->subWeek(), now()->subDay()])
             ->whereDoesntHave('author', fn ($query) => $query->whereNotNull('suspended_at'))
-            ->whereDoesntHave('conversation.comments', fn ($query) => $query->whereNull('hidden_at')->whereColumn('comments.user_id', '!=', 'posts.user_id'))
+            ->whereDoesntHave('conversation.comments', fn ($query) => $query
+                ->whereNull('hidden_at')
+                ->whereColumn('comments.user_id', '!=', 'posts.user_id')
+                // Other members do not see what a suspended person wrote.
+                ->whereDoesntHave('author', fn ($query) => $query->whereNotNull('suspended_at')))
             ->eachById(fn (Post $post) => DB::transaction(function () use ($post): void {
                 if (Post::query()->whereKey($post)->whereNull('asked_again_at')->toBase()->update(['asked_again_at' => now()]) !== 1) {
                     return;

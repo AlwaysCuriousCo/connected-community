@@ -133,6 +133,7 @@ class Post extends Model implements HasMedia
     public function announce(): void
     {
         if ($this->type->is_question) {
+            $this->forceFill(['asked_at' => now()])->save();
             User::query()->reachable()->withRole(Role::panels()['community'])
                 ->whereKeyNot($this->user_id)
                 ->eachById(fn (User $user) => $user->notify(new QuestionAsked($this)));
