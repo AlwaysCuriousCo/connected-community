@@ -214,4 +214,18 @@ class CommunityMembersTest extends TestCase
 
         $this->assertTrue($manager->fresh()->managesMembers());
     }
+
+    public function test_losing_the_manager_role_takes_the_permission_away_for_good(): void
+    {
+        $this->actingAs(User::factory()->create()->assignRole(Role::Admin));
+        Filament::setCurrentPanel('admin');
+        $manager = User::factory()->create()->assignRole(Role::CommunityManager)->givePermissionTo(Permission::ManageMembers);
+
+        Livewire::test(EditUser::class, ['record' => $manager->getKey()])
+            ->fillForm(['roles' => []])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertFalse($manager->fresh()->assignRole(Role::CommunityManager)->managesMembers());
+    }
 }
