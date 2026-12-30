@@ -32,7 +32,8 @@ class EventChanged extends RegistrationNotification
 
         $this->after = $this->details();
         $this->changedAt = now();
-        $this->delay(now()->addMinutes(self::WAIT_MINUTES));
+        // No waiting when it starts so soon that the news could come too late.
+        $this->delay($registration->event->starts_at->gt(now()->addHour()) ? now()->addMinutes(self::WAIT_MINUTES) : null);
     }
 
     /**
@@ -43,7 +44,7 @@ class EventChanged extends RegistrationNotification
     {
         if ($this->registration->state->equals(Cancelled::class)
             || $notifiable->isSuspended()
-            || ! $this->registration->event->isExpected()
+            || ! $this->isStillUseful()
             || $this->registration->informed_at?->gt($this->changedAt)
             || $this->details() != $this->after) {
             return false;
@@ -54,6 +55,16 @@ class EventChanged extends RegistrationNotification
         }
 
         return $this->claimReminder() || ! $this->timeChanged();
+    }
+
+    /** Also shortly after the start, for people still on their way to the old time or place. */
+    private function isStillUseful(): bool
+    {
+        $event = $this->registration->event;
+
+        return ! $event->isCancelled()
+            && $event->published_at?->isPast()
+            && ($event->ends_at ?? $event->starts_at->copy()->addHour())->isFuture();
     }
 
     protected function subject(): string

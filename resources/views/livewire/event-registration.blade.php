@@ -1,4 +1,4 @@
-@php($rsvp = $event->isDropIn() && \App\Enums\Feature::Attendees->enabled() && $event->starts_at->isFuture())
+@php($rsvp = $event->asksWhoIsGoing() && $event->starts_at->isFuture())
 
 <flux:card class="space-y-3">
     <flux:heading>{{ $rsvp ? 'Are you coming?' : 'Registration' }}</flux:heading>

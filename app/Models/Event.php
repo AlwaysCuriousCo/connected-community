@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CredentialType;
+use App\Enums\Feature;
 use App\Enums\MembershipMode;
 use App\Notifications\EventCancelled;
 use App\Notifications\EventChanged;
@@ -402,6 +403,12 @@ class Event extends Model implements Feedable, HasMedia
     public function isDropIn(): bool
     {
         return ! $this->registration_open && $this->capacity === null;
+    }
+
+    /** Whether its page asks "Going" or "Maybe". */
+    public function asksWhoIsGoing(): bool
+    {
+        return $this->isDropIn() && Feature::Attendees->enabled();
     }
 
     /**
