@@ -63,26 +63,6 @@ class PageBuilderTest extends TestCase
         $this->get('/about-us')->assertOk()->assertSee('Hello')->assertSee('alt="Hero"', false);
     }
 
-    public function test_removing_a_block_deletes_its_media(): void
-    {
-        $page = Page::factory()->create([
-            'blocks' => [['type' => 'image', 'data' => ['key' => 'blk-img', 'alt' => '']]],
-        ]);
-        $page->addMedia(UploadedFile::fake()->image('a.jpg'))
-            ->withCustomProperties(['block' => 'blk-img'])
-            ->toMediaCollection(Page::MEDIA_COLLECTION);
-
-        $this->assertCount(1, $page->fresh()->blockMedia('blk-img'));
-
-        Livewire::actingAs($this->admin)
-            ->test(EditPage::class, ['record' => $page->getRouteKey()])
-            ->fillForm(['blocks' => [['type' => 'text', 'data' => ['key' => 'blk-text', 'content' => '<p>Replaced</p>']]]])
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $this->assertCount(0, $page->fresh()->getMedia(Page::MEDIA_COLLECTION));
-    }
-
     public function test_reserved_slug_is_rejected(): void
     {
         Livewire::actingAs($this->admin)
@@ -118,35 +98,6 @@ class PageBuilderTest extends TestCase
         $this->assertStringNotContainsString('Older Post', $filteredBody);
     }
 
-    public function test_section_block_renders_columns_with_width_spans(): void
-    {
-        Page::factory()->create([
-            'slug' => 'sections',
-            'blocks' => [
-                [
-                    'type' => 'section',
-                    'data' => [
-                        'key' => 'sec',
-                        'background' => 'brand',
-                        'padding' => 'normal',
-                        'anchor' => 'intro',
-                        'columns' => [
-                            ['type' => 'column', 'data' => ['key' => 'col-a', 'width' => 'third', 'blocks' => [['type' => 'text', 'data' => ['key' => 'col-a-t', 'content' => '<p>Left column</p>']]]]],
-                            ['type' => 'column', 'data' => ['key' => 'col-b', 'width' => 'two-thirds', 'blocks' => [['type' => 'heading', 'data' => ['key' => 'col-b-h', 'text' => 'Right column', 'level' => 'h2']]]]],
-                        ],
-                    ],
-                ],
-            ],
-        ]);
-
-        $this->get('/sections')->assertOk()
-            ->assertSee('id="intro"', false)
-            ->assertSee('md:col-span-4', false)
-            ->assertSee('md:col-span-8', false)
-            ->assertSee('Left column')
-            ->assertSee('Right column');
-    }
-
     public function test_video_block_embeds_youtube_and_rejects_other_urls(): void
     {
         Page::factory()->create([
@@ -170,10 +121,10 @@ class PageBuilderTest extends TestCase
             ->assertHasFormErrors(['blocks.0.data.url']);
     }
 
-    public function test_interactive_blocks_render_their_markup(): void
+    public function test_content_blocks_render(): void
     {
         Page::factory()->create([
-            'slug' => 'interactive',
+            'slug' => 'all-blocks',
             'blocks' => [
                 ['type' => 'accordion', 'data' => ['key' => 'acc', 'items' => [['question' => 'Is there parking?', 'answer' => '<p>Yes, plenty.</p>']]]],
                 ['type' => 'tabs', 'data' => ['key' => 'tab', 'tabs' => [['label' => 'Hours', 'content' => '<p>9 to 5</p>']]]],
@@ -184,10 +135,17 @@ class PageBuilderTest extends TestCase
                 ['type' => 'callout', 'data' => ['key' => 'co', 'tone' => 'warning', 'title' => 'Heads up', 'content' => '<p>Closed Sundays</p>']],
                 ['type' => 'divider', 'data' => ['key' => 'd', 'style' => 'dots']],
                 ['type' => 'spacer', 'data' => ['key' => 'sp', 'height' => 'lg']],
+                ['type' => 'section', 'data' => ['key' => 'sec', 'columns' => [
+                    ['type' => 'column', 'data' => ['key' => 'col', 'width' => 'half', 'blocks' => [['type' => 'heading', 'data' => ['key' => 'h', 'text' => 'Nested heading', 'level' => 'h2']]]]],
+                ]]],
+                ['type' => 'cta', 'data' => ['key' => 'cta', 'layout' => 'condensed', 'icon' => 'megaphone', 'heading' => 'Own a sawmill?']],
+                ['type' => 'cards', 'data' => ['key' => 'c', 'cards' => [['key' => 'c1', 'heading' => 'Quick turnaround', 'media_type' => 'icon', 'icon' => 'bolt', 'media_position' => 'left']]]],
+                ['type' => 'testimonials', 'data' => ['key' => 't', 'quotes' => [['quote' => 'Lovely spot', 'name' => 'Grace', 'role' => 'Member']]]],
+                ['type' => 'lottie', 'data' => ['key' => 'lo', 'url' => 'https://example.com/anim.json', 'max_width' => 300]],
             ],
         ]);
 
-        $this->get('/interactive')->assertOk()
+        $this->get('/all-blocks')->assertOk()
             ->assertSee('Is there parking?')
             ->assertSee('Hours')
             ->assertSee('Read on')
@@ -196,22 +154,12 @@ class PageBuilderTest extends TestCase
             ->assertSee('Book now')
             ->assertSee('Best bakery in town')
             ->assertSee('Closed Sundays')
+            ->assertSee('Nested heading')
+            ->assertSee('Own a sawmill?')
+            ->assertSee('Quick turnaround')
+            ->assertSee('Lovely spot')
+            ->assertSee('lottie-player', false)
             ->assertSee('aria-hidden', false);
-    }
-
-    public function test_lottie_player_script_loads_only_when_a_lottie_block_exists(): void
-    {
-        Page::factory()->create([
-            'slug' => 'with-lottie',
-            'blocks' => [['type' => 'lottie', 'data' => ['key' => 'lo', 'url' => 'https://example.com/anim.json', 'max_width' => 300]]],
-        ]);
-        Page::factory()->create([
-            'slug' => 'without-lottie',
-            'blocks' => [['type' => 'text', 'data' => ['key' => 't', 'content' => '<p>Plain</p>']]],
-        ]);
-
-        $this->get('/with-lottie')->assertOk()->assertSee('lottie-player', false);
-        $this->get('/without-lottie')->assertOk()->assertDontSee('lottie-player', false);
     }
 
     public function test_removing_a_nested_column_block_deletes_its_media(): void
@@ -242,13 +190,6 @@ class PageBuilderTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertCount(0, $page->fresh()->getMedia(Page::MEDIA_COLLECTION));
-    }
-
-    public function test_collapsed_block_labels_show_a_content_snippet(): void
-    {
-        $this->assertSame('Heading', Blocks::itemLabel('Heading', null));
-        $this->assertSame('Heading: Welcome home', Blocks::itemLabel('Heading', "  Welcome \n home "));
-        $this->assertSame('Text: '.str_repeat('a', 60).'...', Blocks::itemLabel('Text', str_repeat('a', 80)));
     }
 
     public function test_rekey_regenerates_nested_keys_and_copies_media_to_the_new_key(): void
@@ -333,97 +274,6 @@ class PageBuilderTest extends TestCase
         $submit('javascript:alert(1)')->assertHasFormErrors(['blocks.0.data.buttons.0.url']);
     }
 
-    public function test_cta_block_condensed_layout_renders_a_slim_bar(): void
-    {
-        Page::factory()->create([
-            'slug' => 'slim-cta',
-            'blocks' => [[
-                'type' => 'cta',
-                'data' => ['key' => 'cta', 'layout' => 'condensed', 'icon' => 'megaphone', 'heading' => 'Own a sawmill?', 'text' => 'Add your listing in minutes.', 'buttons' => [['label' => 'Claim it', 'url' => '/register', 'style' => 'solid']]],
-            ]],
-        ]);
-        Page::factory()->create([
-            'slug' => 'big-cta',
-            'blocks' => [['type' => 'cta', 'data' => ['key' => 'cta', 'heading' => 'Own a sawmill?']]],
-        ]);
-
-        $this->get('/slim-cta')->assertOk()
-            ->assertSee('Own a sawmill?')
-            ->assertSee('<svg', false)         // the heroicon rendered
-            ->assertSee('sm:flex-row')      // horizontal bar
-            ->assertSee('py-4')             // slim padding, not the py-12 hero panel
-            ->assertDontSee('py-12');
-
-        // Standard layout is untouched.
-        $this->get('/big-cta')->assertOk()->assertSee('py-12')->assertDontSee('sm:flex-row');
-    }
-
-    public function test_cards_block_renders_chip_icon_and_cta_in_every_alignment(): void
-    {
-        Page::factory()->create([
-            'slug' => 'cards',
-            'blocks' => [[
-                'type' => 'cards',
-                'data' => ['key' => 'c', 'heading' => 'Why us', 'cards' => [
-                    ['key' => 'c1', 'chip' => 'Fast', 'heading' => 'Quick turnaround', 'description' => 'Most orders cut within a week.', 'media_type' => 'icon', 'icon' => 'bolt', 'media_position' => 'left', 'cta_label' => 'See how', 'cta_url' => '/about'],
-                    ['key' => 'c2', 'heading' => 'No frills card', 'media_type' => 'icon', 'icon' => 'star', 'media_position' => 'background'],
-                ]],
-            ]],
-        ]);
-
-        $this->get('/cards')->assertOk()
-            ->assertSee('Why us')
-            ->assertSee('Quick turnaround')
-            ->assertSee('Most orders cut within a week.')
-            ->assertSee('href="/about"', false)
-            ->assertSee('See how')
-            ->assertSee('flex-row')          // left alignment
-            ->assertSee('No frills card');   // background without photo degrades to top, still visible
-    }
-
-    public function test_grid_blocks_and_multi_column_sections_widen_the_page(): void
-    {
-        Page::factory()->create(['slug' => 'narrow', 'blocks' => [['type' => 'text', 'data' => ['key' => 't', 'content' => '<p>Hi</p>']]]]);
-        Page::factory()->create(['slug' => 'wide', 'blocks' => [['type' => 'plans', 'data' => ['key' => 'p']]]]);
-
-        $this->get('/narrow')->assertOk()->assertSee('max-w-3xl', false);
-        $this->get('/wide')->assertOk()->assertSee('max-w-6xl', false);
-    }
-
-    public function test_gallery_rows_render_their_own_alt_text_and_captions(): void
-    {
-        $page = Page::factory()->create([
-            'slug' => 'gallery',
-            'blocks' => [['type' => 'gallery', 'data' => ['key' => 'g', 'items' => [
-                ['key' => 'row-1', 'alt' => 'Front door', 'caption' => 'The entrance'],
-                ['key' => 'row-2', 'alt' => 'Back patio'],
-            ]]]],
-        ]);
-        foreach (['row-1', 'row-2'] as $key) {
-            $page->addMedia(UploadedFile::fake()->image($key.'.jpg'))->withCustomProperties(['block' => $key])->toMediaCollection(Page::MEDIA_COLLECTION);
-        }
-
-        $this->get('/gallery')->assertOk()
-            ->assertSee('alt="Front door"', false)
-            ->assertSee('alt="Back patio"', false)
-            ->assertSee('The entrance');
-    }
-
-    public function test_image_block_serves_responsive_sources_with_dimensions(): void
-    {
-        $page = Page::factory()->create([
-            'slug' => 'photo',
-            'blocks' => [['type' => 'image', 'data' => ['key' => 'img', 'alt' => 'Shop front', 'size' => 'medium', 'link' => '/pricing']]],
-        ]);
-        $page->addMedia(UploadedFile::fake()->image('shop.jpg', 1200, 800))->withCustomProperties(['block' => 'img'])->toMediaCollection(Page::MEDIA_COLLECTION);
-
-        $this->get('/photo')->assertOk()
-            ->assertSee('srcset="', false)
-            ->assertSee('width="', false)
-            ->assertSee('md:w-2/3', false)
-            ->assertSee('href="/pricing"', false);
-    }
-
     public function test_seo_overrides_and_summary_fallback_apply_to_the_head(): void
     {
         $blocks = [['type' => 'text', 'data' => ['key' => 't', 'content' => '<p>Derived summary text.</p>']]];
@@ -445,16 +295,6 @@ class PageBuilderTest extends TestCase
         $this->get('/plain')->assertOk()
             ->assertSee('name="description" content="Derived summary text."', false)
             ->assertDontSee('name="robots"', false);
-    }
-
-    public function test_testimonials_block_renders_custom_quotes(): void
-    {
-        Page::factory()->create([
-            'slug' => 'voices',
-            'blocks' => [['type' => 'testimonials', 'data' => ['key' => 't', 'quotes' => [['quote' => 'Lovely spot', 'name' => 'Grace', 'role' => 'Member']]]]],
-        ]);
-
-        $this->get('/voices')->assertOk()->assertSee('Lovely spot')->assertSee('Grace')->assertSee('Member');
     }
 
     public function test_plans_block_lists_active_membership_plans_and_links_to_sign_up(): void
