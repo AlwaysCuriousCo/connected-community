@@ -38,7 +38,9 @@ class Skill extends Model
     }
 
     /**
-     * The existing skill that matches this name, or a new one.
+     * The existing skill that matches this name, or a new one. Safe when two
+     * people add the same name at once: firstOrCreate() re-reads the row when
+     * the unique index refuses the second insert.
      */
     public static function named(string $name): self
     {

@@ -126,6 +126,18 @@ class SuspensionTest extends TestCase
         Livewire::test(ListUsers::class)->assertActionHidden(TestAction::make('sendInvitation')->table($user));
     }
 
+    public function test_a_session_that_outlives_suspension_ends_on_the_next_request(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/')->assertOk();
+        $this->assertAuthenticatedAs($user);
+
+        $user->suspend();
+
+        $this->get('/')->assertOk();
+        $this->assertGuest();
+    }
+
     public function test_a_suspended_user_cannot_register_for_events(): void
     {
         $this->assertStringContainsString('suspended', Event::factory()->create()->ineligibilityReason(User::factory()->suspended()->create()));

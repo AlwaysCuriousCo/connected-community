@@ -37,6 +37,8 @@ class SkillResource extends Resource
             ->columns(1)
             ->components([
                 SkillsSelect::nameInput()
+                    // Skills converted from the old free-text field can be longer than new ones.
+                    ->maxLength(255)
                     ->rule(fn (?Skill $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                         $existing = Skill::where('normalized_name', Skill::normalize((string) $value))
                             ->whereKeyNot($record?->getKey())
