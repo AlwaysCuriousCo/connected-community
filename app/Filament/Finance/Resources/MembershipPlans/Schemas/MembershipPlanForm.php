@@ -24,10 +24,6 @@ class MembershipPlanForm
                 MoneyInput::make('price_cents')
                     ->label('Annual price')
                     ->required(),
-                TextInput::make('shop_visits_per_year')
-                    ->numeric()
-                    ->minValue(0)
-                    ->helperText('Leave empty for unlimited shop access.'),
                 TextInput::make('stripe_price_id'),
                 Toggle::make('is_active')
                     ->default(true),

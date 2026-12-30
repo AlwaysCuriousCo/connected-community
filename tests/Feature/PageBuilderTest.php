@@ -299,13 +299,12 @@ class PageBuilderTest extends TestCase
 
     public function test_plans_block_lists_active_membership_plans_and_links_to_sign_up(): void
     {
-        MembershipPlan::factory()->create(['name' => 'Shop', 'price_cents' => 12000, 'shop_visits_per_year' => null, 'is_active' => true]);
+        MembershipPlan::factory()->create(['name' => 'Shop', 'price_cents' => 12000, 'is_active' => true]);
         MembershipPlan::factory()->create(['name' => 'Retired', 'is_active' => false]);
         Page::factory()->create(['slug' => 'join', 'blocks' => [['type' => 'plans', 'data' => ['key' => 'p', 'heading' => 'Become a member']]]]);
 
         $this->get('/join')->assertOk()
             ->assertSee('$120')
-            ->assertSee('Unlimited shop visits')
             ->assertDontSee('Retired')
             ->assertSee('href="'.route('filament.member.auth.register').'"', false);
     }

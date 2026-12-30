@@ -22,9 +22,6 @@ class MembershipPlansTable
                 TextColumn::make('price_cents')
                     ->money('USD', divideBy: 100)
                     ->sortable(),
-                TextColumn::make('shop_visits_per_year')
-                    ->numeric()
-                    ->sortable(),
                 TextColumn::make('stripe_price_id')
                     ->searchable(),
                 IconColumn::make('is_active')
