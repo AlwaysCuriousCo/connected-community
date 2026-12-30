@@ -16,11 +16,13 @@ use Filament\Support\Contracts\HasLabel;
 enum Feature: string implements HasLabel
 {
     case Directory = 'directory';
+    case FinancePanel = 'finance_panel';
 
     public function getLabel(): string
     {
         return match ($this) {
             self::Directory => 'Member directory',
+            self::FinancePanel => 'Create separate finance control panel',
         };
     }
 
@@ -28,6 +30,8 @@ enum Feature: string implements HasLabel
     {
         return match ($this) {
             self::Directory => 'Members can look up other members who chose to be listed.',
+            self::FinancePanel => 'Plans and memberships move to their own panel at /finance. While this is off, they are part of this admin panel, where treasurers see nothing else.'
+                .(MembershipMode::chargesDues() ? '' : ' It makes no difference now, because this community does not collect dues.'),
         };
     }
 
@@ -35,6 +39,7 @@ enum Feature: string implements HasLabel
     {
         return match ($this) {
             self::Directory => true,
+            self::FinancePanel => false,
         };
     }
 
