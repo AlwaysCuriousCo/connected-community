@@ -15,10 +15,11 @@ class MembersTable
     public static function cards(Table $table): Table
     {
         return self::base($table)
-            ->contentGrid(['md' => 2, 'xl' => 3])
+            ->contentGrid(['sm' => 2, 'xl' => 3, '2xl' => 4])
             ->columns([
                 DirectoryTable::card([self::email(), self::directoryStatus()]),
-            ]);
+            ])
+            ->searchable([TaxonomyTable::search(...)]);
     }
 
     public static function list(Table $table): Table

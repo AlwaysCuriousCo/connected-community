@@ -2,8 +2,7 @@
 
 namespace App\Filament\Member\Resources\Directory;
 
-use App\Enums\Feature;
-use App\Enums\Role;
+use App\Filament\Member\Resources\Directory\Actions\ViewProfileAction;
 use App\Filament\Member\Resources\Directory\Pages\ListDirectory;
 use App\Filament\Member\Resources\Directory\Tables\DirectoryTable;
 use App\Models\User;
@@ -34,7 +33,7 @@ class DirectoryResource extends Resource
     {
         $user = auth()->user();
 
-        return Feature::Directory->enabled() && $user instanceof User && ($user->isMember() || $user->hasAnyRole(Role::cases()));
+        return $user instanceof User && $user->canSeeDirectory();
     }
 
     /**
@@ -51,7 +50,11 @@ class DirectoryResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return DirectoryTable::configure($table);
+        return DirectoryTable::configure($table)
+            ->recordActions([
+                ViewProfileAction::make(),
+            ])
+            ->recordAction(ViewProfileAction::NAME);
     }
 
     public static function canCreate(): bool

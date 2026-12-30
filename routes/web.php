@@ -6,6 +6,7 @@ use App\Http\Controllers\Public\CommentPhotoController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
+use App\Http\Controllers\Public\MemberPhotoController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PostController;
@@ -63,6 +64,9 @@ Route::middleware(['auth', 'feature:posts'])->group(function () {
     Route::get('/posts/{post}/edit', fn (Post $post) => view('public.posts.edit', ['post' => $post]))->whereNumber('post')->name('posts.edit');
     Route::get('/posts/{post}/photos/{photo}', [PostController::class, 'photo'])->whereNumber(['post', 'photo'])->name('posts.photo');
 });
+
+Route::get('/members/{user}/photos/{photo}', MemberPhotoController::class)
+    ->whereNumber(['user', 'photo'])->name('members.photo');
 
 Route::get('/comments/{comment}/photos/{photo}', CommentPhotoController::class)
     ->whereNumber('photo')->middleware('feature:conversations')->name('comments.photo');

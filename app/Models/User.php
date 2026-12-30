@@ -30,7 +30,6 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Traits\HasRoles;
 use Storyfeed\Concerns\InteractsWithFeed;
@@ -44,7 +43,11 @@ use Throwable;
 class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Concerns\ChoosesNotifications, Concerns\HasTerms, HasFactory, HasRoles, InteractsWithFeed, InteractsWithMedia, Notifiable;
+    use Concerns\ChoosesNotifications, Concerns\HasMemberProfile, Concerns\HasTerms, HasFactory, HasRoles, InteractsWithFeed, Notifiable;
+
+    use Concerns\HasPhotos {
+        registerMediaCollections as private registerPhotoCollection;
+    }
 
     /** Password broker for invitation links (config/auth.php). */
     public const INVITATION_BROKER = 'invitations';
@@ -105,11 +108,12 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('avatar')->singleFile();
+        $this->registerPhotoCollection();
     }
 
     public function registerMediaConversions(?Media $media = null): void
     {
-        $this->addMediaConversion('thumb')->fit(Fit::Crop, 128, 128)->nonQueued();
+        $this->addMediaConversion('thumb')->performOnCollections('avatar')->fit(Fit::Crop, 128, 128)->nonQueued();
     }
 
     public function getFilamentAvatarUrl(): ?string

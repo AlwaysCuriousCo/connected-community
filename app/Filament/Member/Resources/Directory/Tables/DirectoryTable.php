@@ -7,9 +7,10 @@ use App\Filament\Tables\TaxonomyTable;
 use App\Models\Taxonomy;
 use Filament\Forms\Components\Select;
 use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\TextSize;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\Layout\View;
 use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
@@ -35,10 +36,13 @@ class DirectoryTable
     {
         return self::toolbarFilters($table)
             ->defaultSort('name')
-            ->contentGrid(['md' => 2, 'xl' => 3])
+            ->contentGrid(['sm' => 2, 'xl' => 3, '2xl' => 4])
+            ->paginationPageOptions([12, 24, 48])
+            ->defaultPaginationPageOption(12)
             ->columns([
                 self::card(),
             ])
+            ->searchable([TaxonomyTable::search(...)])
             ->searchPlaceholder(fn (): string => self::searchPlaceholder('Name', 'town'))
             ->emptyStateHeading('Nobody to show yet')
             ->emptyStateDescription('Members appear here once they turn on "Show me in the member directory" in their profile.');
@@ -66,31 +70,30 @@ class DirectoryTable
     }
 
     /**
-     * One person as a card. Staff lists pass the contact details members
-     * never see.
+     * One person as a card: who they are at a glance, and the rest one click
+     * away. Staff lists pass the contact details members never see.
      *
      * @param  array<int, TextColumn>  $contactColumns
      */
     public static function card(array $contactColumns = []): Stack
     {
         return Stack::make([
-            Split::make([
-                self::photo()->grow(false),
-                Stack::make([
-                    TextColumn::make('name')
-                        ->weight(FontWeight::SemiBold)
-                        ->searchable(),
-                    TextColumn::make('location')
-                        ->icon(Heroicon::OutlinedMapPin)
-                        ->color('gray')
-                        ->searchable(),
-                    ...$contactColumns,
-                ]),
+            View::make('filament.member.directory.card-cover'),
+            Stack::make([
+                TextColumn::make('name')
+                    ->weight(FontWeight::SemiBold)
+                    ->size(TextSize::Large)
+                    ->searchable(),
+                TextColumn::make('location')
+                    ->icon(Heroicon::OutlinedMapPin)
+                    ->color('gray')
+                    ->searchable(),
+                ...$contactColumns,
             ]),
-            ...self::taxonomyColumns(),
             TextColumn::make('bio')
                 ->color('gray')
-                ->wrap(),
+                ->wrap()
+                ->lineClamp(2),
         ])->space(3);
     }
 
@@ -109,25 +112,5 @@ class DirectoryTable
             ...$fields,
             ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->singular_name)),
         ], ', ', ' or ');
-    }
-
-    /**
-     * With several taxonomies a bare row of badges is ambiguous, so each
-     * gets its name above it.
-     *
-     * @return array<int, TextColumn>
-     */
-    private static function taxonomyColumns(): array
-    {
-        $columns = TaxonomyTable::columns(TaxonomySubject::Members);
-
-        if (count($columns) < 2) {
-            return $columns;
-        }
-
-        return array_map(fn (TextColumn $column): TextColumn => $column->description(
-            fn (TextColumn $column): ?string => filled($column->getState()) ? (string) $column->getLabel() : null,
-            position: 'above',
-        ), $columns);
     }
 }
