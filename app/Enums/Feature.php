@@ -24,6 +24,7 @@ enum Feature: string implements HasLabel
     case Conversations = 'conversations';
     case Posts = 'posts';
     case AskWhoKnows = 'ask_who_knows';
+    case Exchange = 'exchange';
     case Reactions = 'reactions';
     case Polls = 'polls';
     case Groups = 'groups';
@@ -46,6 +47,7 @@ enum Feature: string implements HasLabel
             self::Conversations => 'Conversations',
             self::Posts => 'Show, tell and ask',
             self::AskWhoKnows => 'Ask the people who know',
+            self::Exchange => 'Exchange board',
             self::Reactions => 'Reactions',
             self::Polls => 'Polls',
             self::Groups => 'Groups',
@@ -71,6 +73,7 @@ enum Feature: string implements HasLabel
             self::Conversations => 'Members can talk about each event, news item and resource, with photos and mentions. Only people who can see the page itself can read what is said there.',
             self::Posts => 'Members post what they made or learned, or ask for help, with photos. Only members see it. The kinds of post are under Post types.',
             self::AskWhoKnows => 'A question can name the skills it is about. A few members who listed one are invited to answer, taking turns. If nobody has after a day, a few more are asked and community managers are told.',
+            self::Exchange => 'Members offer and look for tools, material and other things. Each stays up for a while or until it is marked as taken. The site handles no money. The kinds are under Post types.',
             self::Reactions => "One tap on a comment or post says Nice work, Helpful or I'd come to this. Members see who tapped.",
             self::Polls => 'A news item, private message, event or post can ask one question, and members answer with a tap. Names can be left out.',
             self::Groups => 'Project teams and interest groups with their own people, conversation, files and events. They are open to all members or private. Community managers start them under Programs.',
@@ -95,7 +98,7 @@ enum Feature: string implements HasLabel
     public function requires(): ?self
     {
         return match ($this) {
-            self::AskWhoKnows => self::Posts,
+            self::AskWhoKnows, self::Exchange => self::Posts,
             self::Posts, self::Reactions, self::Messages, self::Groups, self::HoldFirstPosts => self::Conversations,
             default => null,
         };

@@ -3,6 +3,15 @@
         @if ($post->type->is_question)
             <flux:badge :color="$post->solved_at ? 'green' : 'amber'" :icon="$post->solved_at ? 'check-circle' : 'question-mark-circle'">{{ $post->solved_at ? 'Solved' : 'Needs an answer' }}</flux:badge>
         @endif
+        @if ($post->type->is_exchange)
+            @if ($post->solved_at)
+                <flux:badge color="green" icon="check-circle">{{ $post->type->done_label ?: 'Taken' }}</flux:badge>
+            @elseif ($post->isAvailable())
+                <flux:badge icon="clock">On the board for {{ now()->diffForHumans($post->expires_at, ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE]) }}</flux:badge>
+            @else
+                <flux:badge color="amber" icon="clock">No longer on the board</flux:badge>
+            @endif
+        @endif
         @if ($post->isWaitingForReview())
             <flux:badge color="amber">Waiting for review</flux:badge>
         @elseif ($post->isHidden())
@@ -11,6 +20,15 @@
 
         @if ($canSolve)
             <flux:button wire:click="toggleSolved" size="sm">{{ $post->solved_at ? 'Not solved after all' : 'Mark as solved' }}</flux:button>
+        @endif
+
+        @if ($canTakeDown)
+            @if ($post->isAvailable())
+                <flux:button wire:click="take" size="sm">Mark as {{ str($post->type->done_label ?: 'taken')->lower() }}</flux:button>
+            @endif
+            @if (! $post->isAvailable() || $post->expires_at->lte(now()->addWeek()))
+                <flux:button wire:click="putUp" size="sm">{{ $post->isAvailable() ? 'Keep it up for another month' : 'Put it up for another month' }}</flux:button>
+            @endif
         @endif
 
         <flux:dropdown>

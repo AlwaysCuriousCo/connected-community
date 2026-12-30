@@ -115,6 +115,10 @@ With **Ask the people who know** also switched on, a question can name up to thr
 
 With **Living home page** switched on, signed-in members get a home page of their own: the event they are going to next, questions they could answer, recent posts, the latest conversations and news for them. It only shows parts that are switched on and things they may see. Authors can also choose *Show this to everyone* on a post. Visitors then see it with its author's name, on the home page and at its own address, but not what was said about it. Switching this off makes those posts members only again.
 
+## Exchange board
+
+With **Exchange board** switched on, members get a page where they offer and look for tools, material and other things, each with photos. Something stays up for two weeks, a month or three months, or until its author marks it as sold or taken. After that its author can put it up again with one tap. Others answer below it, or write to its author when **Messages between members** is on. New things are in the weekly summary. Only members see the board, and the site has no part in any payment. It needs Show, tell and ask, and the kinds (*For sale*, *Free*, *Wanted*, *To borrow*) are under **Post types** with the other ones.
+
 ## Reactions
 
 With **Reactions** switched on, one tap on a comment or a post says *Nice work* or *Helpful*, and *I'd come to this* on a post shows which topics could fill an evening. Members see who tapped. Nobody is emailed about it.

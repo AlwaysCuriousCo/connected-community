@@ -94,6 +94,6 @@ final readonly class MemberHome
     /** @return Builder<Post> */
     private function posts(): Builder
     {
-        return Post::query()->shownTo($this->user)->forCards($this->user);
+        return Post::query()->shownTo($this->user)->ordinary()->forCards($this->user);
     }
 }

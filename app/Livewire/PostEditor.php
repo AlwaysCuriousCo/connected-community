@@ -31,8 +31,17 @@ class PostEditor extends Component
 
     private const PER_HOUR = 6;
 
+    /** How long something can be on the exchange board. */
+    public const DAYS = [14 => '2 weeks', Post::DAYS_UP => '1 month', 90 => '3 months'];
+
     #[Locked]
     public ?Post $post = null;
+
+    /** For the exchange board. Its kinds and the other ones do not mix. */
+    #[Locked]
+    public bool $isExchange = false;
+
+    public int $days = Post::DAYS_UP;
 
     public ?int $type = null;
 
@@ -60,6 +69,7 @@ class PostEditor extends Component
 
     public function mount(): void
     {
+        $this->isExchange = $this->post->type->is_exchange ?? $this->isExchange;
         $this->writer();
 
         if ($this->post) {
@@ -79,7 +89,7 @@ class PostEditor extends Component
     #[Computed]
     public function types(): Collection
     {
-        return PostType::query()->orderedByPreference()
+        return PostType::query()->where('is_exchange', $this->isExchange)->orderedByPreference()
             ->where(fn ($query) => $query->where(['is_active' => true, 'is_greeting' => false])->orWhere('id', $this->post?->post_type_id))
             ->get();
     }
@@ -122,6 +132,7 @@ class PostEditor extends Component
             'type' => ['required', Rule::in($this->types->modelKeys())],
             'title' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:10000'],
+            'days' => ['required', Rule::in(array_keys(self::DAYS))],
             'pollQuestion' => ['nullable', 'string', 'max:200'],
             'pollAnswers' => ['exclude_if:pollQuestion,', PollFields::enoughAnswers()()],
             ...$this->photoRules($kept),
@@ -139,7 +150,11 @@ class PostEditor extends Component
             $post = $isNew ? (new Post)->author()->associate($user) : Post::query()->lockForUpdate()->findOrFail($this->post->getKey());
             $post->fill(['title' => trim($this->title), 'body' => trim($this->body), 'post_type_id' => $this->type]);
 
-            if (Feature::LivingHome->enabled()) {
+            if ($isNew && $this->isExchange) {
+                $post->expires_at = now()->addDays($this->days);
+            }
+
+            if (Feature::LivingHome->enabled() && ! $this->isExchange) {
                 $post->is_public = $this->public;
             }
 
@@ -154,7 +169,7 @@ class PostEditor extends Component
                 $post->addPhoto($path);
             }
 
-            if (Feature::Polls->enabled()) {
+            if (Feature::Polls->enabled() && ! $this->isExchange) {
                 $post->setPoll($this->pollQuestion, $this->pollAnswers, $this->pollMultiple, $this->pollAnonymous);
             }
 
@@ -194,7 +209,7 @@ class PostEditor extends Component
     private function writer(): User
     {
         $user = auth()->user();
-        abort_unless($user !== null && Feature::Posts->enabled() && $user->canTakePart(), 403);
+        abort_unless($user !== null && ($this->isExchange ? Feature::Exchange : Feature::Posts)->enabled() && $user->canTakePart(), 403);
         // Not found, so nobody learns that a hidden post exists.
         abort_unless($this->post === null || ($this->post->isOpenTo($user) && $this->post->isBy($user)), 404);
 

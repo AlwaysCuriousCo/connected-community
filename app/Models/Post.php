@@ -34,9 +34,12 @@ class Post extends Model implements HasMedia
     /** @use HasFactory<PostFactory> */
     use AsksWhoKnows, HasConversation, HasFactory, HasPhotos, HasPoll, HasReactions, HasTerms, Moderated;
 
+    /** How long something is on the exchange board, unless its author picks another time. */
+    public const DAYS_UP = 30;
+
     protected function casts(): array
     {
-        return ['is_public' => 'boolean', 'solved_at' => 'datetime', 'hidden_at' => 'datetime', 'edited_at' => 'datetime', 'asked_again_at' => 'datetime'];
+        return ['is_public' => 'boolean', 'solved_at' => 'datetime', 'hidden_at' => 'datetime', 'edited_at' => 'datetime', 'asked_again_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
     /**
@@ -62,7 +65,7 @@ class Post extends Model implements HasMedia
 
     public function isOpenTo(User $user): bool
     {
-        return Feature::Posts->enabled() && $user->canTakePart() && $this->isShownTo($user);
+        return (! $this->type->is_exchange ? Feature::Posts : Feature::Exchange)->enabled() && $user->canTakePart() && $this->isShownTo($user);
     }
 
     /** Whether visitors can read it too: its author chose that, and nobody hid it. */
@@ -83,8 +86,58 @@ class Post extends Model implements HasMedia
             return;
         }
 
-        $query->where('is_public', true)->whereNull('hidden_at')
+        $query->ordinary()->where('is_public', true)->whereNull('hidden_at')
             ->whereDoesntHave('author', fn (Builder $query) => $query->whereNotNull('suspended_at'));
+    }
+
+    /**
+     * All but those on the exchange board, which has a page of its own.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function ordinary(Builder $query): void
+    {
+        $query->whereRelation('type', 'is_exchange', false);
+    }
+
+    /**
+     * On the exchange board now. See isAvailable().
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function available(Builder $query): void
+    {
+        $query->whereRelation('type', 'is_exchange', true)->whereNull('solved_at')->where('expires_at', '>', now());
+    }
+
+    /**
+     * Left the exchange board by itself, not because it was taken.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function ended(Builder $query): void
+    {
+        $query->whereRelation('type', 'is_exchange', true)->whereNull('solved_at')->where('expires_at', '<=', now());
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->type->is_exchange && $this->solved_at === null && $this->expires_at?->isFuture();
+    }
+
+    /** Mark something on the exchange board as taken, or put it up again. */
+    public function canBeTakenDownBy(User $user): bool
+    {
+        return $this->type->is_exchange && ($this->isBy($user) || $this->moderatedBy($user));
+    }
+
+    /** On the exchange board from now, whether it was taken or its time was over. */
+    public function putUp(int $days = self::DAYS_UP): void
+    {
+        $this->forceFill(['solved_at' => null, 'expires_at' => now()->addDays($days)])->save();
     }
 
     /**
@@ -165,13 +218,17 @@ class Post extends Model implements HasMedia
     }
 
     /**
-     * Praise does not fit a question, but wanting an evening about it does.
+     * Praise does not fit a question, but wanting an evening about it does. Neither fits something for sale.
      *
      * @return array<int, ReactionKind>
      */
     public function reactionKinds(): array
     {
-        return $this->type->is_question ? [ReactionKind::WouldCome] : ReactionKind::cases();
+        return match (true) {
+            $this->type->is_exchange => [],
+            $this->type->is_question => [ReactionKind::WouldCome],
+            default => ReactionKind::cases(),
+        };
     }
 
     public function moderationExcerpt(): string

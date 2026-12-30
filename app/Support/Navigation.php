@@ -33,14 +33,15 @@ class Navigation
         'news.index' => 'News',
         'resources.index' => 'Resources',
         'posts.index' => 'Posts',
+        'exchange.index' => 'Exchange board',
         'groups.index' => 'Groups',
     ];
 
     /** Sections with a switch, and for members only: nobody else is sent to a closed door. */
-    private const MEMBER_SECTIONS = ['posts.index' => Feature::Posts, 'groups.index' => Feature::Groups];
+    private const MEMBER_SECTIONS = ['posts.index' => Feature::Posts, 'exchange.index' => Feature::Exchange, 'groups.index' => Feature::Groups];
 
     /** The sections in the menu of a site that has not arranged its own. */
-    private const DEFAULT_SECTIONS = ['events.index', 'news.index', 'resources.index', 'posts.index', 'groups.index'];
+    private const DEFAULT_SECTIONS = ['events.index', 'news.index', 'resources.index', 'posts.index', 'exchange.index', 'groups.index'];
 
     /**
      * @return array<string, string>
@@ -48,6 +49,14 @@ class Navigation
     public static function sections(): array
     {
         return array_filter(self::SECTIONS, fn (string $name): bool => Route::has($name), ARRAY_FILTER_USE_KEY);
+    }
+
+    /** Why somebody who picks this section may not see it in the menu. */
+    public static function memberSectionNote(?string $route): ?string
+    {
+        $feature = self::MEMBER_SECTIONS[$route] ?? null;
+
+        return $feature ? "Only members see it, while {$feature->getLabel()} is switched on in the Admin panel." : null;
     }
 
     public static function isCustomised(): bool

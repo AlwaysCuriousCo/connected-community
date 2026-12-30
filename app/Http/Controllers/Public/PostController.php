@@ -22,7 +22,7 @@ class PostController extends Controller
         $user = $request->user();
         abort_unless($user->canTakePart(), 403, 'This page is for members.');
 
-        $types = PostType::query()->orderedByPreference()->where(fn ($query) => $query->where('is_active', true)->orWhereHas('posts'))->get();
+        $types = PostType::query()->where('is_exchange', false)->orderedByPreference()->where(fn ($query) => $query->where('is_active', true)->orWhereHas('posts'))->get();
         $current = $types->firstWhere('id', $request->integer('type'));
         $manages = $user->managesCommunity();
 
@@ -31,6 +31,7 @@ class PostController extends Controller
             'current' => $current,
             'onlyOpen' => $request->boolean('open'),
             'posts' => Post::query()->shownTo($user, $manages)
+                ->ordinary()
                 ->forCards($user, $manages)
                 ->when($current, fn ($query) => $query->whereBelongsTo($current, 'type'))
                 ->when($request->boolean('open'), fn ($query) => $query->whereNull('solved_at')->whereRelation('type', 'is_question', true))
@@ -47,6 +48,7 @@ class PostController extends Controller
         return view('public.posts.show', [
             'post' => $post,
             'isMember' => $isMember,
+            'mayWriteTo' => $isMember && $post->isAvailable() && $post->author?->takesMessagesFrom($request->user()),
             'asked' => $isMember && $post->isBy($request->user()) && ! $post->solved_at && ! $post->asked_again_at ? $post->invites()->count() : 0,
         ]);
     }

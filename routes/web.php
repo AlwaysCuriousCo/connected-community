@@ -4,6 +4,7 @@ use App\Http\Controllers\Public\AnnouncementController;
 use App\Http\Controllers\Public\CalendarSubscriptionController;
 use App\Http\Controllers\Public\CommentPhotoController;
 use App\Http\Controllers\Public\EventController;
+use App\Http\Controllers\Public\ExchangeController;
 use App\Http\Controllers\Public\GroupController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
@@ -66,6 +67,11 @@ Route::middleware(['auth', 'feature:posts'])->group(function () {
     Route::get('/posts', [PostController::class, 'index'])->name('posts.index');
     Route::view('/posts/new', 'public.posts.edit', ['post' => null])->name('posts.create');
     Route::get('/posts/{post}/edit', fn (Post $post) => view('public.posts.edit', ['post' => $post]))->whereNumber('post')->name('posts.edit');
+});
+
+Route::middleware(['auth', 'feature:exchange'])->group(function () {
+    Route::get('/exchange', [ExchangeController::class, 'index'])->name('exchange.index');
+    Route::view('/exchange/new', 'public.posts.edit', ['post' => null, 'isExchange' => true])->name('exchange.create');
 });
 
 // Some are public. Visitors are asked to sign in for the others, also for numbers that do not exist.
