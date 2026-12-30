@@ -30,6 +30,9 @@ class EventCalendar
             'DTSTAMP:'.static::utc($event->updated_at ?? now()),
             'DTSTART:'.static::utc($event->starts_at),
             $event->ends_at ? 'DTEND:'.static::utc($event->ends_at) : null,
+            // Calendars only replace an entry with one that has a higher number.
+            'SEQUENCE:'.max(0, (int) $event->created_at?->diffInSeconds($event->updated_at)),
+            $event->isCancelled() ? 'STATUS:CANCELLED' : null,
             'SUMMARY:'.static::escape($event->title),
             $event->locationVisibleTo($user)
                 ? 'LOCATION:'.static::escape(collect([$event->location->name, $event->location->address])->filter()->join(', '))

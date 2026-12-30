@@ -12,7 +12,7 @@ class AnnouncementController extends Controller
     public function index(Request $request): View
     {
         return view('public.news.index', [
-            'announcements' => Announcement::published()->visibleTo($request->user())->with('media')->latest('published_at')->paginate(10),
+            'announcements' => Announcement::published()->visibleTo($request->user())->with(['media', 'lists'])->latest('published_at')->paginate(10),
         ]);
     }
 

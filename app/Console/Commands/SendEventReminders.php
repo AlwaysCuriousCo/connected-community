@@ -29,6 +29,7 @@ class SendEventReminders extends Command
             ->whereState('state', [Confirmed::class, Maybe::class])
             ->whereHas('event', fn ($query) => $query
                 ->published()
+                ->whereNull('cancelled_at')
                 ->where('starts_at', '>', now())
                 ->where('starts_at', '<=', now()->addHours(Event::REMINDER_HOURS))
                 ->where(fn ($query) => $query

@@ -60,6 +60,11 @@ class EventsTable
                     ->dateTime('M j, Y')
                     ->placeholder('Draft')
                     ->sortable(),
+                TextColumn::make('cancelled_at')
+                    ->label('Cancelled')
+                    ->date('M j, Y')
+                    ->color('danger')
+                    ->toggleable(),
             ])
             ->filters([
                 ...TaxonomyTable::filters(TaxonomySubject::Events),
@@ -107,7 +112,9 @@ class EventsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->authorizeIndividualRecords(fn (Event $record): bool => $record->canBeDeleted())
+                        ->modalDescription('Events that people are signed up for are kept. To call one off, open it and use "Cancel event", which tells them.'),
                 ]),
             ]);
     }

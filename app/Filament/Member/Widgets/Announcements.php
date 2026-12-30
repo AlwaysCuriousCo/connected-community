@@ -25,6 +25,7 @@ class Announcements extends Widget
         return [
             'announcements' => Announcement::published()
                 ->visibleTo(Filament::auth()->user())
+                ->with('lists')
                 ->latest('published_at')
                 ->limit(4)
                 ->get(),

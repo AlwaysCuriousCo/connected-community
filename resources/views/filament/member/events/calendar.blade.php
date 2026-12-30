@@ -64,7 +64,7 @@
                         @php
                             $starts = EventTimes::for($event, auth()->user())->start;
                             $state = EventResource::registrationFor($event)?->state;
-                            $registered = $state !== null && ! $state->equals(Cancelled::class);
+                            $registered = $state !== null && ! $state->equals(Cancelled::class) && ! $event->isCancelled();
                         @endphp
 
                         <a
@@ -77,7 +77,10 @@
                             ])
                         >
                             <span class="block">{{ $starts->isSameDay($day['date']) ? $starts->format('g:i A') : 'Continues' }}</span>
-                            <span class="block font-medium md:line-clamp-2">{{ $event->title }}</span>
+                            <span @class(['block font-medium md:line-clamp-2', 'line-through' => $event->isCancelled()])>{{ $event->title }}</span>
+                            @if ($event->isCancelled())
+                                <span class="block">Cancelled</span>
+                            @endif
                             @if ($registered)
                                 <span class="block">{{ $state->label() }}</span>
                             @endif

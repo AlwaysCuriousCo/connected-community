@@ -8,7 +8,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 2. **Attach a public storage bucket** and make it the default disk. Uploaded logos, covers and page images follow `FILESYSTEM_DISK`; set `MEDIA_DISK` only to send them somewhere else.
 3. **Attach a second, private storage bucket** and set `RESOURCES_DISK` to its disk name. Files in the resources library go there, because some are for members only. Never point it at the public bucket. Until it is set, the library takes links only. Then upload a large file once: the library allows 50 MB, and the host's own upload limit or the bucket's CORS rules may stop it sooner.
 4. **Run a queue worker.** Sign-up verification and "Forgot password" emails are queued and are not sent without one, and neither are event confirmations and reminders.
-5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published.
+5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published. Every five minutes, `events:fill-seats` gives free seats to people on the waitlist, for seats added while an event was waiting to be published.
 6. **Set the environment variables** below.
 
 | Variable | Example | What it does |
@@ -73,6 +73,16 @@ Each person picks, per topic, whether to get an email, in their profile or under
 In code, extend `App\Notifications\CommunityNotification` for anything optional. It applies the person's choice, skips suspended accounts, and adds the unsubscribe link and headers. Add a case to `App\Enums\NotificationTopic` for a new kind of activity.
 
 One news email to everyone counts once per person against your mail plan. Resend's free plan stops at 100 emails a day.
+
+## News and messages
+
+In the Community panel, **News and messages** holds both. **Send a message** opens the form set to private and emailed now. Each item is either public, which makes it news on the site, or private, for all members or only certain lists: a membership level, a staff role, or people picked by name. Lists can also be left out with **Hide from**. People a private item is not for cannot see that it exists.
+
+A list is worked out when someone reads or the email goes out, so a new community manager also sees older messages to community managers. `App\Support\MemberLists` is where to add another kind of list.
+
+## Changing or cancelling an event
+
+Changing the time or place of a published event emails everyone signed up, with a new calendar file. The email waits five minutes, so several saves in a row send one. Adding seats moves people up from the waitlist. **Cancel event** on the edit page tells everyone and keeps the page up; deleting an event tells nobody.
 
 ## Members and safety class records
 

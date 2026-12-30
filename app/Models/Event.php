@@ -5,9 +5,12 @@ namespace App\Models;
 use App\Enums\CredentialType;
 use App\Enums\Feature;
 use App\Enums\MembershipMode;
+use App\Notifications\EventCancelled;
+use App\Notifications\EventChanged;
 use App\Notifications\MovedUpFromWaitlist;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationNotification;
+use App\Notifications\WaitlistJoined;
 use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
@@ -23,6 +26,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
@@ -54,6 +58,7 @@ class Event extends Model implements Feedable, HasMedia
             'requires_safety_class' => 'boolean',
             'registration_open' => 'boolean',
             'published_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -61,6 +66,25 @@ class Event extends Model implements Feedable, HasMedia
     {
         static::creating(function (self $event): void {
             $event->slug ??= static::uniqueSlug(Str::slug($event->title.' '.$event->starts_at->format('Y-m-d')));
+        });
+
+        static::updated(function (self $event): void {
+            if (! $event->isExpected()) {
+                return;
+            }
+
+            // First, so "you have a seat" is the email these people get, and it already has any new time or place.
+            if ($event->wasChanged(['capacity', 'published_at'])) {
+                DB::transaction(fn () => static::query()->lockForUpdate()->findOrFail($event->getKey())->promoteFromWaitlist());
+            }
+
+            if ($event->wasChanged(EventChanged::DETAILS)) {
+                $before = Arr::map(array_flip(EventChanged::DETAILS), fn (int $index, string $detail): mixed => $event->getRawOriginal($detail));
+
+                $event->peopleExpectingIt()->eachById(
+                    fn (Registration $registration) => $registration->user->notify(new EventChanged($registration, $before)),
+                );
+            }
         });
     }
 
@@ -129,6 +153,52 @@ class Event extends Model implements Feedable, HasMedia
         $query->where('starts_at', '>=', now())->orderBy('starts_at');
     }
 
+    public function isCancelled(): bool
+    {
+        return $this->cancelled_at !== null;
+    }
+
+    /** Published, still to come and going ahead, so people are counting on it. */
+    public function isExpected(): bool
+    {
+        return ! $this->isCancelled() && $this->published_at?->isPast() && $this->starts_at->isFuture();
+    }
+
+    /** Deleting tells nobody, so not while people are waiting for the event, also when it is unpublished. */
+    public function canBeDeleted(): bool
+    {
+        return $this->isCancelled() || $this->starts_at->isPast() || $this->peopleExpectingIt()->doesntExist();
+    }
+
+    /**
+     * Everyone with a seat, a waitlist spot or a "maybe".
+     *
+     * @return HasMany<Registration, $this>
+     */
+    public function peopleExpectingIt(): HasMany
+    {
+        return $this->registrations()->whereState('state', [Confirmed::class, Waitlisted::class, Maybe::class])->with('user');
+    }
+
+    /**
+     * Call the event off and tell everyone who expected it. The page stays,
+     * so people who follow an old link find out too.
+     */
+    public function cancel(?string $note = null): void
+    {
+        if (! $this->isExpected()) {
+            return;
+        }
+
+        DB::transaction(function () use ($note): void {
+            $this->forceFill(['cancelled_at' => now(), 'cancellation_note' => $note])->save();
+
+            $this->peopleExpectingIt()->eachById(
+                fn (Registration $registration) => $registration->user->notify(new EventCancelled($registration)),
+            );
+        });
+    }
+
     /**
      * The next upcoming date on the same monthly pattern, such as the second
      * Tuesday at 6:30 PM. A fifth weekday falls back to the month's last.
@@ -156,7 +226,7 @@ class Event extends Model implements Feedable, HasMedia
     {
         return DB::transaction(function () use ($startsAt, $title): self {
             // Read fresh so counts selected by a table query are not copied as columns.
-            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at']);
+            $copy = static::query()->findOrFail($this->getKey())->replicate(['slug', 'published_at', 'cancelled_at', 'cancellation_note']);
             $copy->title = $title ?? $this->title;
             $copy->starts_at = $startsAt;
             $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;
@@ -187,6 +257,12 @@ class Event extends Model implements Feedable, HasMedia
     public function hasSeatAvailable(): bool
     {
         return $this->capacity === null || $this->seatsRemaining() > 0;
+    }
+
+    /** Free seats go to the waitlist first, so there must be more seats than people waiting. */
+    public function hasSeatForNewcomer(): bool
+    {
+        return $this->capacity === null || $this->seatsRemaining() > $this->waitingInLine()->count();
     }
 
     /**
@@ -247,6 +323,7 @@ class Event extends Model implements Feedable, HasMedia
     {
         return match (true) {
             $user->isSuspended() => 'Your account is suspended. Contact us to have it restored.',
+            $this->isCancelled() => 'This event is cancelled.',
             ! $this->registration_open => 'Registration is closed for this event.',
             $this->starts_at->isPast() => 'This event has already started.',
             $this->members_only && ! $user->isMember() => MembershipMode::chargesDues()
@@ -272,6 +349,8 @@ class Event extends Model implements Feedable, HasMedia
         return DB::transaction(function () use ($user): Registration {
             // ponytail: row lock serialises seat counting on MySQL; SQLite ignores it (fine for tests/local).
             $event = static::query()->lockForUpdate()->findOrFail($this->getKey());
+            // Whoever is already waiting goes before someone new.
+            $event->promoteFromWaitlist();
             $registration = $event->registrations()->firstOrNew(['user_id' => $user->getKey()]);
 
             // "Maybe" is from when the event was still drop-in, so registering replaces it.
@@ -279,7 +358,7 @@ class Event extends Model implements Feedable, HasMedia
                 return $registration;
             }
 
-            $target = $event->hasSeatAvailable() ? Confirmed::class : Waitlisted::class;
+            $target = $event->hasSeatForNewcomer() ? Confirmed::class : Waitlisted::class;
 
             if (! $registration->exists) {
                 $registration->state = $target;
@@ -321,6 +400,7 @@ class Event extends Model implements Feedable, HasMedia
         $reason = match (true) {
             ! $this->isDropIn() => 'This event takes registrations.',
             $user->isSuspended() => 'Your account is suspended. Contact us to have it restored.',
+            $this->isCancelled() => 'This event is cancelled.',
             $this->starts_at->isPast() => 'This event has already started.',
             ! $this->detailsVisibleTo($user) => 'This event is for members.',
             default => null,
@@ -343,16 +423,13 @@ class Event extends Model implements Feedable, HasMedia
 
     /**
      * Fill free seats from the waitlist, first come first served. Suspended
-     * members keep their place in line but are passed over.
+     * members keep their place in line but are passed over. Not before the
+     * event is published: nobody is emailed then, so they would never hear.
      */
     public function promoteFromWaitlist(): void
     {
-        while ($this->hasSeatAvailable()) {
-            $next = $this->registrations()
-                ->whereState('state', Waitlisted::class)
-                ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'))
-                ->oldest()
-                ->first();
+        while (! $this->isCancelled() && $this->published_at?->isPast() && $this->hasSeatAvailable()) {
+            $next = $this->waitingInLine()->oldest()->first();
 
             if ($next === null) {
                 return;
@@ -363,20 +440,32 @@ class Event extends Model implements Feedable, HasMedia
         }
     }
 
+    /**
+     * @return HasMany<Registration, $this>
+     */
+    private function waitingInLine(): HasMany
+    {
+        return $this->registrations()
+            ->whereState('state', Waitlisted::class)
+            ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'));
+    }
+
     public function startsWithinReminderWindow(): bool
     {
         return $this->starts_at->isFuture() && $this->starts_at->lte(now()->addHours(self::REMINDER_HOURS));
     }
 
     /**
-     * Email someone who just got a seat, and start their reminder afresh in
+     * Email someone who just got a seat or a waitlist spot, and start their reminder afresh in
      * case they had the seat before.
      *
      * @param  class-string<RegistrationNotification>  $notification
      */
     protected function confirmSeat(Registration $registration, string $notification): void
     {
-        if (! $registration->state->equals(Confirmed::class)) {
+        if ($registration->state->equals(Waitlisted::class)) {
+            $registration->user->notify(new WaitlistJoined($registration));
+
             return;
         }
 

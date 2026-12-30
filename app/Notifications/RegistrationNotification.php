@@ -53,6 +53,28 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             && (! $this->registration->event->startsWithinReminderWindow() || $this->claimReminder());
     }
 
+    /** Remember the time and place this person was told. */
+    public function afterSending(User $notifiable, string $channel, mixed $response): void
+    {
+        Registration::query()->whereKey($this->registration->getKey())->update(['informed_of' => json_encode($this->details())]);
+    }
+
+    /**
+     * The time and place as they are now.
+     *
+     * @return array<string, mixed>
+     */
+    protected function details(): array
+    {
+        $event = $this->registration->event;
+
+        return [
+            'starts_at' => $event->starts_at->toDateTimeString(),
+            'ends_at' => $event->ends_at?->toDateTimeString(),
+            'location_id' => $event->location_id,
+        ];
+    }
+
     /**
      * The email did not go out, so let the hourly run send a reminder.
      */
@@ -63,7 +85,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
     /**
      * False once the seat is cancelled, the person is suspended, or the event
-     * is unpublished or started.
+     * is unpublished, called off or started.
      */
     protected function isStillWanted(): bool
     {
@@ -71,8 +93,7 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
 
         return ($this->needsSeat() ? $this->registration->state->holdsSeat() : $this->registration->state->wantsReminder())
             && ! $this->registration->user->isSuspended()
-            && $event->published_at?->isPast()
-            && $event->starts_at->isFuture();
+            && $event->isExpected();
     }
 
     /** Most of these emails say "you have a seat", so they are wrong for a "maybe". */
@@ -95,6 +116,23 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             ->update(['reminded_for' => $event->starts_at]) === 1;
     }
 
+    /** Off when there is nothing yet to put in a calendar. */
+    protected function attachesCalendar(): bool
+    {
+        return true;
+    }
+
+    protected function closing(): string
+    {
+        $event = $this->registration->event;
+
+        return match (true) {
+            $event->asksWhoIsGoing() || ! $this->registration->state->holdsSeat() => 'Plans changed? Update your answer on the event page.',
+            $event->capacity === null => "Can't make it? Please cancel on the event page so we know how many to expect.",
+            default => "Can't make it? Please cancel on the event page so someone else can have your seat.",
+        };
+    }
+
     public function toMail(User $notifiable): MailMessage
     {
         $event = $this->registration->event;
@@ -111,8 +149,9 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
         $message = (new MailMessage)
             ->subject($this->subject())
             ->greeting("Hi {$notifiable->name},")
-            ->line($this->intro())
-            ->line("**When:** {$when}");
+            ->line($this->intro());
+
+        $message->line("**When:** {$when}");
 
         if ($location) {
             $address = $location->mapUrl() ? "[{$location->address}]({$location->mapUrl()})" : null;
@@ -123,17 +162,16 @@ abstract class RegistrationNotification extends Notification implements ShouldQu
             $message->line("**Live stream:** [Watch online]({$event->stream_url})");
         }
 
-        if ($event->price_cents > 0 && ! $this->registration->paid_at && $this->registration->state->holdsSeat()) {
+        if ($event->price_cents > 0 && ! $this->registration->paid_at && $this->registration->state->holdsSeat() && ! $event->isCancelled()) {
             $message->line("Payment of {$event->priceLabel()} is due before the event.");
+        }
+
+        if ($this->attachesCalendar()) {
+            $message->attachData(EventCalendar::for($event, $notifiable), EventCalendar::filename($event), ['mime' => 'text/calendar']);
         }
 
         return $message
             ->action('View the event', route('events.show', $event))
-            ->line(match (true) {
-                $event->asksWhoIsGoing() || ! $this->registration->state->holdsSeat() => 'Plans changed? Update your answer on the event page.',
-                $event->capacity === null => "Can't make it? Please cancel on the event page so we know how many to expect.",
-                default => "Can't make it? Please cancel on the event page so someone else can have your seat.",
-            })
-            ->attachData(EventCalendar::for($event, $notifiable), EventCalendar::filename($event), ['mime' => 'text/calendar']);
+            ->line($this->closing());
     }
 }

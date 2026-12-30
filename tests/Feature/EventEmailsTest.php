@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\EventReminder;
 use App\Notifications\MovedUpFromWaitlist;
 use App\Notifications\RegistrationConfirmed;
+use App\Notifications\WaitlistJoined;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Waitlisted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,7 +43,7 @@ class EventEmailsTest extends TestCase
         Notification::assertSentToTimes($user, RegistrationConfirmed::class, 1);
     }
 
-    public function test_the_waitlist_hears_nothing_until_a_seat_opens(): void
+    public function test_the_waitlist_is_confirmed_and_hears_again_when_a_seat_opens(): void
     {
         Notification::fake();
         $event = Event::factory()->withCapacity(1)->create(['starts_at' => now()->addWeek()]);
@@ -50,7 +51,8 @@ class EventEmailsTest extends TestCase
         $waiting = User::factory()->create();
 
         $event->register($waiting);
-        Notification::assertNothingSentTo($waiting);
+        Notification::assertSentToTimes($waiting, WaitlistJoined::class, 1);
+        Notification::assertNotSentTo($waiting, MovedUpFromWaitlist::class);
 
         $seat->cancel();
         Notification::assertSentToTimes($waiting, MovedUpFromWaitlist::class, 1);
@@ -164,6 +166,10 @@ class EventEmailsTest extends TestCase
         $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->artisan('events:send-reminders');
 
+        // The notice of the change waits a few minutes, and is dropped because the reminder said it.
+        $this->travel(6)->minutes();
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
+
         $this->assertDatabaseCount('jobs', 0);
         $this->assertMailCount(1);
         $this->assertStringContainsString('12:30 PM', Mail::mailer()->getSymfonyTransport()->messages()->first()->getOriginalMessage()->getHtmlBody());
@@ -213,6 +219,7 @@ class EventEmailsTest extends TestCase
         $event->register(User::factory()->create());
 
         $event->update(['starts_at' => now()->addHours(22)]);
+        $this->travel(6)->minutes();
         $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024]);
         $this->artisan('events:send-reminders');
 

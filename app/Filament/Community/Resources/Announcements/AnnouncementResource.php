@@ -26,6 +26,12 @@ class AnnouncementResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Communication';
 
+    protected static ?string $navigationLabel = 'News and messages';
+
+    protected static ?string $modelLabel = 'news item or message';
+
+    protected static ?string $pluralModelLabel = 'news and messages';
+
     protected static ?string $recordTitleAttribute = 'title';
 
     public static function form(Schema $schema): Schema

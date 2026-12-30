@@ -20,7 +20,7 @@ class NewsPublished extends CommunityNotification
 
     public function topic(): NotificationTopic
     {
-        return NotificationTopic::News;
+        return $this->announcement->topic();
     }
 
     protected function title(User $notifiable): string
