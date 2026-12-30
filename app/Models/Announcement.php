@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AnnouncementType;
+use App\Enums\Feature;
 use App\Enums\NotificationTopic;
 use App\Notifications\NewsPublished;
 use App\Support\MemberLists;
@@ -25,7 +26,7 @@ use Storyfeed\FeedMedia;
 class Announcement extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<AnnouncementFactory> */
-    use Concerns\AnnouncesPublishing, Concerns\HasConversation, Concerns\HasCover, HasFactory, InteractsWithFeed;
+    use Concerns\AnnouncesPublishing, Concerns\HasConversation, Concerns\HasCover, Concerns\HasPoll, HasFactory, InteractsWithFeed;
 
     protected function casts(): array
     {
@@ -65,6 +66,17 @@ class Announcement extends Model implements Feedable, HasMedia
     public function conversationOpenTo(User $user): bool
     {
         return $this->hasOpenAudience() && $user->canTakePart() && static::query()->published()->visibleTo($user)->whereKey($this)->exists();
+    }
+
+    /** Also on a message for certain people, who can answer without learning who else got it. */
+    public function pollOpenTo(User $user): bool
+    {
+        return Feature::Polls->enabled() && $user->canTakePart() && static::query()->published()->visibleTo($user)->whereKey($this)->exists();
+    }
+
+    public function pollCanShowNames(): bool
+    {
+        return $this->hasOpenAudience();
     }
 
     /** @return array<int, int> */

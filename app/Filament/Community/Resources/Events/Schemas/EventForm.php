@@ -6,6 +6,7 @@ use App\Enums\TaxonomySubject;
 use App\Filament\Community\Resources\Credentials\CredentialResource;
 use App\Filament\Community\Resources\Locations\Schemas\LocationForm;
 use App\Filament\Forms\MoneyInput;
+use App\Filament\Forms\PollFields;
 use App\Filament\Forms\TaxonomyFields;
 use App\Models\Event;
 use App\Models\Location;
@@ -118,6 +119,7 @@ class EventForm
                             ->notIn(Event::RESERVED_SLUGS)
                             ->unique(ignoreRecord: true),
                     ]),
+                PollFields::section()->columnSpan(2),
             ]);
     }
 }

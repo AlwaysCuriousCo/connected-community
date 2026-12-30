@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Models\Concerns\AsksWhoKnows;
 use App\Models\Concerns\HasConversation;
 use App\Models\Concerns\HasPhotos;
+use App\Models\Concerns\HasPoll;
 use App\Models\Concerns\HasReactions;
 use App\Models\Concerns\HasTerms;
 use App\Models\Concerns\Moderated;
@@ -31,7 +32,7 @@ use Spatie\MediaLibrary\HasMedia;
 class Post extends Model implements HasMedia
 {
     /** @use HasFactory<PostFactory> */
-    use AsksWhoKnows, HasConversation, HasFactory, HasPhotos, HasReactions, HasTerms, Moderated;
+    use AsksWhoKnows, HasConversation, HasFactory, HasPhotos, HasPoll, HasReactions, HasTerms, Moderated;
 
     protected function casts(): array
     {

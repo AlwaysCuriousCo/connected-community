@@ -18,6 +18,8 @@
             {!! str($announcement->body)->sanitizeHtml() !!}
         </div>
 
+        <livewire:poll-box :subject="$announcement" />
+
         @if (\App\Enums\Feature::Conversations->enabled() && $announcement->hasOpenAudience())
             <livewire:conversation-thread :subject="$announcement" />
         @endif

@@ -41,7 +41,7 @@ use Storyfeed\FeedMedia;
 class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
-    use Concerns\AnnouncesPublishing, Concerns\HasConversation, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
+    use Concerns\AnnouncesPublishing, Concerns\HasConversation, Concerns\HasCover, Concerns\HasPoll, Concerns\HasTerms, HasFactory, InteractsWithFeed;
 
     /** Pages of their own at /events/…, so no event can have these. */
     public const RESERVED_SLUGS = ['past', 'subscribe'];

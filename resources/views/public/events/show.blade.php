@@ -57,6 +57,10 @@
                 </flux:callout>
             @endif
 
+            @if ($detailsVisible)
+                <livewire:poll-box :subject="$event" />
+            @endif
+
             <x-event-resources :event="$event" />
         </article>
 
