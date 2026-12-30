@@ -157,4 +157,24 @@ class ConversationTest extends TestCase
         $event->update(['published_at' => null]);
         $this->assertFalse((new CommentPosted($comment->fresh()))->shouldSend($seated, 'mail'));
     }
+
+    public function test_a_message_to_certain_people_has_no_conversation(): void
+    {
+        $member = User::factory()->create();
+        $message = Announcement::factory()->create(['is_public' => false]);
+        $message->setLists(["user:{$member->id}"], []);
+
+        $this->actingAs($member)->get(route('news.show', $message))->assertOk()->assertDontSee('Start the conversation');
+        $this->assertFalse(Conversation::about($message->fresh())->isOpenTo($member));
+    }
+
+    public function test_a_guest_with_a_seat_cannot_search_the_directory(): void
+    {
+        User::factory()->create(['name' => 'Lena Listed', 'directory_visible' => true]);
+        $event = Event::factory()->create();
+        $event->register($guest = User::factory()->create());
+        config(['community.membership' => 'paid']);
+
+        Livewire::actingAs($guest)->test(ConversationThread::class, ['subject' => $event])->call('people', 'lena')->assertReturned([]);
+    }
 }

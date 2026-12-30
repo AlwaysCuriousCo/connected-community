@@ -114,7 +114,7 @@ class Conversation extends Model
             $comment->inbound_id = $inboundId;
             $comment->conversation()->associate($this);
             $comment->author()->associate($author);
-            $mentioned = $this->mentionable()->whereKey(array_slice($mentions, 0, 10))->whereKeyNot($author)->get()
+            $mentioned = $this->mentionable($author)->whereKey(array_slice($mentions, 0, 10))->whereKeyNot($author)->get()
                 ->filter(fn (User $user): bool => $comment->names($user) && $this->isOpenTo($user));
             $comment->mentions = $mentioned->map(fn (User $user): array => ['id' => $user->getKey(), 'name' => $user->name])->values()->all();
             $comment->save();
@@ -163,15 +163,16 @@ class Conversation extends Model
 
     /**
      * People who can be named with @: those who wrote here, and members who
-     * chose to be listed. Nobody finds out this way that an unlisted person is around.
+     * chose to be listed. Nobody finds out this way that an unlisted person is around,
+     * and a guest with a seat cannot look up the directory.
      *
      * @return Builder<User>
      */
-    public function mentionable(): Builder
+    public function mentionable(User $by): Builder
     {
         return User::query()->reachable()->where(fn (Builder $query) => $query
             ->whereIn('id', $this->comments()->whereNull('hidden_at')->select('user_id'))
-            ->when(Feature::Directory->enabled(), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->inDirectory())));
+            ->when(Feature::Directory->enabled() && $by->canTakePart(), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->inDirectory())));
     }
 
     /** Notify people about a comment they can now read. */
