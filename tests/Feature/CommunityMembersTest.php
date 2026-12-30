@@ -40,6 +40,7 @@ class CommunityMembersTest extends TestCase
             User::factory()->has($membership)->suspended()->create(),
             User::factory()->has($membership->expired())->create(),
             User::factory()->has($membership->state(['cancelled_at' => now()]))->create(),
+            User::factory()->has($membership)->has($membership->state(['starts_at' => today()->addYear(), 'expires_at' => today()->addYears(2)]))->create(),
             User::factory()->unverified()->create(),
             User::factory()->create(),
         ]);
@@ -48,6 +49,18 @@ class CommunityMembersTest extends TestCase
         Livewire::test(ListMembers::class)
             ->assertCanSeeTableRecords($members)
             ->assertCanNotSeeTableRecords($others);
+    }
+
+    public function test_opted_in_members_with_an_unverified_email_are_marked_as_not_in_the_directory(): void
+    {
+        $membership = Membership::factory()->for(MembershipPlan::factory()->create(['slug' => 'test-plan']), 'plan');
+        $listed = User::factory()->has($membership)->create(['directory_visible' => true]);
+        $unverified = User::factory()->unverified()->has($membership)->create(['directory_visible' => true]);
+        config(['community.membership' => 'paid']);
+
+        Livewire::test(ListMembers::class)
+            ->assertTableColumnStateSet('directory_status', null, $listed)
+            ->assertTableColumnStateSet('directory_status', 'Not in directory', $unverified);
     }
 
     public function test_switching_view_keeps_the_search(): void

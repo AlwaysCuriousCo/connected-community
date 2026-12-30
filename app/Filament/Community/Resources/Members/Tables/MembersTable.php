@@ -62,7 +62,7 @@ class MembersTable
     private static function directoryStatus(): TextColumn
     {
         return TextColumn::make('directory_status')
-            ->state(fn (User $record): ?string => $record->directory_visible ? null : 'Not in directory')
+            ->state(fn (User $record): ?string => $record->isInDirectory() ? null : 'Not in directory')
             ->badge()
             ->color('warning');
     }

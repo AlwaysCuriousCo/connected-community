@@ -106,6 +106,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
             ->whereNull('suspended_at');
     }
 
+    /** The single-person form of the inDirectory() query. */
+    public function isInDirectory(): bool
+    {
+        return $this->directory_visible && $this->hasVerifiedEmail() && ! $this->isSuspended();
+    }
+
     /**
      * The query form of isMember(): keep the two in step.
      *
@@ -118,8 +124,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
 
         match (MembershipMode::current()) {
             MembershipMode::Account => $query->whereNotNull('email_verified_at'),
-            MembershipMode::Paid => $query->whereHas('memberships', fn (Builder $query) => $query
-                ->whereNull('cancelled_at')
+            MembershipMode::Paid => $query->whereHas('currentMembership', fn (Builder $query) => $query
                 ->whereDate('starts_at', '<=', today())
                 ->whereDate('expires_at', '>=', today())),
         };
