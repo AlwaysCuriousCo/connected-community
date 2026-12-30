@@ -4,6 +4,9 @@ namespace App\Models;
 
 use App\Enums\CredentialType;
 use App\Enums\EventCategory;
+use App\Notifications\MovedUpFromWaitlist;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\RegistrationNotification;
 use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
@@ -29,6 +32,11 @@ class Event extends Model implements HasMedia
     /** @use HasFactory<EventFactory> */
     use HasFactory, InteractsWithMedia;
 
+    /**
+     * How long before the start the reminder email goes out.
+     */
+    public const REMINDER_HOURS = 24;
+
     protected function casts(): array
     {
         return [
@@ -48,6 +56,13 @@ class Event extends Model implements HasMedia
     {
         static::creating(function (self $event): void {
             $event->slug ??= Str::slug($event->title.' '.$event->starts_at->format('Y-m-d'));
+        });
+
+        // A new date needs a new reminder, even for people already reminded of the old one.
+        static::updated(function (self $event): void {
+            if ($event->wasChanged('starts_at')) {
+                $event->registrations()->whereNotNull('reminded_at')->update(['reminded_at' => null]);
+            }
         });
     }
 
@@ -172,6 +187,7 @@ class Event extends Model implements HasMedia
             if (! $registration->exists) {
                 $registration->state = $target;
                 $registration->save();
+                $event->confirmSeat($registration, RegistrationConfirmed::class);
 
                 return $registration;
             }
@@ -179,6 +195,7 @@ class Event extends Model implements HasMedia
             // Rejoining goes to the back of the waitlist queue.
             $registration->created_at = now();
             $registration->state->transitionTo($target);
+            $event->confirmSeat($registration, RegistrationConfirmed::class);
 
             return $registration;
         });
@@ -197,6 +214,26 @@ class Event extends Model implements HasMedia
             }
 
             $next->state->transitionTo(Confirmed::class);
+            $this->confirmSeat($next, MovedUpFromWaitlist::class);
         }
+    }
+
+    /**
+     * Email someone who just got a seat. Within a day of the start this email
+     * is also the reminder, so they do not get two in a row.
+     *
+     * @param  class-string<RegistrationNotification>  $notification
+     */
+    protected function confirmSeat(Registration $registration, string $notification): void
+    {
+        if (! $registration->state->equals(Confirmed::class)) {
+            return;
+        }
+
+        $registration->update([
+            'reminded_at' => $this->starts_at->lte(now()->addHours(self::REMINDER_HOURS)) ? now() : null,
+        ]);
+
+        $registration->user->notify(new $notification($registration));
     }
 }
