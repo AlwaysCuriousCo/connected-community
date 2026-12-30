@@ -14,6 +14,9 @@
             @foreach ($event->terms as $term)
                 <flux:badge size="sm">{{ $term->name }}</flux:badge>
             @endforeach
+            @if ($event->isCancelled())
+                <flux:badge size="sm" color="red">Cancelled</flux:badge>
+            @endif
             @if ($event->members_only)
                 <flux:badge size="sm" color="amber">Members</flux:badge>
             @endif

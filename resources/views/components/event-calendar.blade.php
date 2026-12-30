@@ -69,7 +69,10 @@
                             class="block rounded-md bg-brand-50 px-2 py-1.5 text-sm text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 md:px-1.5 md:py-1 md:text-xs dark:bg-zinc-800 dark:text-brand-200"
                         >
                             <span class="block">{{ $starts->isSameDay($day['date']) ? $starts->format('g:i A') : 'Continues' }}</span>
-                            <span class="block font-medium md:line-clamp-2">{{ $event->title }}</span>
+                            <span @class(['block font-medium md:line-clamp-2', 'line-through' => $event->isCancelled()])>{{ $event->title }}</span>
+                            @if ($event->isCancelled())
+                                <span class="block">Cancelled</span>
+                            @endif
                         </a>
                     @endforeach
                 </li>
