@@ -11,6 +11,7 @@ Route::get('/', HomeController::class)->name('home');
 
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+Route::get('/events/{event}/calendar.ics', [EventController::class, 'calendar'])->name('events.calendar');
 
 Route::get('/news', [AnnouncementController::class, 'index'])->name('news.index');
 Route::get('/news/{announcement}', [AnnouncementController::class, 'show'])->name('news.show');

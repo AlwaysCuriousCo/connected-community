@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Spatie\ModelStates\HasStates;
 
-#[Fillable(['event_id', 'user_id', 'state', 'paid_at'])]
+#[Fillable(['event_id', 'user_id', 'state', 'paid_at', 'reminded_for'])]
 class Registration extends Model
 {
     /** @use HasFactory<RegistrationFactory> */
@@ -23,6 +23,7 @@ class Registration extends Model
         return [
             'state' => RegistrationState::class,
             'paid_at' => 'datetime',
+            'reminded_for' => 'datetime',
         ];
     }
 

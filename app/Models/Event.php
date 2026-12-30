@@ -5,6 +5,9 @@ namespace App\Models;
 use App\Enums\CredentialType;
 use App\Enums\EventCategory;
 use App\Enums\MembershipMode;
+use App\Notifications\MovedUpFromWaitlist;
+use App\Notifications\RegistrationConfirmed;
+use App\Notifications\RegistrationNotification;
 use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
@@ -29,6 +32,11 @@ class Event extends Model implements HasMedia
 {
     /** @use HasFactory<EventFactory> */
     use Concerns\HasCover, HasFactory;
+
+    /**
+     * How long before the start the reminder email goes out.
+     */
+    public const REMINDER_HOURS = 24;
 
     protected function casts(): array
     {
@@ -229,6 +237,7 @@ class Event extends Model implements HasMedia
             if (! $registration->exists) {
                 $registration->state = $target;
                 $registration->save();
+                $event->confirmSeat($registration, RegistrationConfirmed::class);
 
                 return $registration;
             }
@@ -236,6 +245,7 @@ class Event extends Model implements HasMedia
             // Rejoining goes to the back of the waitlist queue.
             $registration->created_at = now();
             $registration->state->transitionTo($target);
+            $event->confirmSeat($registration, RegistrationConfirmed::class);
 
             return $registration;
         });
@@ -254,6 +264,29 @@ class Event extends Model implements HasMedia
             }
 
             $next->state->transitionTo(Confirmed::class);
+            $this->confirmSeat($next, MovedUpFromWaitlist::class);
         }
+    }
+
+    public function startsWithinReminderWindow(): bool
+    {
+        return $this->starts_at->isFuture() && $this->starts_at->lte(now()->addHours(self::REMINDER_HOURS));
+    }
+
+    /**
+     * Email someone who just got a seat, and start their reminder afresh in
+     * case they had the seat before.
+     *
+     * @param  class-string<RegistrationNotification>  $notification
+     */
+    protected function confirmSeat(Registration $registration, string $notification): void
+    {
+        if (! $registration->state->equals(Confirmed::class)) {
+            return;
+        }
+
+        $registration->update(['reminded_for' => null]);
+
+        $registration->user->notify(new $notification($registration));
     }
 }
