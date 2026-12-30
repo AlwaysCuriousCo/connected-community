@@ -91,6 +91,10 @@ Photos are made smaller and lose their location data. They are stored on the `RE
 
 In code, add the `HasConversation` concern to a model, fill in its three methods, and put `<livewire:conversation-thread :subject="$record" />` on its page.
 
+## Show, tell and ask
+
+With **Show, tell and ask** switched on, members get a **Posts** page for what they made or learned and what they are stuck on. Only members see it. The kinds of post are in the Admin panel under **Post types**: rename them, add more, or retire one without losing its posts. A kind that asks for help can be marked as solved, and community managers hear about each new question.
+
 ## Answering by email
 
 People can answer a conversation by replying to its email. To set it up:

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Feature;
 use App\Models\Page;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
@@ -27,7 +28,13 @@ class Navigation
                 'url' => route("{$name}.index"),
                 'current' => request()->routeIs("{$name}.*"),
             ])
-            ->values();
+            ->values()
+            // For members only, so nobody else is sent to a closed door.
+            ->when(Feature::Posts->enabled() && auth()->user()?->canTakePart(), fn (Collection $items) => $items->push([
+                'label' => 'Posts',
+                'url' => route('posts.index'),
+                'current' => request()->routeIs('posts.*'),
+            ]));
 
         $current = request()->route('page');
 
