@@ -24,7 +24,7 @@ class DirectoryResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
-    protected static ?string $navigationLabel = 'Member directory';
+    protected static ?string $navigationLabel = 'Members';
 
     protected static ?string $modelLabel = 'member';
 
