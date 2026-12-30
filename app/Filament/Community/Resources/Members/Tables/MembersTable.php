@@ -3,9 +3,13 @@
 namespace App\Filament\Community\Resources\Members\Tables;
 
 use App\Enums\TaxonomySubject;
+use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
+use App\Filament\Admin\Resources\Users\Actions\SendInvitationAction;
+use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
 use App\Filament\Member\Resources\Directory\Tables\DirectoryTable;
 use App\Filament\Tables\TaxonomyTable;
 use App\Models\User;
+use Filament\Actions\ActionGroup;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -47,6 +51,14 @@ class MembersTable
     {
         return DirectoryTable::toolbarFilters($table)
             ->defaultSort('name')
+            // Each action checks for itself who may use it, and on whom.
+            ->recordActions([
+                ActionGroup::make([
+                    SendInvitationAction::make(),
+                    SuspendAction::make(),
+                    RestoreAction::make(),
+                ]),
+            ])
             ->searchPlaceholder(fn (): string => DirectoryTable::searchPlaceholder('Name', 'email', 'town'));
     }
 

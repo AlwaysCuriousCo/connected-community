@@ -2,18 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Permission;
 use App\Enums\Role;
+use App\Filament\Admin\Resources\Users\Pages\EditUser;
 use App\Filament\Community\Resources\Members\MemberResource;
 use App\Filament\Community\Resources\Members\Pages\ListMembers;
+use App\Filament\Community\Resources\Members\Pages\ViewMember;
 use App\Models\Location;
 use App\Models\Membership;
 use App\Models\MembershipPlan;
 use App\Models\User;
+use App\Notifications\UserInvitation;
 use Database\Seeders\DatabaseSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\TestWith;
+use Spatie\Permission\Models\Permission as PermissionModel;
+use Spatie\Permission\Models\Role as RoleModel;
 use Tests\TestCase;
 
 class CommunityMembersTest extends TestCase
@@ -97,6 +105,138 @@ class CommunityMembersTest extends TestCase
         $this->assertSame(['Dashboard', 'Members'], $labels->take(2)->all());
         $this->assertNotContains('Credentials', $labels);
         $this->get('/community/credentials')->assertOk();
+    }
+
+    private function actAsMemberManager(): User
+    {
+        $manager = User::factory()->create()->assignRole(Role::CommunityManager)->givePermissionTo(Permission::ManageMembers);
+        $this->actingAs($manager);
+
+        return $manager;
+    }
+
+    public function test_a_manager_without_the_permission_cannot_add_or_suspend_anyone(): void
+    {
+        config(['community.membership' => 'account']);
+        $member = User::factory()->create();
+        $invited = User::factory()->unverified()->create();
+        $suspended = User::factory()->suspended()->create();
+
+        Livewire::withQueryParams(['tab' => 'suspended'])->test(ListMembers::class)
+            ->assertActionHidden('addMember')
+            ->assertActionHidden(TestAction::make('suspend')->table($member))
+            ->assertCanSeeTableRecords([$member])
+            ->assertCanNotSeeTableRecords([$invited, $suspended]);
+
+        Livewire::test(ViewMember::class, ['record' => $suspended->getKey()])->assertActionHidden('restore');
+    }
+
+    public function test_the_permission_counts_only_for_community_managers(): void
+    {
+        $member = User::factory()->create()->givePermissionTo(Permission::ManageMembers);
+        $manager = $this->actAsMemberManager();
+
+        $this->assertFalse($member->managesMembers());
+        $this->assertTrue($manager->managesMembers());
+
+        $manager->suspend();
+        $this->assertFalse($manager->managesMembers());
+    }
+
+    public function test_an_entitled_manager_adds_a_member_who_gets_an_invitation(): void
+    {
+        config(['community.membership' => 'account']);
+        $this->actAsMemberManager();
+        Notification::fake();
+
+        Livewire::test(ListMembers::class)
+            ->callAction('addMember', ['name' => 'Nick', 'email' => 'nick@example.com'])
+            ->assertHasNoActionErrors()
+            ->assertNotified('Invitation sent to nick@example.com')
+            ->set('activeTab', 'others')
+            ->assertCanSeeTableRecords($added = User::where('email', 'nick@example.com')->get())
+            ->callAction('addMember', ['name' => 'Nick again', 'email' => 'nick@example.com'])
+            ->assertHasActionErrors(['email']);
+
+        Notification::assertSentTo($added->sole(), UserInvitation::class);
+        $this->assertFalse($added->sole()->hasVerifiedEmail());
+        $this->assertTrue($added->sole()->roles->isEmpty());
+    }
+
+    public function test_an_entitled_manager_suspends_and_restores_a_member(): void
+    {
+        config(['community.membership' => 'account']);
+        $this->actAsMemberManager();
+        $member = User::factory()->create();
+
+        $page = Livewire::test(ListMembers::class)
+            ->callAction(TestAction::make('suspend')->table($member))
+            ->assertNotified('Member suspended')
+            ->assertCanNotSeeTableRecords([$member]);
+        $this->assertTrue($member->fresh()->isSuspended());
+
+        $page->set('activeTab', 'suspended')
+            ->assertCanSeeTableRecords([$member])
+            ->callAction(TestAction::make('restore')->table($member))
+            ->assertNotified('Member restored');
+        $this->assertFalse($member->fresh()->isSuspended());
+
+        Livewire::test(ViewMember::class, ['record' => $member->getKey()])
+            ->callAction('suspend')
+            ->assertActionVisible('restore');
+        $this->assertTrue($member->fresh()->isSuspended());
+    }
+
+    public function test_only_an_admin_can_suspend_or_restore_staff(): void
+    {
+        config(['community.membership' => 'account']);
+        $manager = $this->actAsMemberManager();
+        $admin = User::factory()->create()->assignRole(Role::Admin);
+        $treasurer = User::factory()->create()->assignRole(Role::Treasurer);
+        $suspended = User::factory()->suspended()->create()->assignRole(Role::CommunityManager);
+
+        $page = Livewire::test(ListMembers::class);
+
+        foreach ([$manager, $admin, $treasurer] as $staff) {
+            $page->assertActionHidden(TestAction::make('suspend')->table($staff));
+        }
+
+        $page->set('activeTab', 'suspended')->assertActionHidden(TestAction::make('restore')->table($suspended));
+
+        $this->assertTrue($admin->canSuspend($manager));
+        $this->assertTrue($admin->canSuspend($suspended));
+    }
+
+    public function test_an_admin_chooses_which_managers_may_manage_members(): void
+    {
+        $this->actingAs(User::factory()->create()->assignRole(Role::Admin));
+        Filament::setCurrentPanel('admin');
+        $manager = User::factory()->create()->assignRole(Role::CommunityManager);
+        $permission = PermissionModel::findByName(Permission::ManageMembers->value);
+
+        Livewire::test(EditUser::class, ['record' => $manager->getKey()])
+            ->assertFormFieldVisible('permissions')
+            ->fillForm(['permissions' => [$permission->getKey()]])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->fillForm(['roles' => [RoleModel::findByName(Role::Treasurer->value)->getKey()]])
+            ->assertFormFieldHidden('permissions');
+
+        $this->assertTrue($manager->fresh()->managesMembers());
+    }
+
+    public function test_losing_the_manager_role_takes_the_permission_away_for_good(): void
+    {
+        $this->actingAs(User::factory()->create()->assignRole(Role::Admin));
+        Filament::setCurrentPanel('admin');
+        $manager = User::factory()->create()->assignRole(Role::CommunityManager)->givePermissionTo(Permission::ManageMembers);
+
+        Livewire::test(EditUser::class, ['record' => $manager->getKey()])
+            ->fillForm(['roles' => []])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertFalse($manager->fresh()->assignRole(Role::CommunityManager)->managesMembers());
     }
 
     public function test_every_person_has_a_page_that_only_staff_can_open(): void

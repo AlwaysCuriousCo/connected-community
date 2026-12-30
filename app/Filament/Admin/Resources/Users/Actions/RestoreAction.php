@@ -17,7 +17,7 @@ final class RestoreAction
             ->modalHeading(fn (User $record): string => "Restore {$record->name}?")
             ->modalDescription('They can sign in and register for events again.')
             ->modalSubmitActionLabel('Restore')
-            ->visible(fn (User $record): bool => $record->isSuspended())
+            ->visible(fn (User $record): bool => $record->isSuspended() && (bool) auth()->user()?->canSuspend($record))
             ->action(fn (User $record) => $record->reinstate())
             ->successNotificationTitle('Member restored');
     }

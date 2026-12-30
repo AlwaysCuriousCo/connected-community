@@ -37,7 +37,7 @@ Both are safe on every deployment: the seeder adds what is missing and never ove
 
 ## Inviting people
 
-In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can invite and manage users.
+In the Admin panel, **Users > Invite user** creates the account and emails a link to choose a password. The link works for 7 days, and using it verifies the email address. **Resend invitation** is on the users list until they accept. Only the `admin` role can manage users there. Community managers can add members too, if an admin allows it: see [Members](#members-and-safety-class-records).
 
 ## Locations and their managers
 
@@ -75,6 +75,12 @@ In code, extend `App\Notifications\CommunityNotification` for anything optional.
 
 One news email to everyone counts once per person against your mail plan. Resend's free plan stops at 100 emails a day.
 
+### The weekly summary
+
+With **Weekly summary** switched on, everyone gets one email a week with events in the next two weeks, news that was not emailed, questions without an answer, new posts and new members in the directory. People can also choose to get mentions, conversations and news there instead of right away. Nobody gets one in a quiet week. It goes out at 8 in the morning on the day chosen in the Admin panel under **Settings**, Thursday to begin with, and it counts once per person against your mail plan.
+
+`App\Support\WeeklyDigest` builds it, one method per section.
+
 ## News and messages
 
 In the Community panel, **News and messages** holds both. **Send a message** opens the form set to private and emailed now. Each item is either public, which makes it news on the site, or private, for all members or only certain lists: a membership level, a staff role, or people picked by name. Lists can also be left out with **Hide from**. People a private item is not for cannot see that it exists.
@@ -95,9 +101,17 @@ In code, add the `HasConversation` concern to a model, fill in its three methods
 
 With **Show, tell and ask** switched on, members get a **Posts** page for what they made or learned and what they are stuck on. Only members see it. The kinds of post are in the Admin panel under **Post types**: rename them, add more, or retire one without losing its posts. A kind that asks for help can be marked as solved, and community managers hear about each new question.
 
+### Asking the people who know
+
+With **Ask the people who know** also switched on, a question can name up to three skills from the member profiles. Up to five members who listed one are invited to answer, those asked longest ago first, and nobody more than once every three days. The person who asked sees how many were asked, never who. After a day without an answer, up to five more are asked and community managers get a reminder. Members can turn this off in their email choices.
+
 ## Reactions
 
 With **Reactions** switched on, one tap on a comment or a post says *Nice work* or *Helpful*, and *I'd come to this* on a post shows which topics could fill an evening. Members see who tapped. Nobody is emailed about it.
+
+## Messages between members
+
+With **Messages between members** switched on, members can write to anyone in the directory who has not turned it off in their profile. The message arrives by email and can be answered by email (see below), and neither sees the other's address. Only the two of them can read it. Organizers cannot, and neither can an admin who uses the site as one of them. When someone reports a message, organizers see the text of that one message in Community > Review posts and can hide it. Members can block each other. Someone new can write to two new people a day, everyone else to ten.
 
 ## Answering by email
 
@@ -121,9 +135,21 @@ Members add up to 12 gallery photos in their own profile. The first is the cover
 
 In code, link a name with `$person->profileUrl($viewer)`. It is null when that person is not listed or the viewer may not look.
 
-In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them. Suspended accounts are only in the Admin panel.
+In the Community panel, **Members** lists every current member as cards or as a list, with their email address. People who are not in the member directory are marked, because other members cannot see them.
+
+A community manager can also add and suspend members once an admin allows it: in the Admin panel, edit the person in **Users** and check **Add and suspend members** below their role. It is off until then; admins always can. They then get:
+
+- **Add member**, which emails an invitation. It creates an ordinary account, never a staff one.
+- **Suspend** and **Restore** in the menu on each person and on their page, for as long as needed. They cannot do this to anyone with a staff role, or to themselves.
+- The **Not members** list, with people who have not accepted their invitation or have no current dues, and the **Suspended** list.
 
 Safety class and other credential records are not in the menu. Open them from **View records** beside **Requires safety class** when you edit an event, or at `/community/credentials`.
+
+## Site menu
+
+In the Community panel, **Site menu** arranges the links across the top of the public site, for admins and community managers. A link goes to a page, a built-in section, the events in one category, or any web address, and can have a dropdown of its own.
+
+Until someone saves a menu there, the site shows Events, News, Resources and, for members, Posts (the **Show, tell and ask** feature), then the pages with **Show in the site menu** on. After that, new pages are added under **Site menu**, and so is Posts if you switch that feature on later. **Use the default menu** goes back.
 
 ## Skills, event categories and other taxonomies
 

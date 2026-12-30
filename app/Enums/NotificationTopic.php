@@ -16,7 +16,10 @@ enum NotificationTopic: string implements HasLabel
     case EventRecaps = 'event_recaps';
     case Mentions = 'mentions';
     case Conversations = 'conversations';
+    case Messages = 'messages';
+    case SkillQuestions = 'skill_questions';
     case Reviews = 'reviews';
+    case WeeklySummary = 'weekly_summary';
 
     public function getLabel(): string
     {
@@ -26,7 +29,10 @@ enum NotificationTopic: string implements HasLabel
             self::EventRecaps => 'After an event',
             self::Mentions => 'Mentions',
             self::Conversations => 'Conversations you follow',
+            self::Messages => 'Messages from members',
+            self::SkillQuestions => 'Questions about your skills',
             self::Reviews => 'Posts to review',
+            self::WeeklySummary => 'Weekly summary',
         };
     }
 
@@ -38,15 +44,38 @@ enum NotificationTopic: string implements HasLabel
             self::EventRecaps => 'The next day, an invitation to share photos and what you learned.',
             self::Mentions => 'When someone names you with @.',
             self::Conversations => 'When someone writes where you did, or about an event you signed up for.',
+            self::Messages => 'When another member writes to you.',
+            self::SkillQuestions => 'When a member is stuck on something in your profile. At most one every three days. Choose no email and we never ask you.',
             self::Reviews => 'When a first post or a report is waiting for an organizer.',
+            self::WeeklySummary => 'One email a week with what is coming up and what you may have missed. Without it, nothing you chose to get weekly is emailed.',
         };
     }
 
     public function defaultDelivery(): Delivery
     {
         return match ($this) {
-            self::News, self::OrganizerMessages, self::EventRecaps, self::Mentions, self::Conversations, self::Reviews => Delivery::RightAway,
+            self::News, self::OrganizerMessages, self::EventRecaps, self::Mentions, self::Conversations, self::Messages, self::SkillQuestions, self::Reviews => Delivery::RightAway,
+            self::WeeklySummary => Delivery::Weekly,
         };
+    }
+
+    /**
+     * The ways to hear about it, with what to call them.
+     *
+     * @return array<string, string>
+     */
+    public function choices(): array
+    {
+        $choices = match (true) {
+            $this === self::WeeklySummary => [Delivery::Weekly, Delivery::Never],
+            // For these a week later is too late.
+            $this === self::Reviews, $this === self::Messages, $this === self::EventRecaps, ! Feature::WeeklyDigest->enabled() => [Delivery::RightAway, Delivery::Never],
+            default => Delivery::cases(),
+        };
+
+        return collect($choices)->mapWithKeys(fn (Delivery $delivery): array => [
+            $delivery->value => $this === self::WeeklySummary && $delivery === Delivery::Weekly ? 'Email me every week' : $delivery->getLabel(),
+        ])->all();
     }
 
     /** Topics that can happen on this site as it is set up now. */
@@ -55,6 +84,9 @@ enum NotificationTopic: string implements HasLabel
         return match ($this) {
             self::EventRecaps => Feature::EventRecaps->enabled(),
             self::Mentions, self::Conversations, self::Reviews => Feature::Conversations->enabled(),
+            self::Messages => Feature::Messages->enabled(),
+            self::SkillQuestions => Feature::AskWhoKnows->enabled(),
+            self::WeeklySummary => Feature::WeeklyDigest->enabled(),
             default => true,
         };
     }

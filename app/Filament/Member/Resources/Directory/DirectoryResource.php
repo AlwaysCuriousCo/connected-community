@@ -2,6 +2,7 @@
 
 namespace App\Filament\Member\Resources\Directory;
 
+use App\Filament\Member\Resources\Directory\Actions\SendMessageAction;
 use App\Filament\Member\Resources\Directory\Actions\ViewProfileAction;
 use App\Filament\Member\Resources\Directory\Pages\ListDirectory;
 use App\Filament\Member\Resources\Directory\Tables\DirectoryTable;
@@ -43,7 +44,7 @@ class DirectoryResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->select(['users.id', 'users.name', 'users.bio', 'users.location'])
+            ->select(['users.id', 'users.name', 'users.bio', 'users.location', 'users.accepts_messages'])
             ->inDirectory()
             ->with(['terms', 'media']);
     }
@@ -53,6 +54,7 @@ class DirectoryResource extends Resource
         return DirectoryTable::configure($table)
             ->recordActions([
                 ViewProfileAction::make(),
+                SendMessageAction::make(),
             ])
             ->recordAction(ViewProfileAction::NAME);
     }

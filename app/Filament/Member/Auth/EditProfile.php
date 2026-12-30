@@ -50,6 +50,10 @@ class EditProfile extends BaseEditProfile
                         ...LibraryItem::acceptsFiles() ? ['photos of your work'] : [],
                         ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->fieldLabel())),
                     ], ', ', ' and ').'.'.(Feature::Attendees->enabled() ? ' Event pages also show members that you are going.' : '').' Your email address is never shown.'),
+                Toggle::make('accepts_messages')
+                    ->label('Let other members send me a message')
+                    ->visible(fn (): bool => Feature::Messages->enabled() && Feature::Directory->enabled())
+                    ->helperText('They find you in the directory, and it arrives by email without showing your address. When this is off, only people you already wrote with can answer you.'),
                 Section::make('What we email you')
                     ->description('Everything also shows under the bell. We always email you about events you signed up for.')
                     ->schema(array_map(self::deliveryField(...), NotificationTopic::availableTo(auth()->user()))),
@@ -64,12 +68,12 @@ class EditProfile extends BaseEditProfile
     {
         return Radio::make("delivery_{$topic->value}")
             ->label($topic->getLabel())
-            ->options(Delivery::class)
+            ->options($topic->choices())
             ->required()
             ->dehydrated(false)
-            ->afterStateHydrated(fn (Radio $component, User $record) => $component->state($record->deliveryFor($topic)))
-            ->saveRelationshipsUsing(function (User $record, Delivery|string $state) use ($topic): void {
-                $delivery = $state instanceof Delivery ? $state : Delivery::from($state);
+            ->afterStateHydrated(fn (Radio $component, User $record) => $component->state($record->deliveryFor($topic)->value))
+            ->saveRelationshipsUsing(function (User $record, string $state) use ($topic): void {
+                $delivery = Delivery::from($state);
 
                 // Only a real choice is stored, so a changed default still reaches everyone else.
                 if ($record->deliveryFor($topic) !== $delivery) {

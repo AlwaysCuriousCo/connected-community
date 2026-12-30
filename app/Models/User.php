@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CredentialType;
 use App\Enums\MembershipMode;
+use App\Enums\Permission;
 use App\Enums\Role;
 use App\Events\MemberJoined;
 use App\Notifications\UserInvitation;
@@ -39,12 +40,12 @@ use Storyfeed\FeedContext;
 use Storyfeed\FeedMedia;
 use Throwable;
 
-#[Fillable(['name', 'email', 'password', 'bio', 'location', 'timezone', 'directory_visible'])]
+#[Fillable(['name', 'email', 'password', 'bio', 'location', 'timezone', 'directory_visible', 'accepts_messages'])]
 #[Hidden(['password', 'remember_token', 'google_id', 'calendar_token'])]
 class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Concerns\ChoosesNotifications, Concerns\HasMemberProfile, Concerns\HasTerms, HasFactory, HasRoles, InteractsWithFeed, Notifiable;
+    use Concerns\ChoosesNotifications, Concerns\HasMemberProfile, Concerns\HasTerms, Concerns\TakesMessages, HasFactory, HasRoles, InteractsWithFeed, Notifiable;
 
     use Concerns\HasPhotos {
         registerMediaCollections as private registerPhotoCollection;
@@ -66,6 +67,7 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
             'directory_visible' => 'boolean',
             'suspended_at' => 'datetime',
             'trusted_at' => 'datetime',
+            'digested_at' => 'datetime',
         ];
     }
 
@@ -260,6 +262,23 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
     public function isActiveAdmin(): bool
     {
         return ! $this->isSuspended() && $this->hasAnyRole([Role::Admin]);
+    }
+
+    /** Admins, and the community managers an admin chose, may add and suspend members. */
+    public function managesMembers(): bool
+    {
+        return $this->isActiveAdmin()
+            || ($this->managesCommunity() && $this->checkPermissionTo(Permission::ManageMembers));
+    }
+
+    /**
+     * Only admins may shut out or let back in someone with a staff role.
+     * Nobody can suspend themselves: it would lock them out of undoing it.
+     */
+    public function canSuspend(self $user): bool
+    {
+        return ! $user->is($this)
+            && ($this->isActiveAdmin() || ($this->managesMembers() && $user->roles->isEmpty()));
     }
 
     /**

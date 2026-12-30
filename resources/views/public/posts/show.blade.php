@@ -3,7 +3,12 @@
         <div><flux:link :href="route('posts.index')" wire:navigate class="text-sm">All posts</flux:link></div>
 
         <div class="space-y-3">
-            <flux:badge>{{ $post->type->name }}</flux:badge>
+            <div class="flex flex-wrap gap-2">
+                <flux:badge>{{ $post->type->name }}</flux:badge>
+                @foreach ($post->terms as $term)
+                    <flux:badge color="blue">{{ $term->name }}</flux:badge>
+                @endforeach
+            </div>
             <flux:heading size="xl" level="1">{{ $post->title }}</flux:heading>
             <div class="flex items-center gap-3">
                 <flux:avatar size="sm" circle :name="$post->author->name ?? '?'" :src="$post->author?->getFilamentAvatarUrl()" />
@@ -13,6 +18,9 @@
                 </div>
             </div>
             <livewire:post-actions :$post />
+            @if ($asked)
+                <flux:text size="sm">We asked {{ $asked }} {{ str('member')->plural($asked) }} who may know. If nobody answers within a day, we ask a few more.</flux:text>
+            @endif
         </div>
 
         <div class="break-words leading-relaxed">{{ $post->html() }}</div>

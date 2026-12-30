@@ -31,7 +31,7 @@ class PostController extends Controller
             'onlyOpen' => $request->boolean('open'),
             'posts' => Post::query()->shownTo($user, $manages)
                 ->with([
-                    'type', 'author.media', 'media',
+                    'type', 'author.media', 'media', 'terms',
                     'conversation' => fn ($query) => $query->withCount(['comments' => fn ($query) => $query->shownTo($user, $manages)]),
                 ])
                 ->when($current, fn ($query) => $query->whereBelongsTo($current, 'type'))
@@ -46,7 +46,10 @@ class PostController extends Controller
     {
         abort_unless($post->isOpenTo($request->user()), 404);
 
-        return view('public.posts.show', ['post' => $post]);
+        return view('public.posts.show', [
+            'post' => $post,
+            'asked' => $post->isBy($request->user()) && ! $post->solved_at && ! $post->asked_again_at ? $post->invites()->count() : 0,
+        ]);
     }
 
     public function photo(Request $request, Post $post, int $photo): StreamedResponse

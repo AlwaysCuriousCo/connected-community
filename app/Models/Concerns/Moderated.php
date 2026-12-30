@@ -35,6 +35,12 @@ trait Moderated
     /** Tell people about it. Called when it is first shown, which can be after a review. */
     abstract public function announce(): void;
 
+    /** Whether showing it again is news, because it changed into something else while it was hidden. */
+    protected function isStillToAnnounce(): bool
+    {
+        return false;
+    }
+
     abstract public function moderatedBy(User $user): bool;
 
     /**
@@ -106,13 +112,17 @@ trait Moderated
     {
         DB::transaction(function () use ($by): void {
             $record = static::query()->lockForUpdate()->findOrFail($this->getKey());
-            $isNew = $record->isWaitingForReview();
+            $wasHidden = $record->isHidden();
+            $isWaiting = $record->isWaitingForReview();
 
             $record->forceFill(['hidden_at' => null])->save();
             $record->closeCases($by);
 
-            if ($isNew) {
+            if ($isWaiting) {
                 $record->author?->trust();
+            }
+
+            if ($isWaiting || ($wasHidden && $record->isStillToAnnounce())) {
                 $record->announce();
             }
         });

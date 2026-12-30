@@ -7,6 +7,7 @@ use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
 use App\Http\Controllers\Public\MemberPhotoController;
+use App\Http\Controllers\Public\MessageController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PostController;
@@ -67,6 +68,15 @@ Route::middleware(['auth', 'feature:posts'])->group(function () {
 
 Route::get('/members/{user}/photos/{photo}', MemberPhotoController::class)
     ->whereNumber(['user', 'photo'])->name('members.photo');
+
+Route::middleware(['auth', 'feature:messages'])->group(function () {
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/{conversation}', [MessageController::class, 'show'])->whereNumber('conversation')->name('messages.show');
+    Route::get('/messages/to/{user}', [MessageController::class, 'create'])->name('messages.create');
+    Route::post('/messages/to/{user}', [MessageController::class, 'store'])->name('messages.store');
+    Route::post('/messages/block/{user}', [MessageController::class, 'block'])->name('messages.block');
+    Route::post('/messages/unblock/{user}', [MessageController::class, 'unblock'])->name('messages.unblock');
+});
 
 Route::get('/comments/{comment}/photos/{photo}', CommentPhotoController::class)
     ->whereNumber('photo')->middleware('feature:conversations')->name('comments.photo');

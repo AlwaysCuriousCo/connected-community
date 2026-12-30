@@ -25,7 +25,9 @@ class ViewProfileAction
             ->modalContent(fn (User $record) => view('filament.member.directory.profile', ['profile' => MemberProfile::of($record, auth()->user())]))
             ->modalWidth(Width::ThreeExtraLarge)
             ->stickyModalHeader()
+            ->stickyModalFooter()
             ->modalAutofocus(false)
+            ->extraModalFooterActions([SendMessageAction::make()])
             ->modalSubmitAction(false)
             ->modalCancelAction(false);
     }
