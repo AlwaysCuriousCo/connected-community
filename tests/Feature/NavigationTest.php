@@ -157,6 +157,10 @@ class NavigationTest extends TestCase
         $this->get('/events/past')->assertOk();
         $this->assertSame([false, true], Navigation::items()->pluck('current')->all());
 
+        // A dropdown is no closer than the links in it.
+        Navigation::save([['type' => 'url', 'url' => '/about', 'label' => 'About', 'children' => [['type' => 'route', 'route' => 'events.index']]], ['type' => 'route', 'route' => 'events.past']]);
+        $this->assertSame([false, true], Navigation::items()->pluck('current')->all());
+
         Navigation::save([['type' => 'taxonomy', 'taxonomy_id' => $taxonomy->id]]);
         $taxonomy->delete();
         $this->assertEmpty(Navigation::items());

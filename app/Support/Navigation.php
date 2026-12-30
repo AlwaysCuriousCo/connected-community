@@ -125,7 +125,7 @@ class Navigation
                 return [
                     ...$link,
                     'current' => $link['current'] || $children->contains('current', true),
-                    'section' => ($link['section'] ?? false) && ! $children->contains(self::isExactlyCurrent(...)),
+                    'section' => ! self::isExactlyCurrent($link) && ! $children->contains(self::isExactlyCurrent(...)),
                     'children' => $children->values()->all(),
                 ];
             })
