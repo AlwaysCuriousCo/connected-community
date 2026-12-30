@@ -8,9 +8,11 @@ use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
 use App\Filament\Admin\Resources\Users\Actions\SendInvitationAction;
 use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
 use App\Filament\Tables\TaxonomyTable;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -74,11 +76,15 @@ class UsersTable
                 ...TaxonomyTable::filters(TaxonomySubject::Members),
             ])
             ->recordActions([
-                SendInvitationAction::make(),
-                EditAction::make(),
-                ImpersonateAction::make(),
-                SuspendAction::make(),
-                RestoreAction::make(),
+                // Clicking a row opens the view page: Filament's default once a resource has one.
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    SendInvitationAction::make(),
+                    ImpersonateAction::make(),
+                    SuspendAction::make(),
+                    RestoreAction::make(),
+                ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

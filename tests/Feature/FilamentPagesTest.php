@@ -3,11 +3,16 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Enums\TaxonomySubject;
+use App\Filament\Admin\Resources\Users\Pages\ListUsers;
+use App\Filament\Admin\Resources\Users\UserResource;
 use App\Models\Event;
+use App\Models\Taxonomy;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -18,7 +23,7 @@ class FilamentPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_every_resource_list_create_and_edit_page_renders_for_an_admin(): void
+    public function test_every_resource_list_create_view_and_edit_page_renders_for_an_admin(): void
     {
         $this->seed(DatabaseSeeder::class);
         $admin = User::factory()->create()->assignRole(Role::Admin);
@@ -35,11 +40,29 @@ class FilamentPagesTest extends TestCase
                     $this->actingAs($admin)->get($resource::getUrl('create', panel: $panel->getId()))->assertOk();
                 }
 
-                if ($resource::hasPage('edit') && $record = $resource::getModel()::query()->first()) {
-                    $this->actingAs($admin)->get($resource::getUrl('edit', ['record' => $record], panel: $panel->getId()))->assertOk();
+                foreach (['view', 'edit'] as $page) {
+                    if ($resource::hasPage($page) && $record = $resource::getModel()::query()->first()) {
+                        $this->actingAs($admin)->get($resource::getUrl($page, ['record' => $record], panel: $panel->getId()))->assertOk();
+                    }
                 }
             }
         }
+    }
+
+    public function test_clicking_a_row_in_the_user_list_opens_a_view_page_with_their_terms(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Filament::setCurrentPanel('admin');
+        $this->actingAs(User::factory()->create()->assignRole(Role::Admin));
+        $user = User::factory()->create();
+
+        $table = Livewire::test(ListUsers::class)->instance()->getTable();
+
+        $this->assertSame(UserResource::getUrl('view', ['record' => $user]), $table->getRecordUrl($user));
+
+        $skills = Taxonomy::for(TaxonomySubject::Members)->first();
+        $user->syncTerms($skills, [$skills->termNamed('Marquetry')->getKey()]);
+        $this->get(UserResource::getUrl('view', ['record' => $user]))->assertOk()->assertSee('Marquetry');
     }
 
     public function test_the_member_profile_page_renders(): void

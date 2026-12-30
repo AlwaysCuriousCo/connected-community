@@ -7,6 +7,7 @@ use App\Filament\Admin\Resources\Users\Actions\RestoreAction;
 use App\Filament\Admin\Resources\Users\Actions\SuspendAction;
 use App\Filament\Admin\Resources\Users\UserResource;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,6 +26,7 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ViewAction::make(),
             ImpersonateAction::make(),
             SuspendAction::make(),
             RestoreAction::make(),
