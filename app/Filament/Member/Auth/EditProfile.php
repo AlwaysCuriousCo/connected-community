@@ -40,12 +40,12 @@ class EditProfile extends BaseEditProfile
                 TimezoneSelect::make(),
                 ...TaxonomyFields::for(TaxonomySubject::Members),
                 Toggle::make('directory_visible')
-                    ->label('Show me in the member directory')
-                    ->visible(fn (): bool => Feature::Directory->enabled())
-                    ->helperText(fn (): string => 'Other members see your '.Arr::join([
+                    ->label(fn (): string => Feature::Directory->enabled() ? 'Show me in the member directory' : 'Show my name on events I am going to')
+                    ->visible(fn (): bool => Feature::Directory->enabled() || Feature::Attendees->enabled())
+                    ->helperText(fn (): string => ! Feature::Directory->enabled() ? 'Members see your name and photo there. Everyone else is only counted.' : 'Other members see your '.Arr::join([
                         'name', 'photo', 'location', 'bio',
                         ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->fieldLabel())),
-                    ], ', ', ' and ').'. Your email address is never shown.'),
+                    ], ', ', ' and ').'.'.(Feature::Attendees->enabled() ? ' Event pages also show members that you are going.' : '').' Your email address is never shown.'),
                 Section::make('What we email you')
                     ->description('Everything also shows under the bell. We always email you about events you signed up for.')
                     ->schema(array_map(self::deliveryField(...), NotificationTopic::available())),

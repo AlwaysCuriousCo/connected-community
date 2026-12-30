@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CredentialType;
+use App\Enums\Feature;
 use App\Enums\MembershipMode;
 use App\Notifications\MovedUpFromWaitlist;
 use App\Notifications\RegistrationConfirmed;
@@ -10,6 +11,7 @@ use App\Notifications\RegistrationNotification;
 use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
+use App\States\Registration\Maybe;
 use App\States\Registration\Waitlisted;
 use Carbon\CarbonInterface;
 use Database\Factories\EventFactory;
@@ -272,7 +274,8 @@ class Event extends Model implements Feedable, HasMedia
             $event = static::query()->lockForUpdate()->findOrFail($this->getKey());
             $registration = $event->registrations()->firstOrNew(['user_id' => $user->getKey()]);
 
-            if ($registration->exists && ! $registration->state->equals(Cancelled::class)) {
+            // "Maybe" is from when the event was still drop-in, so registering replaces it.
+            if ($registration->exists && ! $registration->state->equals(Cancelled::class, Maybe::class)) {
                 return $registration;
             }
 
@@ -293,6 +296,49 @@ class Event extends Model implements Feedable, HasMedia
 
             return $registration;
         });
+    }
+
+    /** No registration and no seat limit: people just come along. */
+    public function isDropIn(): bool
+    {
+        return ! $this->registration_open && $this->capacity === null;
+    }
+
+    /** Whether its page asks "Going" or "Maybe". */
+    public function asksWhoIsGoing(): bool
+    {
+        return $this->isDropIn() && Feature::Attendees->enabled();
+    }
+
+    /**
+     * Say you are going, or might, to a drop-in event. Answering again
+     * changes the answer. No email goes out now, only the usual reminder.
+     *
+     * @throws DomainException when the user cannot come
+     */
+    public function rsvp(User $user, bool $maybe = false): Registration
+    {
+        $reason = match (true) {
+            ! $this->isDropIn() => 'This event takes registrations.',
+            $user->isSuspended() => 'Your account is suspended. Contact us to have it restored.',
+            $this->starts_at->isPast() => 'This event has already started.',
+            ! $this->detailsVisibleTo($user) => 'This event is for members.',
+            default => null,
+        };
+
+        if ($reason) {
+            throw new DomainException($reason);
+        }
+
+        $answer = $maybe ? Maybe::class : Confirmed::class;
+        $registration = $this->registrations()->createOrFirst(['user_id' => $user->getKey()], ['state' => $answer]);
+
+        // Someone already checked in stays checked in.
+        if (! $registration->state->equals($answer, Attended::class)) {
+            $registration->state->transitionTo($answer);
+        }
+
+        return $registration;
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Models\Registration;
 use App\States\Registration\Attended;
 use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
+use App\States\Registration\Maybe;
 use App\States\Registration\Waitlisted;
 use App\Support\EventTimes;
 use Filament\Actions\Action;
@@ -38,7 +39,7 @@ class RegistrationsTable
                     ->formatStateUsing(fn ($state): string => $state->label())
                     ->color(fn ($state): string => match ($state::class) {
                         Confirmed::class, Attended::class => 'success',
-                        Waitlisted::class => 'warning',
+                        Waitlisted::class, Maybe::class => 'warning',
                         default => 'gray',
                     }),
             ])

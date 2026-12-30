@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\States\Registration\Maybe;
 use App\Support\EventTimes;
 
 class EventReminder extends RegistrationNotification
@@ -16,6 +17,11 @@ class EventReminder extends RegistrationNotification
         return $this->isStillWanted() && $this->claimReminder();
     }
 
+    protected function needsSeat(): bool
+    {
+        return false;
+    }
+
     protected function subject(): string
     {
         return "Reminder: {$this->registration->event->title} is {$this->day()}";
@@ -23,7 +29,13 @@ class EventReminder extends RegistrationNotification
 
     protected function intro(): string
     {
-        return "This is a reminder that **{$this->registration->event->title}** is {$this->day()}, and you have a seat.";
+        $answer = match (true) {
+            $this->registration->state->equals(Maybe::class) => 'you said you might come',
+            $this->registration->event->asksWhoIsGoing() => 'you said you are going',
+            default => 'you have a seat',
+        };
+
+        return "This is a reminder that **{$this->registration->event->title}** is {$this->day()}, and {$answer}.";
     }
 
     /**
