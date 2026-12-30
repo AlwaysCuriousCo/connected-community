@@ -14,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class EventResource extends Resource
@@ -25,6 +26,15 @@ class EventResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Programs';
 
     protected static ?string $recordTitleAttribute = 'title';
+
+    /** Location managers only find events at the locations they manage. */
+    public static function getEloquentQuery(): Builder
+    {
+        $user = auth()->user();
+
+        return parent::getEloquentQuery()
+            ->unless($user->managesCommunity(), fn (Builder $query) => $query->whereIn('location_id', $user->managedLocations->modelKeys()));
+    }
 
     public static function form(Schema $schema): Schema
     {

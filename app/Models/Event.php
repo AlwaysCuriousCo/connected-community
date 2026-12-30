@@ -25,12 +25,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
+use Storyfeed\Concerns\InteractsWithFeed;
+use Storyfeed\Contracts\Feedable;
+use Storyfeed\FeedContext;
+use Storyfeed\FeedMedia;
 
 #[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at'])]
-class Event extends Model implements HasMedia
+class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
-    use Concerns\HasCover, Concerns\HasTerms, HasFactory;
+    use Concerns\AnnouncesPublishing, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
 
     /**
      * How long before the start the reminder email goes out.
@@ -73,6 +77,12 @@ class Event extends Model implements HasMedia
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /** Where the story feed links to. */
+    public static function feedMedia(FeedContext $context): ?FeedMedia
+    {
+        return FeedMedia::make(route('filament.community.resources.events.edit', ['record' => $context->routeKey()]));
     }
 
     /**
@@ -178,20 +188,54 @@ class Event extends Model implements HasMedia
     }
 
     /**
-     * Whether this user may see where the event is, what it involves and the
-     * live stream link. Guests only get the title and date of a members-only
-     * event. Anyone holding a seat keeps access if their membership lapses.
+     * Whether this user may see what the event involves and the live stream
+     * link. Guests only get the title and date of a members-only event.
      */
     public function detailsVisibleTo(?User $user): bool
     {
-        if (! $this->members_only) {
-            return true;
-        }
+        return ! $this->members_only || $this->isOpenTo($user);
+    }
 
+    /**
+     * Whether there is a location and this user may see it. An open event at
+     * a private location does not tell guests where it is.
+     */
+    public function locationVisibleTo(?User $user): bool
+    {
+        return $this->location !== null
+            && ((! $this->members_only && $this->location->is_public) || $this->isOpenTo($user));
+    }
+
+    /**
+     * Members see everything. Anyone holding a seat keeps access if their
+     * membership lapses, and never needed one for an open event.
+     */
+    private function isOpenTo(?User $user): bool
+    {
         return $user !== null && ($user->isMember() || $this->registrations()
             ->whereBelongsTo($user)
             ->whereState('state', [Confirmed::class, Attended::class])
             ->exists());
+    }
+
+    /**
+     * The events detailsVisibleTo() says yes to, for lists that would
+     * otherwise give away where a members-only event is.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function withDetailsVisibleTo(Builder $query, ?User $user): void
+    {
+        if ($user?->isMember()) {
+            return;
+        }
+
+        $query->where(fn (Builder $query) => $query
+            ->where('members_only', false)
+            ->when($user, fn (Builder $query) => $query->orWhereHas('registrations', fn (Builder $registrations) => $registrations
+                ->whereBelongsTo($user)
+                ->whereState('state', [Confirmed::class, Attended::class]))));
     }
 
     /**
