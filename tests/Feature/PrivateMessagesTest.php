@@ -111,6 +111,8 @@ class PrivateMessagesTest extends TestCase
         PrivateConversation::start($this->sam, $people[0], 'Hi');
         PrivateConversation::start($this->sam, $people[1], 'Hi');
 
+        PrivateConversation::start($this->sam, $people[0], 'Hi again');
+
         $this->expectException(DomainException::class);
         PrivateConversation::start($this->sam, $people[2], 'Hi');
     }
@@ -120,7 +122,8 @@ class PrivateMessagesTest extends TestCase
         $private = PrivateConversation::start($this->sam, $this->kim, 'Hi');
         $this->actingAs($this->kim)->post(route('messages.block', $this->sam));
 
-        Livewire::actingAs($this->sam)->test(ConversationThread::class, ['subject' => $private])->set('body', 'Hello?')->call('post')->assertHasErrors('body');
+        Livewire::actingAs($this->sam)->test(ConversationThread::class, ['subject' => $private])->set('body', 'Hello?')->call('post')->assertHasErrors('body')
+            ->call('startEdit', Comment::query()->sole()->id)->assertForbidden();
         $this->assertDatabaseCount('comments', 1);
 
         $this->actingAs($this->kim)->post(route('messages.unblock', $this->sam));
@@ -138,5 +141,6 @@ class PrivateMessagesTest extends TestCase
         $this->actingAs($this->manager)->get('/community/review')->assertOk();
         $comment->hide($this->manager);
         Livewire::actingAs($this->kim)->test(ConversationThread::class, ['subject' => $private->fresh()])->assertDontSee('Something nasty');
+        $this->get(route('messages.index'))->assertOk()->assertDontSee('Something nasty');
     }
 }

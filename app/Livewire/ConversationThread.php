@@ -266,7 +266,7 @@ class ConversationThread extends Component
     private function ownComment(int $id): Comment
     {
         $comment = $this->comment($id);
-        abort_unless($comment->isBy($this->reader()), 403);
+        abort_unless($comment->isBy($this->reader()) && $this->subject->conversationTakesWritingFrom($this->reader()), 403);
 
         return $comment;
     }

@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -69,14 +68,6 @@ class Conversation extends Model
     public function participants(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('muted_at');
-    }
-
-    /**
-     * @return HasOne<Comment, $this>
-     */
-    public function latestComment(): HasOne
-    {
-        return $this->hasOne(Comment::class)->latestOfMany();
     }
 
     public function isLocked(): bool
