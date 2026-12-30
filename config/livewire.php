@@ -4,7 +4,8 @@
 return [
 
     'temporary_file_upload' => [
-        'disk' => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK'),
+        // Files wait here before they are saved, so members-only ones need the private disk too.
+        'disk' => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK', env('RESOURCES_DISK')),
         'rules' => ['required', 'file', 'max:51200'], // 50 MB, as in config/media-library.php
         'directory' => null,
         'middleware' => null,

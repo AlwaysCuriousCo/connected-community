@@ -30,6 +30,9 @@ class DemoSeeder extends Seeder
         $hall = Location::factory()->create(['name' => 'Meeting Hall', 'address' => '123 Main St']);
         $shop = Location::factory()->create(['name' => 'Guild Workshop', 'address' => '45 Park Rd']);
 
+        // The demo shows paid memberships, so it needs plans in either mode.
+        $this->call(MembershipPlanSeeder::class);
+
         $basic = MembershipPlan::where('slug', 'basic')->firstOrFail();
 
         User::factory()->create(['name' => 'Casey Community', 'email' => 'community@example.com'])

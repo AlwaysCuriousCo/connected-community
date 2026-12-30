@@ -21,11 +21,13 @@ return [
     |--------------------------------------------------------------------------
     |
     | Where files in the resources library are stored. Some are for members
-    | only, so this must be a private disk or bucket, never "public".
+    | only, so this must be a private disk or bucket, never the public one
+    | that serves images. It has no default in production: until it is set
+    | the library takes links only, so files are neither exposed nor lost.
     |
     */
 
-    'resources' => env('RESOURCES_DISK', env('FILESYSTEM_DISK', 'local')),
+    'resources' => env('RESOURCES_DISK', env('APP_ENV', 'production') === 'production' ? null : 'local'),
 
     /*
     |--------------------------------------------------------------------------

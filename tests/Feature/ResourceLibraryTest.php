@@ -246,6 +246,27 @@ class ResourceLibraryTest extends TestCase
         Storage::disk('local')->assertMissing($path);
     }
 
+    public function test_without_a_private_disk_the_library_takes_links_only(): void
+    {
+        config(['filesystems.resources' => null]);
+
+        $form = Livewire::actingAs($this->member())->test(CreateSharedFile::class)
+            ->assertFormFieldHidden('file')
+            ->fillForm(['title' => 'A video', 'category' => ResourceCategory::Links->value, 'url' => 'https://example.com/video']);
+
+        $form->fillForm(['type' => ResourceType::File->value])->call('create')->assertHasFormErrors(['type']);
+        $form->fillForm(['type' => ResourceType::Link->value])->call('create')->assertHasNoFormErrors();
+    }
+
+    public function test_every_verified_account_sees_members_only_items_when_there_are_no_dues(): void
+    {
+        config(['community.membership' => 'account']);
+        LibraryItem::factory()->membersOnly()->create(['title' => 'Member Guide']);
+
+        $this->actingAs(User::factory()->unverified()->create())->get('/resources')->assertDontSee('Member Guide');
+        $this->actingAs(User::factory()->create())->get('/resources')->assertSee('Member Guide');
+    }
+
     public function test_uploads_up_to_the_same_size_pass_every_limit(): void
     {
         $this->assertContains('max:'.intdiv(config('media-library.max_file_size'), 1024), config('livewire.temporary_file_upload.rules'));

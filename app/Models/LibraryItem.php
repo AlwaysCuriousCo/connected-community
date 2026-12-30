@@ -73,7 +73,7 @@ class LibraryItem extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection(self::MEDIA_COLLECTION)
-            ->useDisk(config('filesystems.resources'))
+            ->useDisk(config('filesystems.resources') ?? 'local')
             ->singleFile();
     }
 
@@ -148,6 +148,12 @@ class LibraryItem extends Model implements HasMedia
     private static function isManagedBy(User $user): bool
     {
         return $user->hasAnyRole(Role::panels()['community']);
+    }
+
+    /** Uploads need a private disk; without one the library takes links only. */
+    public static function acceptsFiles(): bool
+    {
+        return filled(config('filesystems.resources'));
     }
 
     public function isApproved(): bool
