@@ -28,6 +28,9 @@
     <div class="grid grid-cols-1 gap-6 md:grid-cols-12 md:gap-8 {{ $isDark ? 'dark' : '' }}">
         @foreach ($data['columns'] ?? [] as $column)
             <div class="{{ $spans[$column['data']['width'] ?? 'half'] ?? 'md:col-span-6' }}">
+                @if (($editable ?? false) && empty($column['data']['blocks']))
+                    <x-block-placeholder icon="plus" label="Empty column, hidden from visitors" class="h-full min-h-32" />
+                @endif
                 <x-page-blocks :page="$page" :blocks="$column['data']['blocks'] ?? []" :editable="$editable ?? false" />
             </div>
         @endforeach

@@ -90,7 +90,7 @@ class PageEditor extends Component implements HasActions, HasSchemas
             ->authorize('update')
             ->slideOver()
             ->modalWidth(Width::ThreeExtraLarge)
-            ->modalDescription(fn (): ?string => $this->page->isPublished() ? 'Visitors see your changes as soon as you save.' : null)
+            ->modalDescription(fn (): ?string => $this->page->isPublished() ? 'Visitors see your changes as soon as you save, but never the sample content in new blocks.' : null)
             ->closeModalByClickingAway(false);
     }
 

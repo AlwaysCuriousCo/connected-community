@@ -1,4 +1,4 @@
-@php($src = \App\Support\VideoEmbed::url($data['url'] ?? ''))
+@php($src = \App\Support\VideoEmbed::url((string) ($data['url'] ?? '')))
 @if ($src)
     <figure class="space-y-2">
         <div class="overflow-hidden rounded-2xl bg-zinc-900">
@@ -7,6 +7,13 @@
                     allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
         </div>
+        @if (filled($data['caption'] ?? null))
+            <figcaption class="text-center text-sm text-zinc-500 dark:text-zinc-400">{{ $data['caption'] }}</figcaption>
+        @endif
+    </figure>
+@elseif ($editable ?? false)
+    <figure class="space-y-2">
+        <x-block-placeholder icon="play-circle" label="Video goes here, hidden from visitors" class="aspect-video w-full" />
         @if (filled($data['caption'] ?? null))
             <figcaption class="text-center text-sm text-zinc-500 dark:text-zinc-400">{{ $data['caption'] }}</figcaption>
         @endif

@@ -4,6 +4,7 @@ namespace App\Filament\Community\Resources\Pages\Support;
 
 use App\Enums\MembershipMode;
 use App\Models\Page;
+use App\Support\SampleContent;
 use App\Support\VideoEmbed;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
@@ -26,7 +27,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * The page builder's block library — every block's editor schema lives here.
- * Frontend partials follow the pages.blocks.{type} convention.
+ * Frontend partials follow the pages.blocks.{type} convention. New blocks
+ * start with sample text, which visitors never see (App\Support\SampleContent).
  */
 class Blocks
 {
@@ -363,8 +365,8 @@ class Blocks
             ->icon('heroicon-o-bars-3')
             ->schema([
                 self::blockKey(),
-                TextInput::make('eyebrow')->label('Eyebrow label')->maxLength(60)->columnSpan(1),
-                TextInput::make('text')->required()->maxLength(120)->columnSpan(1),
+                TextInput::make('eyebrow')->default(SampleContent::for('heading.eyebrow'))->label('Eyebrow label')->maxLength(60)->columnSpan(1),
+                TextInput::make('text')->default(SampleContent::for('heading.text'))->required()->maxLength(120)->columnSpan(1),
                 Select::make('level')->options(['h2' => 'Heading 2', 'h3' => 'Heading 3', 'h4' => 'Heading 4'])->default('h2')->columnSpan(1),
             ])
             ->columns(2)
@@ -378,7 +380,7 @@ class Blocks
             ->icon('heroicon-o-bars-3-bottom-left')
             ->schema([
                 self::blockKey(),
-                RichEditor::make('content')->required()->hiddenLabel(),
+                RichEditor::make('content')->default(SampleContent::for('text.content'))->required()->hiddenLabel(),
             ])
             ->preview('filament.pages.block-previews.text');
     }
@@ -390,13 +392,13 @@ class Blocks
             ->icon('heroicon-o-photo')
             ->schema([
                 self::blockKey(),
-                self::blockUpload('image')->required()->columnSpanFull(),
+                self::blockUpload('image')->columnSpanFull(),
                 TextInput::make('alt')
                     ->label('Alt text')
-                    ->required()
+                    ->required(fn (Get $get): bool => filled($get('image')))
                     ->maxLength(255)
                     ->helperText('Describe the image for screen readers and search engines.'),
-                TextInput::make('caption')->maxLength(255),
+                TextInput::make('caption')->default(SampleContent::for('image.caption'))->maxLength(255),
                 self::link('link', 'Link (optional)'),
                 Select::make('size')
                     ->options(['full' => 'Full width', 'medium' => '⅔ width, centred', 'small' => '½ width, centred'])
@@ -419,12 +421,13 @@ class Blocks
                     ->default('cover')
                     ->selectablePlaceholder(false),
                 Repeater::make('items')
+                    ->defaultItems(3)
                     ->hiddenLabel()
                     ->schema([
                         self::blockKey(),
-                        self::blockUpload('image')->required()->columnSpanFull(),
-                        TextInput::make('alt')->label('Alt text')->required()->maxLength(255),
-                        TextInput::make('caption')->maxLength(255),
+                        self::blockUpload('image')->columnSpanFull(),
+                        TextInput::make('alt')->label('Alt text')->required(fn (Get $get): bool => filled($get('image')))->maxLength(255),
+                        TextInput::make('caption')->default(SampleContent::for('gallery.items.caption'))->maxLength(255),
                         self::link('link', 'Link (optional)')
                             ->helperText('Without a link, the image opens at full size.')
                             ->columnSpanFull(),
@@ -447,7 +450,7 @@ class Blocks
             ->schema([
                 self::blockKey(),
                 Select::make('align')->options(['' => 'Left', 'center' => 'Center'])->default(''),
-                self::buttonsRepeater()->default(fn () => [['label' => '', 'url' => '', 'style' => 'solid']]),
+                self::buttonsRepeater()->defaultItems(2),
             ])
             ->preview('filament.pages.block-previews.buttons');
     }
@@ -461,11 +464,10 @@ class Blocks
                 self::blockKey(),
                 TextInput::make('url')
                     ->label('YouTube or Vimeo URL')
-                    ->required()
                     ->rules([new VideoEmbed])
                     ->url()
                     ->columnSpan(1),
-                TextInput::make('caption')->maxLength(255)->columnSpan(1),
+                TextInput::make('caption')->default(SampleContent::for('video.caption'))->maxLength(255)->columnSpan(1),
             ])
             ->columns(2)
             ->preview('filament.pages.block-previews.video');
@@ -478,9 +480,9 @@ class Blocks
             ->icon('heroicon-o-chat-bubble-left-ellipsis')
             ->schema([
                 self::blockKey(),
-                Textarea::make('quote')->rows(3)->required()->maxLength(600)->columnSpanFull(),
-                TextInput::make('cite_name')->label('Cited name')->maxLength(120)->columnSpan(1),
-                TextInput::make('cite_role')->label('Cited role')->maxLength(120)->columnSpan(1),
+                Textarea::make('quote')->default(SampleContent::for('quote.quote'))->rows(3)->required()->maxLength(600)->columnSpanFull(),
+                TextInput::make('cite_name')->default(SampleContent::for('quote.cite_name'))->label('Cited name')->maxLength(120)->columnSpan(1),
+                TextInput::make('cite_role')->default(SampleContent::for('quote.cite_role'))->label('Cited role')->maxLength(120)->columnSpan(1),
             ])
             ->columns(2)
             ->preview('filament.pages.block-previews.quote');
@@ -494,8 +496,8 @@ class Blocks
             ->schema([
                 self::blockKey(),
                 Select::make('tone')->options(['info' => 'Info', 'success' => 'Success', 'warning' => 'Warning'])->default('info')->columnSpan(1),
-                TextInput::make('title')->maxLength(120)->columnSpan(1),
-                RichEditor::make('content')->required()->hiddenLabel()->columnSpanFull(),
+                TextInput::make('title')->default(SampleContent::for('callout.title'))->maxLength(120)->columnSpan(1),
+                RichEditor::make('content')->default(SampleContent::for('callout.content'))->required()->hiddenLabel()->columnSpanFull(),
             ])
             ->columns(2)
             ->preview('filament.pages.block-previews.callout');
@@ -509,10 +511,11 @@ class Blocks
             ->schema([
                 self::blockKey(),
                 Repeater::make('items')
+                    ->defaultItems(3)
                     ->hiddenLabel()
                     ->schema([
-                        TextInput::make('question')->required()->maxLength(200),
-                        RichEditor::make('answer')->required(),
+                        TextInput::make('question')->default(SampleContent::for('accordion.items.question'))->required()->maxLength(200),
+                        RichEditor::make('answer')->default(SampleContent::for('accordion.items.answer'))->required(),
                     ])
                     ->reorderable()
                     ->collapsible()
@@ -530,10 +533,11 @@ class Blocks
             ->schema([
                 self::blockKey(),
                 Repeater::make('tabs')
+                    ->defaultItems(3)
                     ->hiddenLabel()
                     ->schema([
-                        TextInput::make('label')->required()->maxLength(60),
-                        RichEditor::make('content')->required(),
+                        TextInput::make('label')->default(SampleContent::for('tabs.tabs.label'))->required()->maxLength(60),
+                        RichEditor::make('content')->default(SampleContent::for('tabs.tabs.content'))->required(),
                     ])
                     ->reorderable()
                     ->collapsible()
@@ -550,7 +554,7 @@ class Blocks
             ->icon('heroicon-o-ellipsis-horizontal-circle')
             ->schema([
                 self::blockKey(),
-                RichEditor::make('content')->required()->hiddenLabel()->columnSpanFull(),
+                RichEditor::make('content')->default(SampleContent::for('show_more.content'))->required()->hiddenLabel()->columnSpanFull(),
                 TextInput::make('label')->label('Toggle label')->maxLength(40)->default('Show more')->columnSpan(1),
                 Select::make('clamp')->label('Collapsed height')
                     ->options(['short' => 'Short (~200px)', 'medium' => 'Medium (~320px)', 'tall' => 'Tall (~450px)'])
@@ -568,9 +572,9 @@ class Blocks
             ->icon('heroicon-o-window')
             ->schema([
                 self::blockKey(),
-                TextInput::make('trigger')->label('Trigger button label')->required()->maxLength(60)->columnSpan(1),
-                TextInput::make('title')->maxLength(120)->columnSpan(1),
-                RichEditor::make('content')->required()->hiddenLabel()->columnSpanFull(),
+                TextInput::make('trigger')->default(SampleContent::for('modal.trigger'))->label('Trigger button label')->required()->maxLength(60)->columnSpan(1),
+                TextInput::make('title')->default(SampleContent::for('modal.title'))->maxLength(120)->columnSpan(1),
+                RichEditor::make('content')->default(SampleContent::for('modal.content'))->required()->hiddenLabel()->columnSpanFull(),
             ])
             ->columns(2)
             ->preview('filament.pages.block-previews.modal');
@@ -585,7 +589,6 @@ class Blocks
                 self::blockKey(),
                 TextInput::make('url')
                     ->label('Animation JSON URL (.json)')
-                    ->required()
                     ->url()
                     ->regex('/\.json(\?.*)?$/i')
                     ->columnSpan(1),
@@ -630,14 +633,15 @@ class Blocks
             ->icon('heroicon-o-square-3-stack-3d')
             ->schema([
                 self::blockKey(),
-                TextInput::make('heading')->maxLength(255)->columnSpanFull(),
+                TextInput::make('heading')->default(SampleContent::for('cards.heading'))->maxLength(255)->columnSpanFull(),
                 Repeater::make('cards')
+                    ->defaultItems(3)
                     ->hiddenLabel()
                     ->schema([
                         self::blockKey(),
-                        TextInput::make('chip')->maxLength(40)->placeholder('Small label above the heading (optional)'),
-                        TextInput::make('heading')->required()->maxLength(120),
-                        Textarea::make('description')->rows(3)->maxLength(600)->columnSpanFull(),
+                        TextInput::make('chip')->default(SampleContent::for('cards.cards.chip'))->maxLength(40)->placeholder('Small label above the heading (optional)'),
+                        TextInput::make('heading')->default(SampleContent::for('cards.cards.heading'))->required()->maxLength(120),
+                        Textarea::make('description')->default(SampleContent::for('cards.cards.description'))->rows(3)->maxLength(600)->columnSpanFull(),
                         Select::make('media_type')
                             ->options(['icon' => 'Icon', 'image' => 'Photo'])
                             ->default('icon')
@@ -659,8 +663,8 @@ class Blocks
                             ->label('Media position')
                             ->options(['top' => 'Top', 'left' => 'Left', 'right' => 'Right', 'background' => 'Background'])
                             ->default('top'),
-                        TextInput::make('cta_label')->maxLength(60)->placeholder('Learn more'),
-                        self::link('cta_url', 'CTA URL'),
+                        TextInput::make('cta_label')->default(SampleContent::for('cards.cards.cta_label'))->maxLength(60)->placeholder('Learn more'),
+                        self::link('cta_url', 'CTA URL')->default(SampleContent::for('cards.cards.cta_url')),
                     ])
                     ->columns(2)
                     ->reorderable()
@@ -679,9 +683,9 @@ class Blocks
             ->icon('heroicon-o-megaphone')
             ->schema([
                 self::blockKey(),
-                TextInput::make('eyebrow')->label('Eyebrow label')->maxLength(60),
-                TextInput::make('heading')->required()->maxLength(120),
-                Textarea::make('text')->rows(2)->maxLength(300)->columnSpanFull(),
+                TextInput::make('eyebrow')->default(SampleContent::for('cta.eyebrow'))->label('Eyebrow label')->maxLength(60),
+                TextInput::make('heading')->default(SampleContent::for('cta.heading'))->required()->maxLength(120),
+                Textarea::make('text')->default(SampleContent::for('cta.text'))->rows(2)->maxLength(300)->columnSpanFull(),
                 Select::make('layout')
                     ->options(['standard' => 'Standard — large centered panel', 'condensed' => 'Condensed — slim horizontal bar'])
                     ->default('standard'),
@@ -739,8 +743,8 @@ class Blocks
         return Repeater::make($name)
             ->hiddenLabel()
             ->schema([
-                TextInput::make('label')->required()->maxLength(60),
-                self::link('url')->required(),
+                TextInput::make('label')->default(SampleContent::for('buttons.buttons.label'))->required()->maxLength(60),
+                self::link('url')->default(SampleContent::for('buttons.buttons.url'))->required(),
                 Select::make('style')->options(['solid' => 'Solid', 'outline' => 'Outline', 'ghost' => 'Ghost', 'chip' => 'Chip'])->default('solid'),
             ])
             ->columns(3)
@@ -755,13 +759,14 @@ class Blocks
             ->icon('heroicon-o-star')
             ->schema([
                 self::blockKey(),
-                TextInput::make('heading')->maxLength(255),
+                TextInput::make('heading')->default(SampleContent::for('testimonials.heading'))->maxLength(255),
                 Repeater::make('quotes')
+                    ->defaultItems(3)
                     ->hiddenLabel()
                     ->schema([
-                        Textarea::make('quote')->rows(3)->required()->maxLength(600)->columnSpanFull(),
-                        TextInput::make('name')->required()->maxLength(120),
-                        TextInput::make('role')->maxLength(120),
+                        Textarea::make('quote')->default(SampleContent::for('testimonials.quotes.quote'))->rows(3)->required()->maxLength(600)->columnSpanFull(),
+                        TextInput::make('name')->default(SampleContent::for('testimonials.quotes.name'))->required()->maxLength(120),
+                        TextInput::make('role')->default(SampleContent::for('testimonials.quotes.role'))->maxLength(120),
                     ])
                     ->columns(2)
                     ->reorderable()
@@ -781,15 +786,16 @@ class Blocks
             ->icon('heroicon-o-chart-bar')
             ->schema([
                 self::blockKey(),
-                TextInput::make('heading')->maxLength(255),
+                TextInput::make('heading')->default(SampleContent::for('stats.heading'))->maxLength(255),
                 Select::make('style')
                     ->options(['tiles' => 'Tiles — big numbers', 'pills' => 'Pills — compact centered row'])
                     ->default('tiles'),
                 Repeater::make('items')
+                    ->defaultItems(4)
                     ->hiddenLabel()
                     ->schema([
-                        TextInput::make('label')->required()->maxLength(60),
-                        TextInput::make('value')->required()->maxLength(20),
+                        TextInput::make('label')->default(SampleContent::for('stats.items.label'))->required()->maxLength(60),
+                        TextInput::make('value')->default(SampleContent::for('stats.items.value'))->required()->maxLength(20),
                         TextInput::make('suffix')->maxLength(8)->placeholder('+'),
                     ])
                     ->columns(3)
@@ -860,9 +866,9 @@ class Blocks
             ->icon('heroicon-o-bolt')
             ->schema([
                 self::blockKey(),
-                TextInput::make('eyebrow')->label('Eyebrow label')->maxLength(60),
-                TextInput::make('title')->required()->maxLength(120),
-                Textarea::make('subtitle')->rows(2)->maxLength(255)->columnSpanFull(),
+                TextInput::make('eyebrow')->default(SampleContent::for('hero.eyebrow'))->label('Eyebrow label')->maxLength(60),
+                TextInput::make('title')->default(SampleContent::for('hero.title'))->required()->maxLength(120),
+                Textarea::make('subtitle')->default(SampleContent::for('hero.subtitle'))->rows(2)->maxLength(255)->columnSpanFull(),
                 self::blockUpload('image')->label('Background image')->columnSpanFull(),
                 Select::make('align')->options(['center' => 'Centred', 'left' => 'Left'])->default('center'),
                 self::buttonsRepeater()->addActionLabel('Add button'),
