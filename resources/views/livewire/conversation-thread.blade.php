@@ -1,4 +1,8 @@
 <section id="conversation" aria-label="Conversation" class="space-y-4 border-t border-zinc-200 pt-6 dark:border-zinc-700">
+    @if ($canReactToSubject)
+        <x-reactions :$subject />
+    @endif
+
     <div class="flex flex-wrap items-center justify-between gap-2">
         <flux:heading size="lg" level="2">Conversation @if ($count)<span class="font-normal text-zinc-500">{{ $count }}</span>@endif</flux:heading>
         @if ($isOpen && $count)
@@ -105,6 +109,10 @@
                                     <a href="{{ $photoUrl }}" target="_blank"><img src="{{ $photoUrl }}?small=1" alt="Photo from {{ $comment->author->name ?? 'a former member' }}" loading="lazy" class="h-40 rounded-lg object-cover"></a>
                                 @endforeach
                             </div>
+                        @endif
+
+                        @if ($hasReactions && ! $comment->isHidden())
+                            <x-reactions :subject="$comment" />
                         @endif
                     </div>
                 </li>

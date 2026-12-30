@@ -2,8 +2,11 @@
 
 namespace App\Livewire;
 
+use App\Enums\Feature;
+use App\Enums\ReactionKind;
 use App\Livewire\Concerns\UploadsPhotos;
 use App\Models\Comment;
+use App\Models\Concerns\HasReactions;
 use App\Models\Conversation;
 use App\Models\Post;
 use App\Models\User;
@@ -152,6 +155,16 @@ class ConversationThread extends Component
         session()->flash('conversation', 'Thank you. An organizer will look at it.');
     }
 
+    /** To a comment, or to the page's own subject when no comment is given. */
+    public function react(string $kind, ?int $commentId = null): void
+    {
+        $user = $this->reader();
+        $target = $commentId === null ? $this->subject : $this->comment($commentId);
+        abort_unless(Feature::Reactions->enabled() && in_array(HasReactions::class, class_uses_recursive($target), true), 403);
+
+        $target->react($user, ReactionKind::from($kind));
+    }
+
     public function toggleFollowing(): void
     {
         $conversation = Conversation::about($this->subject);
@@ -197,15 +210,18 @@ class ConversationThread extends Component
         $isManager = $isOpen && $this->subject->conversationManagedBy($user);
         $comments = fn () => $conversation->comments()->when($isOpen, fn ($query) => $query->shownTo($user, $isManager), fn ($query) => $query->whereNull('hidden_at'));
         $count = $comments()->count();
+        $hasReactions = Feature::Reactions->enabled();
 
         return view('livewire.conversation-thread', [
             'user' => $user,
             'isOpen' => $isOpen,
             'count' => $count,
             'comments' => $isOpen
-                ? $comments()->with(['author.media', 'media', 'cases'])->latest('id')->limit($this->shown)->get()->reverse()
+                ? $comments()->with(['author.media', 'media', 'cases', ...$hasReactions ? ['reactions.user:id,name'] : []])->latest('id')->limit($this->shown)->get()->reverse()
                 : collect(),
             'pinned' => $isOpen ? $comments()->with('author')->where(fn ($query) => $query->whereNotNull('pinned_at')->when($this->subject instanceof Post, fn ($query) => $query->orWhere('id', $this->subject->answer_id)))->whereNull('hidden_at')->oldest('id')->get() : collect(),
+            'hasReactions' => $hasReactions,
+            'canReactToSubject' => $hasReactions && $isOpen && in_array(HasReactions::class, class_uses_recursive($this->subject), true),
             'isLocked' => $conversation->isLocked(),
             'isManager' => $isManager,
             'isFollowing' => $isOpen && $conversation->isFollowedBy($user),

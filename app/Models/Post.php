@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Enums\Feature;
+use App\Enums\ReactionKind;
 use App\Enums\Role;
 use App\Models\Concerns\HasConversation;
 use App\Models\Concerns\HasPhotos;
+use App\Models\Concerns\HasReactions;
 use App\Models\Concerns\Moderated;
 use App\Notifications\QuestionAsked;
 use App\Support\MemberText;
@@ -25,7 +27,7 @@ use Spatie\MediaLibrary\HasMedia;
 class Post extends Model implements HasMedia
 {
     /** @use HasFactory<PostFactory> */
-    use HasConversation, HasFactory, HasPhotos, Moderated;
+    use HasConversation, HasFactory, HasPhotos, HasReactions, Moderated;
 
     protected function casts(): array
     {
@@ -103,6 +105,16 @@ class Post extends Model implements HasMedia
     public function conversationFollowerIds(): array
     {
         return array_filter([$this->user_id]);
+    }
+
+    /**
+     * Praise does not fit a question, but wanting an evening about it does.
+     *
+     * @return array<int, ReactionKind>
+     */
+    public function reactionKinds(): array
+    {
+        return $this->type->is_question ? [ReactionKind::WouldCome] : ReactionKind::cases();
     }
 
     public function moderationExcerpt(): string
