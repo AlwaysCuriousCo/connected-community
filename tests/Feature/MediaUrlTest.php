@@ -15,7 +15,7 @@ class MediaUrlTest extends TestCase
         $image = $this->imageOnBucketWithUrl(null);
 
         $this->assertStringContainsString('X-Amz-Signature=', $image->getUrl('thumb'));
-        $this->assertStringContainsString('X-Amz-Signature=', MediaUrlGenerator::srcset($image, 'large'));
+        $this->assertMatchesRegularExpression('#/7/responsive-images/me___large_800_600\.jpg\?\S*X-Amz-Signature=\S+ 800w$#', MediaUrlGenerator::srcset($image, 'large'));
     }
 
     public function test_images_in_a_public_bucket_keep_their_plain_links(): void

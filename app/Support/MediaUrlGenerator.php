@@ -4,7 +4,10 @@ namespace App\Support;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Filesystem\AwsS3V3Adapter;
+use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\MediaLibrary\ResponsiveImages\ResponsiveImage;
+use Spatie\MediaLibrary\Support\PathGenerator\PathGeneratorFactory;
 use Spatie\MediaLibrary\Support\UrlGenerator\DefaultUrlGenerator;
 
 /**
@@ -30,10 +33,17 @@ class MediaUrlGenerator extends DefaultUrlGenerator
     public static function srcset(Media $media, string $conversion): string
     {
         $images = $media->responsiveImages($conversion);
+        $disk = Storage::disk($media->conversions_disk ?: $media->disk);
 
-        return self::needsSigning(app('filesystem')->disk($media->conversions_disk ?: $media->disk))
-            ? $images->getTemporarySrcset(now()->addDays(self::DAYS))
-            : $images->getSrcset();
+        if (! self::needsSigning($disk)) {
+            return $images->getSrcset();
+        }
+
+        $directory = PathGeneratorFactory::create($media)->getPathForResponsiveImages($media);
+
+        return $images->files
+            ->map(fn (ResponsiveImage $image): string => $disk->temporaryUrl($directory.$image->fileName, now()->addDays(self::DAYS))." {$image->width()}w")
+            ->implode(', ');
     }
 
     private static function needsSigning(Filesystem $disk): bool
