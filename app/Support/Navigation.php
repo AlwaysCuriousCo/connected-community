@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
  * read items().
  *
  * @phpstan-type StoredLink array{type: string, label?: string|null, route?: string, page_id?: int|string, term_id?: int|string, taxonomy_id?: int|string, url?: string, guests_only?: bool}
- * @phpstan-type Link array{label: string, url: string, current: bool, navigate: bool}
+ * @phpstan-type Link array{label: string, url: string, current: bool, section?: bool, navigate: bool}
  */
 class Navigation
 {
@@ -85,7 +85,7 @@ class Navigation
      * out. An item with children opens a dropdown, and its own link is the
      * first one in it.
      *
-     * @return Collection<int, array{label: string, url: string, current: bool, navigate: bool, children: array<int, Link>}>
+     * @return Collection<int, array{label: string, url: string, current: bool, section: bool, navigate: bool, children: array<int, Link>}>
      */
     public static function items(): Collection
     {
@@ -95,7 +95,7 @@ class Navigation
         $terms = Term::query()->with('taxonomy')->findMany(self::ids($stored, 'term_id'))->keyBy('id');
         $taxonomies = Taxonomy::query()->findMany(self::ids($stored, 'taxonomy_id'))->keyBy('id');
 
-        return collect($stored)
+        $items = collect($stored)
             ->map(function (array $item) use ($pages, $terms, $taxonomies): ?array {
                 $link = self::link($item, $pages, $terms, $taxonomies);
 
@@ -111,14 +111,40 @@ class Navigation
                     $children->prepend($link['url'] === route('events.index') ? [...$link, 'label' => 'All events'] : $link);
                 }
 
+                $children = self::markClosest($children);
+
                 return [
                     ...$link,
                     'current' => $link['current'] || $children->contains('current', true),
+                    'section' => ($link['section'] ?? false) && ! $children->contains(self::isExactlyCurrent(...)),
                     'children' => $children->values()->all(),
                 ];
             })
-            ->filter()
-            ->values();
+            ->filter();
+
+        return self::markClosest($items)->values();
+    }
+
+    /**
+     * A section's link is current on everything in it. Where a neighbour
+     * matches the address itself, such as Past events, only that one is.
+     *
+     * @param  Collection<int, Link>  $links
+     * @return Collection<int, Link>
+     */
+    private static function markClosest(Collection $links): Collection
+    {
+        return $links->contains(self::isExactlyCurrent(...))
+            ? $links->map(fn (array $link): array => [...$link, 'current' => self::isExactlyCurrent($link)])
+            : $links;
+    }
+
+    /**
+     * @param  Link  $link
+     */
+    private static function isExactlyCurrent(array $link): bool
+    {
+        return $link['current'] && ! ($link['section'] ?? false);
     }
 
     /**
@@ -182,6 +208,7 @@ class Navigation
             'url' => route($name),
             // An index stands for its whole section.
             'current' => request()->routeIs(str($name)->replaceEnd('.index', '.*')->toString()),
+            'section' => str_ends_with($name, '.index'),
             'navigate' => true,
         ];
     }

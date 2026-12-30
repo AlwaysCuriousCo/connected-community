@@ -146,6 +146,17 @@ class NavigationTest extends TestCase
         $this->assertSame(['All events', 'Turning'], array_column($learn['children'], 'label'));
         $this->assertSame(route('events.index', [$taxonomy->slug => $term->slug]), $turning['url']);
 
+        // Only the closest match is current: the category, not the whole section.
+        $this->get($turning['url'])->assertOk();
+        $menu = Navigation::items();
+        $this->assertSame([false, true], array_column($menu[0]['children'], 'current'));
+        $this->assertSame([true, true], $menu->pluck('current')->all());
+
+        Navigation::save([['type' => 'route', 'route' => 'events.index'], ['type' => 'route', 'route' => 'events.past']]);
+        $this->get('/events/past')->assertOk();
+        $this->assertSame([false, true], Navigation::items()->pluck('current')->all());
+
+        Navigation::save([['type' => 'taxonomy', 'taxonomy_id' => $taxonomy->id]]);
         $taxonomy->delete();
         $this->assertEmpty(Navigation::items());
     }

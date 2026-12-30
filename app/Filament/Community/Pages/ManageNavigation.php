@@ -69,7 +69,7 @@ class ManageNavigation extends Page
                 Repeater::make('items')
                     ->hiddenLabel()
                     ->schema([
-                        ...$this->linkFields(['taxonomy' => 'All event categories, as a dropdown']),
+                        ...$this->linkFields(['taxonomy' => 'All event categories, as a dropdown'], guestsOnlyHelp: 'Hides its dropdown from members too.'),
                         Repeater::make('children')
                             ->label('Dropdown links')
                             ->schema($this->linkFields())
@@ -134,7 +134,7 @@ class ManageNavigation extends Page
      * @param  array<string, string>  $extraTypes
      * @return array<Component>
      */
-    private function linkFields(array $extraTypes = []): array
+    private function linkFields(array $extraTypes = [], ?string $guestsOnlyHelp = null): array
     {
         return [
             Select::make('type')
@@ -190,6 +190,7 @@ class ManageNavigation extends Page
                 ->helperText(fn (Get $get): ?string => $get('type') === 'url' ? null : 'Leave empty to use its own name.'),
             Toggle::make('guests_only')
                 ->label('Only for signed-out visitors')
+                ->helperText($guestsOnlyHelp)
                 ->inline(false),
         ];
     }
