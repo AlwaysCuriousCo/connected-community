@@ -24,7 +24,7 @@
 
     @php($editable = auth()->user()?->can('update', $page) ?? false)
     @php($blocks = $editable ? ($page->blocks ?? []) : $page->visibleBlocks())
-    <article class="mx-auto {{ $page->isWide() ? 'max-w-6xl' : 'max-w-3xl' }} space-y-6 py-8">
+    <article class="mx-auto {{ $page::isWide($blocks) ? 'max-w-6xl' : 'max-w-3xl' }} space-y-6 py-8">
         @unless (($blocks[0]['type'] ?? null) === 'hero')
             <flux:heading size="xl" level="1">{{ $page->title }}</flux:heading>
         @endunless

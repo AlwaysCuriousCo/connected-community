@@ -108,16 +108,20 @@ class Page extends Model implements HasMedia
         return filled($this->excerpt) ? $this->excerpt : $this->blockSummary();
     }
 
-    /** Wide container for any grid block, or a section with more than one column. */
-    public function isWide(): bool
+    /**
+     * Wide container for any grid block, or a section with more than one column.
+     *
+     * @param  array<int, array{type: string, data?: array<string, mixed>}>  $blocks  the blocks being shown
+     */
+    public static function isWide(array $blocks): bool
     {
         foreach (self::WIDE_BLOCKS as $type) {
-            if (self::blocksContainType($this->blocks ?? [], $type)) {
+            if (self::blocksContainType($blocks, $type)) {
                 return true;
             }
         }
 
-        return collect($this->blocks ?? [])
+        return collect($blocks)
             ->contains(fn (array $block) => $block['type'] === 'section' && count($block['data']['columns'] ?? []) > 1);
     }
 

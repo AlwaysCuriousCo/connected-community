@@ -110,6 +110,18 @@ class PageBuilderTest extends TestCase
         $this->assertCount(2, $page->visibleBlocks());
     }
 
+    public function test_a_hidden_sample_hero_does_not_shape_the_page_visitors_get(): void
+    {
+        $page = Page::factory()->create(['slug' => 'story', 'blocks' => [
+            ['type' => 'hero', 'data' => ['key' => 'h', 'title' => 'Sample hero title']],
+            ['type' => 'text', 'data' => ['key' => 't', 'content' => '<p>Our story</p>']],
+        ]]);
+        $page->addMedia(UploadedFile::fake()->image('a.jpg'))->withCustomProperties(['block' => 'h'])->toMediaCollection(Page::MEDIA_COLLECTION);
+
+        $this->get('/story')->assertOk()->assertSee('Our story')->assertDontSee('og:image', false)->assertSee('max-w-3xl', false);
+        $this->actingAs($this->admin)->get('/story')->assertOk()->assertSee('max-w-6xl', false);
+    }
+
     public function test_reserved_slug_is_rejected(): void
     {
         Livewire::actingAs($this->admin)

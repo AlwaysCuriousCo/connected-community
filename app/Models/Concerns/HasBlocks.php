@@ -218,8 +218,10 @@ trait HasBlocks
      */
     public function blockImageUrl(): ?string
     {
+        $blocks = $this->visibleBlocks();
+
         foreach (['hero', 'image'] as $type) {
-            foreach (self::blocksOfType($this->blocks ?? [], $type) as $block) {
+            foreach (self::blocksOfType($blocks, $type) as $block) {
                 if ($media = $this->blockMedia((string) ($block['data']['key'] ?? ''))->first()) {
                     return $media->hasGeneratedConversion('card') ? $media->getUrl('card') : $media->getUrl();
                 }
