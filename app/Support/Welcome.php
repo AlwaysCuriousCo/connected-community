@@ -23,8 +23,14 @@ final class Welcome
     {
         return Feature::Welcome->enabled()
             && $user->welcomed_at === null
-            && (bool) $user->email_verified_at?->isAfter(now()->subMonth())
+            && self::isNew($user)
             && ! Impersonation::isActive();
+    }
+
+    /** Joined in the last month. */
+    public static function isNew(User $user): bool
+    {
+        return (bool) $user->email_verified_at?->isAfter(now()->subMonth());
     }
 
     /** @return array<int, int> */

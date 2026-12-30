@@ -8,6 +8,7 @@
 @plugin '@tailwindcss/typography';
 @source '../../../app/Filament';
 @source '../../../resources/views/filament';
+@source '../../../resources/views/components/member-avatar.blade.php';
 
 /* Storyfeed UI ships Tailwind classes, and expects these colour names. */
 @source '../../../vendor/storyfeed/ui/resources/views';

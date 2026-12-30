@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\CaseReason;
 use App\Enums\Delivery;
 use App\Enums\Feature;
 use App\Enums\NotificationTopic;
@@ -103,7 +104,8 @@ final readonly class WeeklyDigest
                 $going = Attendees::shownTo($this->user, $event) ? Attendees::of($event)->going : 0;
 
                 return $this->row($event->title, route('events.show', $event), implode(', ', array_filter([
-                    $event->starts_at->copy()->setTimezone($this->user->displayTimezone())->format('l, F j, g:i A'),
+                    ($times = EventTimes::for($event, $this->user))->short(),
+                    ($community = $times->communityStart()) ? "community time {$community}" : null,
                     $going ? "{$going} going" : null,
                 ])));
             })
@@ -121,7 +123,10 @@ final readonly class WeeklyDigest
         return $this->readablePosts(fn (Builder $query) => $query
             ->whereRelation('type', 'is_question', false)
             ->where('user_id', '!=', $this->user->getKey())
-            ->where('created_at', '>', $this->since));
+            ->where(fn (Builder $query) => $query
+                ->where('created_at', '>', $this->since)
+                // Members only saw a held post once it was approved.
+                ->orWhereHas('cases', fn (Builder $query) => $query->where('reason', CaseReason::FirstPost)->where('resolved_at', '>', $this->since))));
     }
 
     /** Listed people only, who chose to be found. */

@@ -6,6 +6,7 @@ use App\Http\Controllers\Public\CommentPhotoController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
+use App\Http\Controllers\Public\MemberPhotoController;
 use App\Http\Controllers\Public\MessageController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
@@ -70,6 +71,9 @@ Route::middleware('feature:posts')->missing(fn (Request $request) => $request->u
     Route::get('/posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
     Route::get('/posts/{post}/photos/{photo}', [PostController::class, 'photo'])->whereNumber(['post', 'photo'])->name('posts.photo');
 });
+
+Route::get('/members/{user}/photos/{photo}', MemberPhotoController::class)
+    ->whereNumber(['user', 'photo'])->name('members.photo');
 
 Route::middleware(['auth', 'feature:messages'])->group(function () {
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
