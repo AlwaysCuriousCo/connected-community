@@ -87,11 +87,15 @@ class ReplyByEmailTest extends TestCase
         Notification::assertSentTo($this->member, ReplyNotPosted::class);
     }
 
-    public function test_photos_that_cannot_be_fetched_do_not_lose_the_text(): void
+    public function test_a_photo_that_cannot_be_fetched_does_not_lose_the_rest(): void
     {
         config(['filesystems.resources' => 'local']);
+        Storage::fake('local');
+        $file = ['content_type' => 'image/jpeg', 'size' => 200_000];
         Http::fake([
-            '*/attachments*' => Http::response(status: 500),
+            '*/attachments*' => Http::response(['data' => [[...$file, 'download_url' => 'https://files.example.com/1'], [...$file, 'download_url' => 'https://files.example.com/2']]]),
+            'files.example.com/1' => Http::response(UploadedFile::fake()->image('bench.jpg', 800, 600)->getContent()),
+            'files.example.com/2' => Http::response(status: 500),
             '*' => Http::response(['from' => 'pat@example.com', 'text' => 'I will bring clamps.']),
         ]);
         $job = (new PostEmailReply('in_1', [ReplyAddress::for($this->conversation, $this->member)]))->withFakeQueueInteractions();
@@ -102,6 +106,7 @@ class ReplyByEmailTest extends TestCase
         $job->job->attempts = 3;
         $job->handle();
         $this->assertSame('I will bring clamps.', Comment::query()->sole()->body);
+        $this->assertCount(1, Comment::query()->sole()->getMedia('photos'));
     }
 
     public function test_out_of_office_messages_are_ignored(): void
