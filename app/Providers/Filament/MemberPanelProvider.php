@@ -38,6 +38,8 @@ class MemberPanelProvider extends PanelProvider
             ->brandName(config('app.name').' · Members')
             ->viteTheme('resources/css/filament/theme.css')
             ->plugin(FluxTheme::make()->accent('blue'))
+            ->databaseNotifications()
+            ->databaseNotificationsPolling(null)
             ->bootUsing(PanelLinks::addToUserMenu(...))
             ->discoverResources(in: app_path('Filament/Member/Resources'), for: 'App\Filament\Member\Resources')
             ->discoverPages(in: app_path('Filament/Member/Pages'), for: 'App\Filament\Member\Pages')

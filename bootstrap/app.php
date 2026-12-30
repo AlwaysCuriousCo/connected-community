@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: GuardImpersonation::class);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: SignOutSuspendedUsers::class);
         $middleware->alias(['feature' => EnsureFeatureEnabled::class]);
+        // Mail apps post here without a session; the signed link is the proof.
+        $middleware->validateCsrfTokens(except: ['unsubscribe/*']);
         $middleware->redirectGuestsTo(fn () => route('filament.member.auth.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

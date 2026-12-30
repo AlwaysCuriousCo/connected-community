@@ -36,7 +36,7 @@ use Throwable;
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Concerns\HasTerms, HasFactory, HasRoles, InteractsWithMedia, Notifiable;
+    use Concerns\ChoosesNotifications, Concerns\HasTerms, HasFactory, HasRoles, InteractsWithMedia, Notifiable;
 
     /** Password broker for invitation links (config/auth.php). */
     public const INVITATION_BROKER = 'invitations';

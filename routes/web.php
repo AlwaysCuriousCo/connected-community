@@ -3,6 +3,7 @@
 use App\Http\Controllers\Public\AnnouncementController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\ResourceController;
 use App\Support\Impersonation;
@@ -19,6 +20,20 @@ Route::get('/news/{announcement}', [AnnouncementController::class, 'show'])->nam
 
 Route::get('/resources', [ResourceController::class, 'index'])->name('resources.index');
 Route::get('/resources/{resource}/file', [ResourceController::class, 'file'])->name('resources.file');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read');
+    Route::get('/notifications/open/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
+});
+
+// Linked from emails, so they work without signing in.
+Route::middleware(['signed', 'throttle:60,1'])->group(function () {
+    Route::get('/notifications/choices/{user}', [NotificationController::class, 'choices'])->name('notifications.choices');
+    Route::post('/notifications/choices/{user}', [NotificationController::class, 'saveChoices']);
+    Route::get('/unsubscribe/{user}/{topic}', [NotificationController::class, 'confirmUnsubscribe'])->name('notifications.unsubscribe');
+    Route::post('/unsubscribe/{user}/{topic}', [NotificationController::class, 'unsubscribe']);
+});
 
 // Safe to repeat: with nothing to stop, it just goes home.
 Route::post('/impersonation/stop', fn () => redirect()->to(Impersonation::isActive() ? Impersonation::stop() : route('home')))->name('impersonation.stop');
