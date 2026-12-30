@@ -259,6 +259,12 @@ class Event extends Model implements Feedable, HasMedia
         return $this->capacity === null || $this->seatsRemaining() > 0;
     }
 
+    /** Free seats go to the waitlist first, so there must be more seats than people waiting. */
+    public function hasSeatForNewcomer(): bool
+    {
+        return $this->capacity === null || $this->seatsRemaining() > $this->waitingInLine()->count();
+    }
+
     /**
      * Whether this user may see what the event involves and the live stream
      * link. Guests only get the title and date of a members-only event.
@@ -352,7 +358,7 @@ class Event extends Model implements Feedable, HasMedia
                 return $registration;
             }
 
-            $target = $event->hasSeatAvailable() && ! $event->nextInLine() ? Confirmed::class : Waitlisted::class;
+            $target = $event->hasSeatForNewcomer() ? Confirmed::class : Waitlisted::class;
 
             if (! $registration->exists) {
                 $registration->state = $target;
@@ -422,8 +428,8 @@ class Event extends Model implements Feedable, HasMedia
      */
     public function promoteFromWaitlist(): void
     {
-        while ($this->isExpected() && $this->hasSeatAvailable()) {
-            $next = $this->nextInLine();
+        while (! $this->isCancelled() && $this->published_at?->isPast() && $this->hasSeatAvailable()) {
+            $next = $this->waitingInLine()->oldest()->first();
 
             if ($next === null) {
                 return;
@@ -434,13 +440,14 @@ class Event extends Model implements Feedable, HasMedia
         }
     }
 
-    private function nextInLine(): ?Registration
+    /**
+     * @return HasMany<Registration, $this>
+     */
+    private function waitingInLine(): HasMany
     {
         return $this->registrations()
             ->whereState('state', Waitlisted::class)
-            ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'))
-            ->oldest()
-            ->first();
+            ->whereHas('user', fn (Builder $query) => $query->whereNull('suspended_at'));
     }
 
     public function startsWithinReminderWindow(): bool
