@@ -129,6 +129,11 @@ class Post extends Model implements HasMedia
         return $user->managesCommunity();
     }
 
+    protected function isStillToAnnounce(): bool
+    {
+        return $this->type->is_question && $this->asked_at === null;
+    }
+
     /** A question should not wait for somebody to come across it. */
     public function announce(): void
     {
