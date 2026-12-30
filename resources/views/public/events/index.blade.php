@@ -2,7 +2,10 @@
 
 <x-layouts.public :title="$showsPast ? 'Past events' : 'Events'">
     <div class="py-8">
-        <flux:heading size="xl" level="1">Events</flux:heading>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <flux:heading size="xl" level="1">Events</flux:heading>
+            <flux:button size="sm" icon="calendar-days" :href="route('sign-in', ['next' => route('events.subscribe', absolute: false)])">Subscribe to the calendar</flux:button>
+        </div>
 
         <flux:navbar class="mt-2 -ms-3">
             <flux:navbar.item :href="route('events.index')" :current="! $showsPast" wire:navigate>Upcoming</flux:navbar.item>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Public\AnnouncementController;
+use App\Http\Controllers\Public\CalendarSubscriptionController;
 use App\Http\Controllers\Public\EventController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\NotificationController;
@@ -14,6 +15,11 @@ Route::get('/', HomeController::class)->name('home');
 
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
 Route::get('/events/past', [EventController::class, 'index'])->name('events.past');
+Route::get('/events/feed/{token}.ics', [CalendarSubscriptionController::class, 'feed'])->name('events.feed');
+Route::middleware('auth')->group(function () {
+    Route::get('/events/subscribe', [CalendarSubscriptionController::class, 'show'])->name('events.subscribe');
+    Route::post('/events/subscribe', [CalendarSubscriptionController::class, 'replace']);
+});
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 Route::get('/events/{event}/calendar.ics', [EventController::class, 'calendar'])->name('events.calendar');
 
