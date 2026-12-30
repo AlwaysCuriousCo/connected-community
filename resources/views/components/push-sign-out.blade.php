@@ -4,6 +4,14 @@
     <script>
         navigator.serviceWorker?.getRegistration('/')
             .then((worker) => worker?.pushManager?.getSubscription())
-            .then((subscription) => subscription?.unsubscribe());
+            .then((subscription) => subscription && Promise.allSettled([
+                fetch(@js(route('push.destroy')), {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
+                    body: JSON.stringify({ endpoint: subscription.endpoint }),
+                    keepalive: true,
+                }),
+                subscription.unsubscribe(),
+            ]));
     </script>
 @endif

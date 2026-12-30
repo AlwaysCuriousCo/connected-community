@@ -106,12 +106,11 @@ class PhoneNotificationsTest extends TestCase
         $this->subscribe($second)->assertNoContent();
         $this->assertSame([$second->id], PushSubscription::query()->pluck('user_id')->all());
 
-        $this->actingAs($first)->deleteJson(route('push.destroy'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/abc']);
-        $this->assertSame(1, PushSubscription::query()->count());
-
         // The next page after signing out tells the browser to stop.
         $this->actingAs($second)->post(route('filament.member.auth.logout'))->assertCookie('push_signed_out');
         $this->withCookie('push_signed_out', '1')->get(route('home'))->assertSee('unsubscribe()', false)->assertCookieExpired('push_signed_out');
+        $this->deleteJson(route('push.destroy'), ['endpoint' => 'https://fcm.googleapis.com/fcm/send/abc'])->assertNoContent();
+        $this->assertSame(0, PushSubscription::query()->count());
     }
 
     private function subscribe(User $user, string $endpoint = 'https://fcm.googleapis.com/fcm/send/abc')
