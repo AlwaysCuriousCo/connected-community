@@ -87,6 +87,21 @@ class SignInTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_proving_the_address_signs_out_a_stranger_who_signed_up_with_it(): void
+    {
+        $user = User::factory()->unverified()->create();
+        auth()->login($user);
+        $this->get(route('home'))->assertOk();
+        $this->assertAuthenticated();
+
+        // The owner proves the address in another browser; the stranger's session loads the account afresh.
+        $user->fresh()->confirmEmailOwnership();
+        auth()->forgetUser();
+
+        $this->get(route('home'));
+        $this->assertGuest();
+    }
+
     public function test_the_link_form_gives_nothing_away_and_refuses_suspended_accounts(): void
     {
         Notification::fake();

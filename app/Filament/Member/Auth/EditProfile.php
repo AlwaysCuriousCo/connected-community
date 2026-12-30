@@ -40,9 +40,9 @@ class EditProfile extends BaseEditProfile
                 TimezoneSelect::make(),
                 ...TaxonomyFields::for(TaxonomySubject::Members),
                 Toggle::make('directory_visible')
-                    ->label('Show me in the member directory')
+                    ->label(fn (): string => Feature::Directory->enabled() ? 'Show me in the member directory' : 'Show my name on events I am going to')
                     ->visible(fn (): bool => Feature::Directory->enabled() || Feature::Attendees->enabled())
-                    ->helperText(fn (): string => 'Other members see your '.Arr::join([
+                    ->helperText(fn (): string => ! Feature::Directory->enabled() ? 'Members see your name and photo there. Everyone else is only counted.' : 'Other members see your '.Arr::join([
                         'name', 'photo', 'location', 'bio',
                         ...Taxonomy::for(TaxonomySubject::Members)->map(fn (Taxonomy $taxonomy): string => Str::lcfirst($taxonomy->fieldLabel())),
                     ], ', ', ' and ').'.'.(Feature::Attendees->enabled() ? ' Event pages also show members that you are going.' : '').' Your email address is never shown.'),
