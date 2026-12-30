@@ -9,6 +9,7 @@ use App\Filament\Community\Pages\ManageTerms;
 use App\Filament\Community\Resources\Events\Pages\CreateEvent;
 use App\Filament\Community\Resources\Events\Pages\EditEvent;
 use App\Filament\Member\Auth\EditProfile;
+use App\Filament\Member\Resources\Directory\Pages\ListDirectory;
 use App\Models\Event;
 use App\Models\Taxonomy;
 use App\Models\Term;
@@ -193,6 +194,37 @@ class TaxonomyTest extends TestCase
 
         $this->assertSame(['Class', 'Beginner'], Event::where('title', 'Intro Night')->sole()->terms->pluck('name')->all());
         $this->get('/events?category=class&level=beginner')->assertSee('Intro Night')->assertDontSee('Expert Night');
+    }
+
+    public function test_hiding_empty_terms_leaves_only_filters_that_find_something(): void
+    {
+        $this->signInAs(Role::Admin, 'admin');
+        Event::factory()->inCategory('class')->create();
+        Event::factory()->inCategory('social')->create(['published_at' => null]);
+        $offered = fn (string $url) => $this->get($url)->viewData('taxonomies')->flatMap->terms->pluck('slug')->all();
+
+        $this->assertContains('social', $offered('/events'));
+
+        Livewire::test(ManageTaxonomies::class)
+            ->callAction(TestAction::make('edit')->table($this->categories()), ['hide_empty' => true])
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['class'], $offered('/events'));
+        $this->assertEqualsCanonicalizing(['class', 'social'], $offered('/events?category=social'));
+    }
+
+    public function test_the_directory_hides_skills_only_unlisted_members_have(): void
+    {
+        $this->skills()->update(['hide_empty' => true]);
+        [$listed, $unlisted] = [$this->skills()->termNamed('CNC'), $this->skills()->termNamed('Carving')];
+        User::factory()->create(['directory_visible' => true])->terms()->attach($listed);
+        User::factory()->create(['directory_visible' => false])->terms()->attach($unlisted);
+        $this->signInAs(Role::Admin, 'member');
+
+        $options = fn ($page): array => $page->instance()->getTable()->getFilter('taxonomy_skills')->getOptions();
+
+        $this->assertSame([$listed->id => 'CNC'], $options(Livewire::test(ListDirectory::class)));
+        $this->assertCount(2, $options(Livewire::test(ListDirectory::class)->filterTable('taxonomy_skills', [$unlisted->id])));
     }
 
     public function test_changing_an_events_category_replaces_it(): void

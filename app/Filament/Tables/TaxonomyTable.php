@@ -34,7 +34,8 @@ final class TaxonomyTable
 
     /**
      * Only taxonomies an admin offers as filters. Picking several terms finds
-     * records with any of them.
+     * records with any of them. A taxonomy that hides empty terms offers only
+     * those found in the table's own query, before search and filters.
      *
      * @return array<int, SelectFilter>
      */
@@ -44,7 +45,10 @@ final class TaxonomyTable
             ->where('show_in_filters', true)
             ->map(fn (Taxonomy $taxonomy): SelectFilter => SelectFilter::make("taxonomy_{$taxonomy->slug}")
                 ->label($taxonomy->name)
-                ->options(fn (): array => $taxonomy->terms()->pluck('name', 'id')->all())
+                ->options(fn (SelectFilter $filter): array => $taxonomy
+                    ->termsToFilter($filter->getTable()->getQuery(), $filter->getState()['values'] ?? [])
+                    ->pluck('name', 'id')
+                    ->all())
                 ->multiple()
                 ->query(fn (Builder $query, array $data): Builder => $query->when(
                     $data['values'] ?? [],

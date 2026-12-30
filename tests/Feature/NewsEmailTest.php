@@ -59,6 +59,26 @@ class NewsEmailTest extends TestCase
         $this->assertCount(1, Mail::mailer()->getSymfonyTransport()->messages());
     }
 
+    public function test_news_taken_back_halfway_reaches_everyone_once(): void
+    {
+        config(['queue.default' => 'database']);
+        $people = User::factory(3)->create();
+        $news = Announcement::factory()->create(['email_members' => true]);
+        $work = fn (array $options) => $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, ...$options]);
+
+        $this->artisan('news:send-emails');
+        $work(['--max-jobs' => 2]);
+        $news->update(['published_at' => null]);
+        $work([]);
+        $news->fresh()->update(['published_at' => now()]);
+        $this->artisan('news:send-emails');
+        $work([]);
+
+        $this->assertEqualsCanonicalizing($people->pluck('email')->all(), Mail::mailer()->getSymfonyTransport()->messages()
+            ->map(fn ($message) => $message->getOriginalMessage()->getTo()[0]->getAddress())->all());
+        $this->assertSame([1, 1, 1], $people->map(fn (User $user): int => $user->notifications()->count())->all());
+    }
+
     public function test_the_email_carries_the_whole_item_without_anything_unsafe(): void
     {
         User::factory()->create();
