@@ -106,6 +106,30 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasMedia,
             ->whereNull('suspended_at');
     }
 
+    /** The single-person form of the inDirectory() query. */
+    public function isInDirectory(): bool
+    {
+        return $this->directory_visible && $this->hasVerifiedEmail() && ! $this->isSuspended();
+    }
+
+    /**
+     * The query form of isMember(): keep the two in step.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function members(Builder $query): void
+    {
+        $query->whereNull('suspended_at');
+
+        match (MembershipMode::current()) {
+            MembershipMode::Account => $query->whereNotNull('email_verified_at'),
+            MembershipMode::Paid => $query->whereHas('currentMembership', fn (Builder $query) => $query
+                ->whereDate('starts_at', '<=', today())
+                ->whereDate('expires_at', '>=', today())),
+        };
+    }
+
     /**
      * The time zone to show this person times in. It never changes when
      * something happens: that is judged on the community's clock.
