@@ -67,9 +67,9 @@ class MemberDashboardTest extends TestCase
 
     public function test_a_new_member_gets_a_profile_button_and_a_way_to_find_events(): void
     {
-        $this->actingAs(User::factory()->create(['name' => 'Morgan']))->get('/member')
+        $this->actingAs(User::factory()->create())->get('/member')
             ->assertOk()
-            ->assertSee(['Welcome, Morgan', 'Edit my profile', 'No upcoming reservations', 'Browse events', 'No announcements yet.'])
+            ->assertSee(['Edit my profile', 'No upcoming reservations', 'Browse events', 'No announcements yet.'])
             ->assertSee(route('filament.member.auth.profile'));
     }
 

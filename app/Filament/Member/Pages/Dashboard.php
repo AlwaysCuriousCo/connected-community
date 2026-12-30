@@ -2,9 +2,9 @@
 
 namespace App\Filament\Member\Pages;
 
+use App\Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -13,11 +13,6 @@ use Filament\Support\Icons\Heroicon;
  */
 class Dashboard extends BaseDashboard
 {
-    public function getHeading(): string
-    {
-        return 'Welcome, '.Filament::getUserName(Filament::auth()->user());
-    }
-
     /**
      * @return array<string, int>
      */
