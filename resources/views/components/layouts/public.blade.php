@@ -1,5 +1,7 @@
 @props(['title' => null])
 @php($navigation = \App\Support\Navigation::items())
+{{-- On every page, not only editable ones: wire:navigate is too late to load these. --}}
+@php($canEditPages = auth()->user()?->can('update', \App\Models\Page::class) ?? false)
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -14,6 +16,10 @@
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @fonts
+        @if ($canEditPages)
+            @filamentStyles
+            @vite('resources/css/filament/public-editor.css')
+        @endif
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
         @fluxAppearance
@@ -95,7 +101,14 @@
 
         @include('filament.impersonation-bar')
 
+        @if ($canEditPages)
+            @livewire('notifications')
+        @endif
+
         @livewireScripts
+        @if ($canEditPages)
+            @filamentScripts
+        @endif
         @fluxScripts
         @stack('scripts')
     </body>

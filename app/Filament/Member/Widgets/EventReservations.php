@@ -2,6 +2,7 @@
 
 namespace App\Filament\Member\Widgets;
 
+use App\Filament\Member\Resources\Events\EventResource;
 use App\Filament\Member\Resources\Registrations\RegistrationResource;
 use App\Filament\Member\Resources\Registrations\Tables\RegistrationsTable;
 use App\States\Registration\Cancelled;
@@ -44,7 +45,7 @@ class EventReservations extends TableWidget
                 Action::make('browse')
                     ->label('Browse events')
                     ->button()
-                    ->url(route('events.index')),
+                    ->url(EventResource::getUrl()),
             ]);
     }
 }

@@ -28,7 +28,7 @@
     <div class="grid grid-cols-1 gap-6 md:grid-cols-12 md:gap-8 {{ $isDark ? 'dark' : '' }}">
         @foreach ($data['columns'] ?? [] as $column)
             <div class="{{ $spans[$column['data']['width'] ?? 'half'] ?? 'md:col-span-6' }}">
-                <x-page-blocks :page="$page" :blocks="$column['data']['blocks'] ?? []" />
+                <x-page-blocks :page="$page" :blocks="$column['data']['blocks'] ?? []" :editable="$editable ?? false" />
             </div>
         @endforeach
     </div>
