@@ -51,7 +51,7 @@
                 @foreach ($attendees->people as $person)
                     <li class="flex items-center gap-2 text-sm">
                         <flux:avatar size="xs" circle :name="$person->name" :src="$person->getFilamentAvatarUrl()" />
-                        {{ $person->name }}
+                        <x-person-name :$person />
                     </li>
                 @endforeach
             </ul>

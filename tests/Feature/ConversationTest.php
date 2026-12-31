@@ -49,6 +49,20 @@ class ConversationTest extends TestCase
         $this->actingAs($member)->get(route('events.show', Event::query()->sole()))->assertDontSee('What should I bring?');
     }
 
+    public function test_names_link_to_the_profiles_of_people_in_the_directory_only(): void
+    {
+        Feature::HoldFirstPosts->switch(false);
+        [$listed, $unlisted] = [User::factory()->create(['directory_visible' => true]), User::factory()->create(['directory_visible' => false])];
+        $event = Event::factory()->create();
+        Conversation::about($event)->post($listed, 'Hello');
+        Conversation::about($event)->post($unlisted, 'Hi');
+
+        $this->actingAs($unlisted)->get(route('events.show', $event))
+            ->assertSee($listed->profileUrl($unlisted))
+            ->assertSee($unlisted->name)
+            ->assertDontSee("tableActionRecord={$unlisted->id}", false);
+    }
+
     public function test_a_conversation_is_as_private_as_its_page(): void
     {
         $member = User::factory()->create();

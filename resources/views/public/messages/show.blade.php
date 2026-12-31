@@ -5,7 +5,7 @@
 
         <div class="flex flex-wrap items-center gap-3">
             <flux:avatar circle :name="$name" :src="$other?->getFilamentAvatarUrl()" />
-            <flux:heading size="xl" level="1" class="flex-1">{{ $name }}</flux:heading>
+            <flux:heading size="xl" level="1" class="flex-1"><x-person-name :person="$other" /></flux:heading>
             @if ($other)
                 <form method="POST" action="{{ route($isBlocked ? 'messages.unblock' : 'messages.block', $other) }}">
                     @csrf

@@ -104,7 +104,7 @@
                 @if ($event->presenter && $detailsVisible)
                     <div>
                         <flux:subheading>Presented by</flux:subheading>
-                        <flux:text class="font-medium">{{ $event->presenter->name }}</flux:text>
+                        <flux:text class="font-medium"><x-person-name :person="$event->presenter" /></flux:text>
                     </div>
                 @endif
 
