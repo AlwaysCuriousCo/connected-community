@@ -44,6 +44,10 @@
 
     <x-photo-picker :$photos />
 
+    @if (\App\Enums\Feature::LivingHome->enabled())
+        <flux:checkbox wire:model="public" label="Show this to everyone, not only members" description="Visitors see it with your name, and it can appear on the home page. What others say about it stays with members." />
+    @endif
+
     <div class="flex items-center gap-2">
         <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="photos,save">{{ $post ? 'Save' : 'Post' }}</flux:button>
         <flux:button :href="$post ? $post->url() : route('posts.index')" variant="ghost">Cancel</flux:button>

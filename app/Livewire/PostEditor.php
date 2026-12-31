@@ -39,6 +39,8 @@ class PostEditor extends Component
 
     public string $body = '';
 
+    public bool $public = false;
+
     /** @var array<int, int> */
     public array $removed = [];
 
@@ -52,7 +54,7 @@ class PostEditor extends Component
         $this->writer();
 
         if ($this->post) {
-            $this->fill([...$this->post->only('title', 'body'), 'skills' => $this->post->terms->modelKeys()]);
+            $this->fill([...$this->post->only('title', 'body'), 'public' => $this->post->is_public, 'skills' => $this->post->terms->modelKeys()]);
         }
 
         $this->type = $this->post->post_type_id ?? $this->types->firstWhere('id', request()->integer('type'))->id ?? $this->types->first()?->id;
@@ -121,6 +123,10 @@ class PostEditor extends Component
             // Read again, because an organizer can hide or show it while someone edits.
             $post = $isNew ? (new Post)->author()->associate($user) : Post::query()->lockForUpdate()->findOrFail($this->post->getKey());
             $post->fill(['title' => trim($this->title), 'body' => trim($this->body), 'post_type_id' => $this->type]);
+
+            if (Feature::LivingHome->enabled()) {
+                $post->is_public = $this->public;
+            }
 
             if (! $isNew && $post->isDirty(['title', 'body'])) {
                 $post->edited_at = now();

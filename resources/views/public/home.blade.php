@@ -27,6 +27,17 @@
         </div>
     </section>
 
+    @if ($posts->isNotEmpty())
+        <section class="py-6">
+            <flux:heading size="lg" level="2" class="mb-4">From our members</flux:heading>
+            <div class="grid gap-4 md:grid-cols-3">
+                @foreach ($posts as $post)
+                    <x-post-card :$post />
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <section class="py-6">
         <div class="mb-4 flex items-end justify-between">
             <flux:heading size="lg" level="2">News</flux:heading>

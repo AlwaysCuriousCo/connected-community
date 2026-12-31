@@ -26,6 +26,7 @@ enum Feature: string implements HasLabel
     case Reactions = 'reactions';
     case Messages = 'messages';
     case Welcome = 'welcome';
+    case LivingHome = 'living_home';
     case HoldFirstPosts = 'hold_first_posts';
     case WeeklyDigest = 'weekly_digest';
 
@@ -43,6 +44,7 @@ enum Feature: string implements HasLabel
             self::Reactions => 'Reactions',
             self::Messages => 'Messages between members',
             self::Welcome => 'Welcome new members',
+            self::LivingHome => 'Living home page',
             self::HoldFirstPosts => 'Review first posts',
             self::WeeklyDigest => 'Weekly summary',
         };
@@ -63,6 +65,7 @@ enum Feature: string implements HasLabel
             self::Reactions => "One tap on a comment or post says Nice work, Helpful or I'd come to this. Members see who tapped.",
             self::Messages => 'Members can write to someone in the directory. It arrives by email, and neither sees the other\'s address. Only the two of them can read it, and anyone can turn it off or block someone.',
             self::Welcome => 'New members see three quick steps: about you, say hello, and a first event. One volunteer is asked to greet each of them, and someone who did nothing gets one friendly email after a week. Choose the volunteers under Settings.',
+            self::LivingHome => 'Signed-in members see new conversations, questions they could answer, recent posts and who is coming next. Visitors see the posts whose authors chose to show them to everyone.',
             self::HoldFirstPosts => 'The first thing a new person writes waits until a community manager approves it. People who came to an event, pay dues or were approved before post right away.',
             self::WeeklyDigest => 'One email a week with what is coming up, news, open questions and new members. Nobody gets one in a quiet week. Choose the day under Settings.',
         };
