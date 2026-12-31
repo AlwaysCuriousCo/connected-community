@@ -121,7 +121,7 @@ final class CommunityHealth
     }
 
     /**
-     * In the next two weeks, with fewer than three people or a quarter of the seats.
+     * In the next two weeks, with fewer than three people or less than a quarter of the seats taken.
      *
      * @return Collection<int, Row>
      */
@@ -130,8 +130,8 @@ final class CommunityHealth
         return Event::query()->published()->upcoming()
             ->whereNull('cancelled_at')
             ->where('starts_at', '<', now()->addWeeks(2))
-            ->where(fn (Builder $query) => $query->where('registration_open', true)
-                ->when(Feature::Attendees->enabled(), fn (Builder $query) => $query->orWhereNull('capacity')))
+            // Nobody has to say they come to a drop-in event.
+            ->where('registration_open', true)
             ->withCount(['registrations as going_count' => fn (Builder $query) => $query->whereState('state', [Confirmed::class, Attended::class, Maybe::class])])
             ->get()
             ->filter(fn (Event $event): bool => $event->going_count < min($event->capacity ?? PHP_INT_MAX, max(3, ($event->capacity ?? 0) / 4)))
@@ -247,7 +247,7 @@ final class CommunityHealth
     /** Staff screens stay on the community's clock. */
     private function day(Carbon $date): string
     {
-        return $date->isCurrentYear() ? $date->format('D, M j') : $date->format('M j, Y');
+        return abs($date->diffInMonths()) < 6 ? $date->format('D, M j') : $date->format('M j, Y');
     }
 
     /**
