@@ -121,7 +121,7 @@ With **Exchange board** switched on, members get a page where they offer and loo
 
 ## Search
 
-With **Search** switched on, there is a search button at the top of every page. It looks in events, news, resources, posts, the exchange board, conversations, groups, people and pages, and each visitor finds only what they could open anyway. Private messages are never searched. Someone who writes a question sees similar ones while they type the title, answered ones first. `App\Support\SiteSearch` does it with plain database queries, so there is no search service to run.
+With **Search** switched on, there is a search button at the top of every page, on phones in the menu. It looks in events, news, resources, posts, the exchange board, conversations, groups, people and pages, and each visitor finds only what they could open anyway. Private messages are never searched. Someone who writes a question sees similar ones while they type the title, answered ones first. `App\Support\SiteSearch` does it with plain database queries, so there is no search service to run.
 
 ## Reactions
 
