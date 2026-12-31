@@ -97,6 +97,12 @@ Photos are made smaller and lose their location data. They are stored on the `RE
 
 In code, add the `HasConversation` concern to a model, fill in its three methods, and put `<livewire:conversation-thread :subject="$record" />` on its page.
 
+## Welcoming new members
+
+With **Welcome new members** switched on, someone who just joined sees three quick steps on their first visit to their account: a photo, their skills and whether others can find them, then a hello to the other members, then a first event. Each step is saved as they go, and all of it can be skipped. The hello is a post of the kind *I'm new here*, so it needs Show, tell and ask, and an organizer reads it first while **Review first posts** is on.
+
+An hour after someone joins, one volunteer is asked to say hello to them. Volunteers take turns and are chosen in Admin > Settings; without any, community managers do it. Someone who has not signed up for or written anything after a week gets one email with the next three events. Members who joined more than a month before are left alone.
+
 ## Show, tell and ask
 
 With **Show, tell and ask** switched on, members get a **Posts** page for what they made or learned and what they are stuck on. Only members see it. The kinds of post are in the Admin panel under **Post types**: rename them, add more, or retire one without losing its posts. A kind that asks for help can be marked as solved, and community managers hear about each new question.

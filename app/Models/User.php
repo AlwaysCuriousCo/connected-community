@@ -68,6 +68,7 @@ class User extends Authenticatable implements Feedable, FilamentUser, HasAvatar,
             'suspended_at' => 'datetime',
             'trusted_at' => 'datetime',
             'digested_at' => 'datetime',
+            'welcomed_at' => 'datetime',
         ];
     }
 

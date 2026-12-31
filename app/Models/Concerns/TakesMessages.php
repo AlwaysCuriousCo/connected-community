@@ -36,10 +36,14 @@ trait TakesMessages
             ->exists();
     }
 
-    /** Only members can look people up, and only those who chose to be listed. */
+    /** Only members can look people up, and only those who chose to be listed or whom they were asked to greet. */
     public function canBeFoundBy(User $other): bool
     {
-        return Feature::Directory->enabled() && $this->isInDirectory() && ! $this->is($other) && $other->canTakePart();
+        return ! $this->is($other)
+            && $other->canTakePart()
+            && ! $this->isSuspended()
+            && ((Feature::Directory->enabled() && $this->isInDirectory())
+                || ($this->greeter_id !== null && $this->greeter_id === $other->getKey()));
     }
 
     /** For a first message. */

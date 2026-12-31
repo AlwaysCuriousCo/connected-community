@@ -65,7 +65,7 @@ class PostEditor extends Component
     public function types(): Collection
     {
         return PostType::query()->orderedByPreference()
-            ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $this->post?->post_type_id))
+            ->where(fn ($query) => $query->where(['is_active' => true, 'is_greeting' => false])->orWhere('id', $this->post?->post_type_id))
             ->get();
     }
 

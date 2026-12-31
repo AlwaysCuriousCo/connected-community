@@ -171,6 +171,29 @@ class Event extends Model implements Feedable, HasMedia
         $query->where('starts_at', '>=', now())->orderBy('starts_at');
     }
 
+    /**
+     * The next few that this new person can still get into: with a free seat, or just by coming along.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function suggestedToNewcomers(Builder $query, User $user): void
+    {
+        $query->published()->upcoming()
+            ->whereNull('cancelled_at')
+            ->withDetailsVisibleTo($user)
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $dropIn) => $dropIn->where('registration_open', false)->whereNull('capacity'))
+                ->orWhere(fn (Builder $open) => $open
+                    ->where('registration_open', true)
+                    ->unless($user->hasValidCredential(CredentialType::SafetyClass), fn (Builder $query) => $query->where('requires_safety_class', false))
+                    ->where(fn (Builder $query) => $query->whereNull('capacity')->orWhere('capacity', '>', Registration::query()
+                        ->selectRaw('count(*)')
+                        ->whereColumn('event_id', 'events.id')
+                        ->whereState('state', [Confirmed::class, Attended::class])))))
+            ->limit(3);
+    }
+
     public function isCancelled(): bool
     {
         return $this->cancelled_at !== null;

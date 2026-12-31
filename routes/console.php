@@ -18,6 +18,8 @@ Schedule::command('events:send-reminders')->hourly()->withoutOverlapping()->onOn
 
 Schedule::command('questions:follow-up')->hourly()->withoutOverlapping()->onOneServer();
 
+Schedule::command('members:nudge')->hourly()->withoutOverlapping()->onOneServer();
+
 Schedule::command('digest:send')->hourly()->withoutOverlapping()->onOneServer();
 
 Schedule::command('events:invite-recaps')->hourly()->withoutOverlapping()->onOneServer();
