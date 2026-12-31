@@ -4,6 +4,7 @@ namespace App\Filament\Community\Resources\Announcements\Schemas;
 
 use App\Enums\AnnouncementType;
 use App\Enums\NotificationTopic;
+use App\Filament\Forms\PollFields;
 use App\Models\Announcement;
 use App\Models\User;
 use App\Support\MemberLists;
@@ -73,6 +74,7 @@ class AnnouncementForm
                             ...self::listFields('hidden', 'Hide from', hidden: true),
                         ])->visible(fn (Get $get): bool => self::isPrivate($get)),
                     ]),
+                PollFields::section()->columnSpanFull(),
                 DateTimePicker::make('published_at')
                     ->seconds(false)
                     ->helperText('Empty = draft.'),

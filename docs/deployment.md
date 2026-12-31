@@ -119,6 +119,12 @@ With **Living home page** switched on, signed-in members get a home page of thei
 
 With **Reactions** switched on, one tap on a comment or a post says *Nice work* or *Helpful*, and *I'd come to this* on a post shows which topics could fill an evening. Members see who tapped. Nobody is emailed about it.
 
+## Polls
+
+With **Polls** switched on, a news item, a private message, an event or a member's post can ask one question with two to ten answers. Members see the results after they answered; organizers can always look. A poll can leave names out, which cannot be undone once people answered, and a message for certain people never shows names. When the news item is emailed, each answer is a link that opens the page with that answer filled in, and one tap sends it. Opening the link alone does not vote, because mail scanners open links too.
+
+In code, add the `HasPoll` concern to a model that has a conversation, `PollFields::section()` to its form, and `<livewire:poll-box :subject="$record" />` to its page.
+
 ## Messages between members
 
 With **Messages between members** switched on, members can write to anyone in the directory who has not turned it off in their profile. The message arrives by email and can be answered by email (see below), and neither sees the other's address. Only the two of them can read it. Organizers cannot, and neither can an admin who uses the site as one of them. When someone reports a message, organizers see the text of that one message in Community > Review posts and can hide it. Members can block each other. Someone new can write to two new people a day, everyone else to ten.

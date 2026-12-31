@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Enums\Feature;
 use App\Enums\TaxonomySubject;
+use App\Filament\Forms\PollFields;
 use App\Livewire\Concerns\UploadsPhotos;
 use App\Models\Post;
 use App\Models\PostType;
@@ -41,6 +42,14 @@ class PostEditor extends Component
 
     public bool $public = false;
 
+    public string $pollQuestion = '';
+
+    public string $pollAnswers = '';
+
+    public bool $pollMultiple = false;
+
+    public bool $pollAnonymous = false;
+
     /** @var array<int, int> */
     public array $removed = [];
 
@@ -55,6 +64,10 @@ class PostEditor extends Component
 
         if ($this->post) {
             $this->fill([...$this->post->only('title', 'body'), 'public' => $this->post->is_public, 'skills' => $this->post->terms->modelKeys()]);
+        }
+
+        if ($poll = $this->post?->poll) {
+            $this->fill(['pollQuestion' => $poll->question, 'pollAnswers' => $poll->answers->pluck('label')->implode("\n"), 'pollMultiple' => $poll->is_multiple, 'pollAnonymous' => $poll->is_anonymous]);
         }
 
         $this->type = $this->post->post_type_id ?? $this->types->firstWhere('id', request()->integer('type'))->id ?? $this->types->first()?->id;
@@ -109,6 +122,8 @@ class PostEditor extends Component
             'type' => ['required', Rule::in($this->types->modelKeys())],
             'title' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:10000'],
+            'pollQuestion' => ['nullable', 'string', 'max:200'],
+            'pollAnswers' => ['exclude_if:pollQuestion,', PollFields::enoughAnswers()()],
             ...$this->photoRules($kept),
         ], $this->photoMessages(), ['body' => 'text']);
 
@@ -137,6 +152,10 @@ class PostEditor extends Component
 
             foreach ($this->photoPaths() as $path) {
                 $post->addPhoto($path);
+            }
+
+            if (Feature::Polls->enabled()) {
+                $post->setPoll($this->pollQuestion, $this->pollAnswers, $this->pollMultiple, $this->pollAnonymous);
             }
 
             if (! $post->type->is_question) {

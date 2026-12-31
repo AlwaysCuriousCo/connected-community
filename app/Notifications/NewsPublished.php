@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\NotificationTopic;
 use App\Models\Announcement;
+use App\Models\PollAnswer;
 use App\Models\User;
 use App\Support\MailText;
 use Carbon\CarbonInterface;
@@ -76,8 +77,14 @@ class NewsPublished extends CommunityNotification
     /** The whole item, so nobody has to leave their inbox to read it. */
     protected function compose(MailMessage $message, User $notifiable): MailMessage
     {
-        return $message
-            ->line(MailText::html($this->announcement->body ?: e($this->announcement->summary)))
-            ->action('Read it on the site', $this->url($notifiable));
+        $message->line(MailText::html($this->announcement->body ?: e($this->announcement->summary)));
+
+        if ($this->announcement->poll && $this->announcement->pollOpenTo($notifiable)) {
+            $answers = $this->announcement->poll->answers->map(fn (PollAnswer $answer): string => '<li><a href="'
+                .e($this->membersUrl(route('news.show', [$this->announcement, 'answer' => $answer->getKey()]).'#poll')).'">'.e($answer->label).'</a></li>');
+            $message->line(MailText::html('<h2>'.e($this->announcement->poll->question).'</h2><ul>'.$answers->implode('').'</ul>'));
+        }
+
+        return $message->action('Read it on the site', $this->url($notifiable));
     }
 }

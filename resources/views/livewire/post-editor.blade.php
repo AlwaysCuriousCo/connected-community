@@ -44,6 +44,16 @@
 
     <x-photo-picker :$photos />
 
+    @if (\App\Enums\Feature::Polls->enabled())
+        <details class="space-y-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700" @if ($pollQuestion !== '' || $errors->has('pollAnswers')) open @endif wire:ignore.self>
+            <summary class="cursor-pointer font-medium">{{ $post?->poll ? 'Poll' : 'Add a poll' }}</summary>
+            <flux:input wire:model="pollQuestion" label="Question" placeholder="Which Saturday suits a shop tour?" maxlength="200" class="mt-4" />
+            <flux:textarea wire:model="pollAnswers" label="Answers, one on each line" :description="$post?->poll ? 'Changing the words of an answer removes its votes.' : null" rows="4" />
+            <flux:checkbox wire:model="pollMultiple" label="People can pick several" />
+            <flux:checkbox wire:model="pollAnonymous" label="Do not show who picked what" />
+        </details>
+    @endif
+
     @if (\App\Enums\Feature::LivingHome->enabled())
         <flux:checkbox wire:model="public" label="Show this to everyone, not only members" description="Visitors see it with your name, and it can appear on the home page. What others say about it stays with members." />
     @endif

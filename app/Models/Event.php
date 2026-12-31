@@ -42,7 +42,7 @@ use Storyfeed\FeedMedia;
 class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
-    use Concerns\AnnouncesPublishing, Concerns\HasConversation, Concerns\HasCover, Concerns\HasTerms, HasFactory, InteractsWithFeed;
+    use Concerns\AnnouncesPublishing, Concerns\HasConversation, Concerns\HasCover, Concerns\HasPoll, Concerns\HasTerms, HasFactory, InteractsWithFeed;
 
     /** Pages of their own at /events/…, so no event can have these. */
     public const RESERVED_SLUGS = ['past', 'subscribe'];
@@ -285,6 +285,12 @@ class Event extends Model implements Feedable, HasMedia
             $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;
             $copy->save();
             $copy->terms()->attach($this->terms()->pluck('terms.id'));
+
+            if ($this->poll) {
+                // As long before the new date as before this one, or if that is too soon, when it starts.
+                $closesAt = $this->poll->closes_at ? $startsAt->copy()->sub($this->poll->closes_at->diff($this->starts_at)) : null;
+                $copy->setPoll($this->poll->question, $this->poll->answers->pluck('label')->implode("\n"), $this->poll->is_multiple, $this->poll->is_anonymous, $closesAt?->isPast() ? $startsAt : $closesAt);
+            }
 
             $this->getFirstMedia('cover')?->copy($copy, 'cover');
 

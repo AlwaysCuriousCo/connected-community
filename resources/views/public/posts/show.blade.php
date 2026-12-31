@@ -47,6 +47,10 @@
             </div>
         @endif
 
+        @if ($isMember)
+            <livewire:poll-box :subject="$post" />
+        @endif
+
         <livewire:conversation-thread :subject="$post" />
     </div>
 </x-layouts.public>
