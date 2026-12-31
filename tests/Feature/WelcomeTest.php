@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Feature;
 use App\Enums\Role;
 use App\Enums\TaxonomySubject;
+use App\Filament\Member\Pages\Messages;
 use App\Filament\Member\Pages\Welcome as WelcomePage;
 use App\Models\Event;
 use App\Models\Post;
@@ -84,8 +85,8 @@ class WelcomeTest extends TestCase
 
         $this->assertSame([$one->id, $two->id, $one->id], $greeters);
         Notification::assertNotSentTo($manager, MemberToWelcome::class);
-        $this->actingAs($one)->post(route('messages.store', $joined), ['body' => 'Hello!'])->assertSessionHasNoErrors();
-        $this->actingAs($two)->get(route('messages.create', $joined))->assertNotFound();
+        Livewire::withQueryParams(['to' => $joined->id])->actingAs($one)->test(Messages::class)->set('body', 'Hello!')->call('send')->assertHasNoErrors();
+        $this->actingAs($two)->get(Messages::getUrl(['to' => $joined->id], panel: 'member'))->assertNotFound();
     }
 
     public function test_someone_who_did_nothing_hears_from_us_once(): void

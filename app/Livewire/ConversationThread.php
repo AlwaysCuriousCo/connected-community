@@ -222,7 +222,6 @@ class ConversationThread extends Component
             'pinned' => $isOpen ? $comments()->with('author')->where(fn ($query) => $query->whereNotNull('pinned_at')->when($this->subject instanceof Post, fn ($query) => $query->orWhere('id', $this->subject->answer_id)))->whereNull('hidden_at')->oldest('id')->get() : collect(),
             'hasReactions' => $hasReactions,
             'canReactToSubject' => $hasReactions && $isOpen && in_array(HasReactions::class, class_uses_recursive($this->subject), true),
-            'isPrivate' => $this->subject->conversationIsPrivate(),
             'canWrite' => $isOpen && $this->subject->conversationTakesWritingFrom($user),
             'isLocked' => $conversation->isLocked(),
             'isManager' => $isManager,

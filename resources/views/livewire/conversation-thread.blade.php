@@ -3,9 +3,9 @@
         <x-reactions :$subject />
     @endif
 
-    <div @class(['flex flex-wrap items-center justify-between gap-2', 'sr-only' => $isPrivate])>
+    <div class="flex flex-wrap items-center justify-between gap-2">
         <flux:heading size="lg" level="2">Conversation @if ($count)<span class="font-normal text-zinc-500">{{ $count }}</span>@endif</flux:heading>
-        @if ($isOpen && $count && ! $isPrivate)
+        @if ($isOpen && $count)
             <flux:button wire:click="toggleFollowing" size="sm" variant="ghost" :icon="$isFollowing ? 'bell-slash' : 'bell'">
                 {{ $isFollowing ? 'Stop following' : 'Follow' }}
             </flux:button>
@@ -127,7 +127,7 @@
             <flux:callout icon="lock-closed" heading="This conversation is closed." />
         @endif
 
-        @if (! $canWrite && ! $isPrivate)
+        @if (! $canWrite)
             <flux:text>Join to write here.</flux:text>
         @endif
 
@@ -160,8 +160,8 @@
                         x-ref="body"
                         wire:model="body"
                         rows="3"
-                        :label="$isPrivate ? 'Your message' : ($count ? 'Add to the conversation' : 'Start the conversation')"
-                        :placeholder="$isPrivate ? null : 'Ask a question or share something. Type @ to mention someone.'"
+                        :label="$count ? 'Add to the conversation' : 'Start the conversation'"
+                        placeholder="Ask a question or share something. Type @ to mention someone."
                         x-on:input.debounce.250ms="suggest($event.target)"
                         x-on:keydown.escape="people = []"
                         x-on:keydown.arrow-down="if (people.length) { $event.preventDefault(); active = (active + 1) % people.length }"
@@ -177,7 +177,7 @@
 
                 <x-photo-picker :$photos>
                     <x-slot:before>
-                        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="photos,post">{{ $isPrivate ? 'Send' : 'Post' }}</flux:button>
+                        <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="photos,post">Post</flux:button>
                     </x-slot:before>
                     @if ($isManager)
                         <flux:button wire:click="toggleLock" variant="ghost" class="ms-auto" :icon="$isLocked ? 'lock-open' : 'lock-closed'">{{ $isLocked ? 'Open it again' : 'Close conversation' }}</flux:button>

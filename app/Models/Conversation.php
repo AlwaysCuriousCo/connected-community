@@ -67,7 +67,7 @@ class Conversation extends Model
      */
     public function participants(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withPivot('muted_at');
+        return $this->belongsToMany(User::class)->withPivot('muted_at', 'last_read_comment_id');
     }
 
     public function isLocked(): bool
@@ -128,7 +128,14 @@ class Conversation extends Model
             }
 
             $this->follow($author);
-            $this->subject->conversationIsPrivate() ? $comment->announce() : $comment->publishOrHold();
+
+            if ($this->subject->conversationIsPrivate()) {
+                // Whoever answers, by email too, has read what came before.
+                $this->markReadBy($author);
+                $comment->announce();
+            } else {
+                $comment->publishOrHold();
+            }
 
             return $comment;
         });
@@ -142,6 +149,17 @@ class Conversation extends Model
     public function mute(User $user): void
     {
         $this->participants()->syncWithoutDetaching([$user->getKey() => ['muted_at' => now()]]);
+    }
+
+    /** Everything in it so far. Only counted for private conversations. */
+    public function markReadBy(User $user): void
+    {
+        // Two open tabs can do this at the same moment.
+        DB::table('conversation_user')->upsert(
+            [['conversation_id' => $this->getKey(), 'user_id' => $user->getKey(), 'last_read_comment_id' => $this->comments()->max('id')]],
+            ['conversation_id', 'user_id'],
+            ['last_read_comment_id'],
+        );
     }
 
     public function isFollowedBy(User $user): bool

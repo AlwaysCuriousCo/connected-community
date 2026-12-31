@@ -3,6 +3,7 @@
 namespace App\Filament\Member\Resources\Directory\Actions;
 
 use App\Enums\Feature;
+use App\Filament\Member\Pages\Messages;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
@@ -16,6 +17,6 @@ class SendMessageAction
             ->label('Send a message')
             ->icon(Heroicon::OutlinedChatBubbleLeftRight)
             ->visible(fn (User $record): bool => Feature::Messages->enabled() && $record->accepts_messages && $record->isNot(auth()->user()) && auth()->user()->canTakePart())
-            ->url(fn (User $record): string => route('messages.create', $record));
+            ->url(fn (User $record): string => Messages::getUrl(['to' => $record->getKey()], panel: 'member'));
     }
 }
