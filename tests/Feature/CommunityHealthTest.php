@@ -63,6 +63,7 @@ class CommunityHealthTest extends TestCase
 
         // Words nobody can read any more do not count.
         Conversation::about($answered)->comments()->sole()->hide($this->manager);
+        Conversation::about(PrivateConversation::start($this->member('Rude'), $alone, 'Go away'))->comments()->sole()->hide($this->manager);
         $spammer = $this->member('Spammer');
         PrivateConversation::start($spammer, $alone, 'Buy this');
         Conversation::about($open)->post($spammer, 'Buy this');
