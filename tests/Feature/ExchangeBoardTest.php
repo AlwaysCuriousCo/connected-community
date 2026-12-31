@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\PostType;
 use App\Models\User;
 use App\Support\MemberHome;
+use App\Support\Navigation;
 use App\Support\WeeklyDigest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -59,6 +60,21 @@ class ExchangeBoardTest extends TestCase
         $this->travel(2)->days();
         $this->get(route('exchange.index'))->assertDontSee('Planer');
         $this->actingAs($author)->get(route('exchange.index'))->assertSee('No longer on the board')->assertSee('Planer');
+    }
+
+    public function test_waiting_for_review_does_not_use_up_its_time(): void
+    {
+        Feature::HoldFirstPosts->switch(true);
+        $post = Post::factory()->forExchange()->create();
+        $post->publishOrHold();
+        $this->assertFalse(Post::query()->available()->whereNull('hidden_at')->exists());
+
+        $this->travel(31)->days();
+        $post->approve(User::factory()->create());
+
+        $this->assertTrue($post->isAvailable());
+        $this->actingAs($post->author)->get(route('posts.show', $post))->assertOk();
+        $this->assertSame(['Exchange board'], Navigation::items()->where('current', true)->pluck('label')->all());
     }
 
     public function test_switching_it_off_closes_what_was_on_it(): void

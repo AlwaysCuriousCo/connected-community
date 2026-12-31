@@ -6,6 +6,7 @@ use App\Enums\Feature;
 use App\Enums\TaxonomySubject;
 use App\Models\Event;
 use App\Models\Page;
+use App\Models\Post;
 use App\Models\Setting;
 use App\Models\Taxonomy;
 use App\Models\Term;
@@ -244,10 +245,18 @@ class Navigation
             'label' => $label,
             'url' => route($name),
             // An index stands for its whole section.
-            'current' => request()->routeIs(str($name)->replaceEnd('.index', '.*')->toString()),
+            'current' => self::currentSection() === str($name)->beforeLast('.index')->toString() || request()->routeIs($name),
             'section' => str_ends_with($name, '.index'),
             'navigate' => true,
         ];
+    }
+
+    /** The first part of the route's name, but something on the exchange board belongs there and not under Posts. */
+    private static function currentSection(): string
+    {
+        $post = request()->route('post');
+
+        return $post instanceof Post && $post->type->is_exchange ? 'exchange' : str((string) request()->route()?->getName())->before('.')->toString();
     }
 
     /**

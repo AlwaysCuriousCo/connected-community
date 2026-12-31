@@ -249,6 +249,11 @@ class Post extends Model implements HasMedia
     /** A question should not wait for somebody to come across it. */
     public function announce(): void
     {
+        if ($this->type->is_exchange) {
+            // Its time on the board starts when members can see it.
+            $this->forceFill(['expires_at' => now()->add($this->created_at->diff($this->expires_at))])->save();
+        }
+
         if ($this->type->is_question) {
             $this->forceFill(['asked_at' => now()])->save();
             User::query()->reachable()->withRole(Role::panels()['community'])
