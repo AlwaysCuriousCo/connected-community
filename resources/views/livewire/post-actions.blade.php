@@ -26,7 +26,7 @@
             @if ($post->isAvailable())
                 <flux:button wire:click="take" size="sm">Mark as {{ str($post->type->done_label ?: 'taken')->lower() }}</flux:button>
             @endif
-            @if (! $post->isAvailable() || $post->expires_at->lte(now()->addWeek()))
+            @if (! $post->isHidden() && (! $post->isAvailable() || $post->expires_at->lte(now()->addWeek())))
                 <flux:button wire:click="putUp" size="sm">{{ $post->isAvailable() ? 'Keep it up for another month' : 'Put it up for another month' }}</flux:button>
             @endif
         @endif

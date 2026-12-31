@@ -44,7 +44,7 @@ class PostActions extends Component
 
     public function putUp(): void
     {
-        abort_unless($this->post->canBeTakenDownBy($this->reader()), 403);
+        abort_unless($this->post->canBeTakenDownBy($this->reader()) && ! $this->post->isHidden(), 403);
         $this->post->putUp();
     }
 
