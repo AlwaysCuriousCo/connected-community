@@ -98,7 +98,10 @@ class CommunityHealthTest extends TestCase
             });
         }
 
-        Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addMonth()]))->for($booked)->create(['created_at' => now()->subDays(100)]);
+        $ahead = Event::factory()->create(['starts_at' => now()->addMonth()]);
+        $calledOff = Event::factory()->create(['starts_at' => now()->addMonth(), 'cancelled_at' => now()]);
+        Registration::factory()->for($ahead)->for($booked)->create(['created_at' => now()->subDays(100)]);
+        Registration::factory()->for($calledOff)->for($quiet)->create(['created_at' => now()->subDays(100)]);
 
         $post = Post::factory()->for($writes, 'author')->create();
         // Nobody marked who came lately, so there is nothing to conclude.
