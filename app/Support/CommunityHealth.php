@@ -15,6 +15,7 @@ use App\Models\Reaction;
 use App\Models\Registration;
 use App\Models\User;
 use App\States\Registration\Attended;
+use App\States\Registration\Cancelled;
 use App\States\Registration\Confirmed;
 use App\States\Registration\Maybe;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,11 +64,11 @@ final class CommunityHealth
 
         return Post::query()
             ->whereRelation('type', 'is_question', true)
-            ->whereNull(['solved_at', 'hidden_at'])
+            ->shownToEveryone()
+            ->whereNull('solved_at')
             ->whereBetween('created_at', [now()->subMonths(2), now()->subDay()])
-            ->whereDoesntHave('author', fn (Builder $query) => $query->whereNotNull('suspended_at'))
             // What its author adds is not a reply.
-            ->whereDoesntHave('conversation.comments', fn (Builder $query) => $query->whereNull('hidden_at')
+            ->whereDoesntHave('conversation.comments', fn (Builder $query) => $query->shownToEveryone()
                 ->where(fn (Builder $query) => $query->whereNull('comments.user_id')->orWhereColumn('comments.user_id', '!=', 'posts.user_id')))
             ->oldest()
             ->limit(self::PER_SECTION)
@@ -77,7 +78,9 @@ final class CommunityHealth
     }
 
     /**
-     * Joined a few days ago or more, and nobody wrote to them or answered anything they wrote.
+     * Joined a few days ago or more, and nobody wrote to them or answered
+     * anything they wrote. Of private messages it asks only who wrote, never
+     * what, and words that are hidden or from someone suspended greet nobody.
      *
      * @return Collection<int, Row>
      */
@@ -87,24 +90,28 @@ final class CommunityHealth
             return collect();
         }
 
-        $private = (new PrivateConversation)->getMorphClass();
+        $suspended = fn (): Builder => User::query()->whereNotNull('suspended_at')->select('id');
+        $startedByAnother = fn (string $member): Builder => PrivateConversation::query()
+            ->whereColumn('started_by', '!=', $member)
+            ->whereNotIn('started_by', $suspended())
+            ->select($member);
 
         $members = User::query()->reachable()
             ->whereBetween('email_verified_at', [now()->subMonth(), now()->subDays(2)])
             ->whereDoesntHave('roles')
-            // Only whether there is a conversation, never what is in it.
-            ->whereNotIn('id', PrivateConversation::query()->whereColumn('started_by', '!=', 'first_user_id')->select('first_user_id'))
-            ->whereNotIn('id', PrivateConversation::query()->whereColumn('started_by', '!=', 'second_user_id')->select('second_user_id'))
+            ->whereNotIn('id', $startedByAnother('first_user_id'))
+            ->whereNotIn('id', $startedByAnother('second_user_id'))
             ->whereNotIn('id', Post::query()->whereNotNull('user_id')
-                ->whereHas('conversation.comments', fn (Builder $query) => $query->whereColumn('comments.user_id', '!=', 'posts.user_id'))
+                ->whereHas('conversation.comments', fn (Builder $query) => $query->shownToEveryone()->whereColumn('comments.user_id', '!=', 'posts.user_id'))
                 ->select('user_id'))
             // Somebody wrote after them in the same conversation.
             ->whereNotIn('id', Comment::query()->whereNotNull('user_id')
-                ->whereRelation('conversation', 'subject_type', '!=', $private)
                 ->whereExists(fn ($query) => $query->from('comments as later')
                     ->whereColumn('later.conversation_id', 'comments.conversation_id')
                     ->whereColumn('later.id', '>', 'comments.id')
-                    ->whereColumn('later.user_id', '!=', 'comments.user_id'))
+                    ->whereColumn('later.user_id', '!=', 'comments.user_id')
+                    ->whereNull('later.hidden_at')
+                    ->whereNotIn('later.user_id', $suspended()))
                 ->select('user_id'))
             ->oldest('email_verified_at')
             ->limit(self::PER_SECTION)
@@ -170,7 +177,8 @@ final class CommunityHealth
     }
 
     /**
-     * Came often, and for three months did not come, sign up or write.
+     * Came often, for three months did not come, sign up or write, and has
+     * no seat for what is ahead. Private messages are not looked at.
      *
      * @return Collection<int, Row>
      */
@@ -193,8 +201,12 @@ final class CommunityHealth
 
         return User::query()->reachable()
             ->whereKey($regulars->keys())
-            ->whereDoesntHave('registrations', fn (Builder $query) => $query->where('created_at', '>', $since))
-            ->whereNotIn('id', Comment::query()->whereNotNull('user_id')->where('created_at', '>', $since)->select('user_id'))
+            ->whereDoesntHave('registrations', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->where('created_at', '>', $since)
+                ->orWhere(fn (Builder $query) => $query
+                    ->whereNotState('state', Cancelled::class)
+                    ->whereRelation('event', 'starts_at', '>', now()))))
+            ->whereNotIn('id', $this->publicComments()->whereNotNull('user_id')->where('created_at', '>', $since)->select('user_id'))
             ->whereNotIn('id', Post::query()->whereNotNull('user_id')->where('created_at', '>', $since)->select('user_id'))
             ->get()
             // Those who came most are missed most.
@@ -224,8 +236,7 @@ final class CommunityHealth
             ->where('kind', ReactionKind::Helpful)
             ->where('created_at', '>', now()->subMonth())
             ->whereHasMorph('subject', [Post::class, Comment::class], function (Builder $query, string $type): void {
-                $query->whereNull('hidden_at')->when($type === Comment::class, fn (Builder $query) => $query
-                    ->whereRelation('conversation', 'subject_type', '!=', (new PrivateConversation)->getMorphClass()));
+                $query->whereNull('hidden_at')->when($type === Comment::class, fn (Builder $query) => $query->whereIn('id', $this->publicComments()->select('id')));
             })
             ->with('subject')
             ->get()
@@ -242,6 +253,16 @@ final class CommunityHealth
             ))
             ->values()
             ->toBase();
+    }
+
+    /**
+     * Without private messages, which are nobody else's business.
+     *
+     * @return Builder<Comment>
+     */
+    private function publicComments(): Builder
+    {
+        return Comment::query()->whereRelation('conversation', 'subject_type', '!=', (new PrivateConversation)->getMorphClass());
     }
 
     /** Staff screens stay on the community's clock. */

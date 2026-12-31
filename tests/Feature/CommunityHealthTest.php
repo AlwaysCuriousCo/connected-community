@@ -57,6 +57,18 @@ class CommunityHealthTest extends TestCase
 
         $this->assertSame(['Still open'], $this->titles('Questions without a reply'));
         $this->assertSame([$alone->name, $wrote->name], $this->titles('New members nobody greeted'));
+
+        PrivateConversation::start($this->manager, $wrote, 'Hello!');
+        $this->assertSame([$alone->name], $this->titles('New members nobody greeted'));
+
+        // Words nobody can read any more do not count.
+        Conversation::about($answered)->comments()->sole()->hide($this->manager);
+        $spammer = $this->member('Spammer');
+        PrivateConversation::start($spammer, $alone, 'Buy this');
+        Conversation::about($open)->post($spammer, 'Buy this');
+        $spammer->forceFill(['suspended_at' => now()])->save();
+        $this->assertSame(['Still open', 'Answered'], $this->titles('Questions without a reply'));
+        $this->assertSame([$alone->name], $this->titles('New members nobody greeted'));
     }
 
     public function test_events_that_need_people(): void
@@ -75,15 +87,18 @@ class CommunityHealthTest extends TestCase
 
     public function test_regulars_who_stopped_coming_are_missed(): void
     {
-        [$quiet, $writes, $new] = [$this->member('Quiet'), $this->member('Writes'), $this->member('New')];
+        [$quiet, $writes, $booked, $new] = array_map($this->member(...), ['Quiet', 'Writes', 'Booked', 'New']);
 
         foreach ([200, 170, 140] as $days) {
-            $this->travelTo(now()->subDays($days), function () use ($quiet, $writes): void {
+            $this->travelTo(now()->subDays($days), function () use ($quiet, $writes, $booked): void {
                 $event = Event::factory()->create(['starts_at' => now()]);
                 Registration::factory()->for($event)->for($quiet)->create(['state' => Attended::class]);
                 Registration::factory()->for($event)->for($writes)->create(['state' => Attended::class]);
+                Registration::factory()->for($event)->for($booked)->create(['state' => Attended::class]);
             });
         }
+
+        Registration::factory()->for(Event::factory()->state(['starts_at' => now()->addMonth()]))->for($booked)->create(['created_at' => now()->subDays(100)]);
 
         $post = Post::factory()->for($writes, 'author')->create();
         // Nobody marked who came lately, so there is nothing to conclude.
@@ -96,6 +111,7 @@ class CommunityHealthTest extends TestCase
         $post->react($new, ReactionKind::Helpful);
         Conversation::about(PrivateConversation::start($quiet, $new, 'Hi'))->comments()->sole()->react($new, ReactionKind::Helpful);
         $this->assertSame([$writes->name], $this->titles('Say thank you'));
+        $this->assertSame([$quiet->name], $this->titles('Regulars who have gone quiet'));
     }
 
     public function test_only_community_managers_see_it(): void

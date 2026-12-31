@@ -66,9 +66,19 @@ trait Moderated
 
         $query->where(fn (Builder $query) => $query
             ->where($this->qualifyColumn('user_id'), $user->getKey())
-            ->orWhere(fn (Builder $query) => $query
-                ->whereNull($this->qualifyColumn('hidden_at'))
-                ->whereDoesntHave('author', fn (Builder $query) => $query->whereNotNull('suspended_at'))));
+            ->orWhere(fn (Builder $query) => $query->shownToEveryone()));
+    }
+
+    /**
+     * What anybody the subject is open to can read.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function shownToEveryone(Builder $query): void
+    {
+        $query->whereNull($this->qualifyColumn('hidden_at'))
+            ->whereDoesntHave('author', fn (Builder $query) => $query->whereNotNull('suspended_at'));
     }
 
     public function isShownTo(User $user): bool
