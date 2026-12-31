@@ -12,6 +12,7 @@ use App\Support\EventTimes;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -47,6 +48,17 @@ class RegistrationsTable
                 Filter::make('upcoming')
                     ->query(fn (Builder $query) => $query->where('events.starts_at', '>=', now()))
                     ->default(),
+                SelectFilter::make('state')
+                    ->label('Status')
+                    ->options([
+                        Confirmed::$name => 'Confirmed',
+                        Waitlisted::$name => 'Waitlisted',
+                        Maybe::$name => 'Maybe',
+                        Attended::$name => 'Attended',
+                        Cancelled::$name => 'Cancelled',
+                    ])
+                    ->multiple()
+                    ->default([Confirmed::$name]),
             ])
             ->recordActions([
                 Action::make('view')
@@ -59,7 +71,7 @@ class RegistrationsTable
                     ->visible(fn (Registration $record): bool => $record->state->canTransitionTo(Cancelled::class) && $record->event->isExpected())
                     ->action(fn (Registration $record) => $record->cancel()),
             ])
-            ->emptyStateHeading('No registrations yet')
-            ->emptyStateDescription('Find something to sign up for on the events page.');
+            ->emptyStateHeading('No registrations to show')
+            ->emptyStateDescription('Change the filters to see past, waitlisted or cancelled ones, or find something new on the events page.');
     }
 }
