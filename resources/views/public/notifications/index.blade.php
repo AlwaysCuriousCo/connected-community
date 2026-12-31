@@ -9,9 +9,13 @@
                         <flux:button type="submit" size="sm" variant="ghost">Mark all as read</flux:button>
                     </form>
                 @endif
-                <flux:button size="sm" icon="cog-6-tooth" :href="auth()->user()->notificationChoicesUrl()">Choose what we email you</flux:button>
+                <flux:button size="sm" icon="cog-6-tooth" :href="auth()->user()->notificationChoicesUrl()">Choose what you hear about</flux:button>
             </div>
         </div>
+
+        @if (\App\Enums\Feature::PhoneNotifications->enabled() && ! \App\Support\Impersonation::isActive())
+            <x-push-switch />
+        @endif
 
         @forelse ($notifications as $notification)
             <a href="{{ route('notifications.open', $notification->id) }}" class="block">

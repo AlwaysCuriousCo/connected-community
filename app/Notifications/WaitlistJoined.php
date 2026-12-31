@@ -15,6 +15,11 @@ class WaitlistJoined extends RegistrationNotification
             && $this->registration->event->isExpected();
     }
 
+    protected function isNews(): bool
+    {
+        return false;
+    }
+
     protected function subject(): string
     {
         return "You're on the waitlist: {$this->registration->event->title}";

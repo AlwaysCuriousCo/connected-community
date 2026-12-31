@@ -1,6 +1,6 @@
 @props(['event'])
 
-@php($resources = $event->resources()->visibleTo(auth()->user())->with('media')->latest('approved_at')->get())
+@php($resources = $event->resources()->visibleTo(auth()->user())->with(['media', 'group'])->latest('approved_at')->get())
 
 @if ($resources->isNotEmpty())
     <section class="space-y-3 pt-4">

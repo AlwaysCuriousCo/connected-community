@@ -8,7 +8,7 @@ Each community is its own deployment of this app. These notes assume Laravel Clo
 2. **Attach a storage bucket with public visibility** and make it the default disk. Uploaded logos, covers and page images follow `FILESYSTEM_DISK`; set `MEDIA_DISK` only to send them somewhere else. If this bucket is private, images still load, but through signed links that expire after six days, so link previews shared elsewhere lose their pictures.
 3. **Attach a second, private storage bucket** and set `RESOURCES_DISK` to its disk name. Do not make this one the default disk: new images would go into it. Files in the resources library go there, because some are for members only. Never point it at the public bucket. Until it is set, the library takes links only. Then upload a large file once: the library allows 50 MB, and the host's own upload limit or the bucket's CORS rules may stop it sooner.
 4. **Run a queue worker.** Sign-up verification and "Forgot password" emails are queued and are not sent without one, and neither are event confirmations and reminders.
-5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published. Every five minutes, `events:fill-seats` gives free seats to people on the waitlist, for seats added while an event was waiting to be published. If **Event follow-ups** is on, it writes to people the morning after an event.
+5. **Turn on the scheduler.** It runs `events:send-reminders` every hour, which emails people in the 24 hours before an event, and helpers a day earlier. Without it nobody is reminded. It also sends news marked **Email this to members**, once, within a minute of being published. Every five minutes, `events:fill-seats` gives free seats to people on the waitlist, for seats added while an event was waiting to be published. If **Event follow-ups** is on, it writes to people the morning after an event.
 6. **Set the environment variables** below.
 
 | Variable | Example | What it does |
@@ -125,6 +125,23 @@ With **Polls** switched on, a news item, a private message, an event or a member
 
 In code, add the `HasPoll` concern to a model that has a conversation, `PollFields::section()` to its form, and `<livewire:poll-box :subject="$record" />` to its page.
 
+## Help at events
+
+With **Help at events** switched on, an event in the Community panel gets a **Help wanted** tab. List what you need there, such as *Five-minute skill presenter*, *Bring a jig* or *Set-up crew* for three people. Members take something on from the event page. They get a confirmation with a calendar file, a reminder two days before, and an email when the event moves or is cancelled. When somebody drops out, the organizers hear and the job is open again. You can also put a member down yourself. Open jobs show on the member home page and in the weekly summary. Duplicating an event copies its jobs, not the people.
+
+Helping does not take a seat: someone who also comes to the event still registers.
+
+## Groups
+
+With **Groups** switched on, community managers start a project team or an interest group under Programs > Groups, and choose who leads it. A group has its own people, conversation, files and upcoming events. Start with one: too many groups make every one of them look empty.
+
+- **Open:** every member can read along. People join with one tap, and only then write.
+- **Private:** members see the name and description in the list and ask to join. A leader lets them in on the group's page. Only the people in it and community managers read what is there, and its files show nowhere else.
+
+An event can belong to a group, which puts it on the group's page. It does not change who can see the event, so use **Members only** for that. A message under News and messages can go to a group.
+
+Files that trusted people share in a private group need no review. Deleting a private group sends its files back to **waiting for review** instead of showing them to everyone.
+
 ## Messages between members
 
 With **Messages between members** switched on, members can write to anyone in the directory who has not turned it off in their profile. The message arrives by email and can be answered by email (see below), and neither sees the other's address. Only the two of them can read it. Organizers cannot, and neither can an admin who uses the site as one of them. When someone reports a message, organizers see the text of that one message in Community > Review posts and can hide it. Members can block each other. Someone new can write to two new people a day, everyone else to ten.
@@ -138,6 +155,15 @@ People can answer a conversation by replying to its email. To set it up:
 3. Set `RESEND_REPLY_DOMAIN` to that domain and `RESEND_WEBHOOK_SECRET` to the webhook's signing secret. `RESEND_API_KEY` must be allowed to read received emails, so a key for sending only is not enough.
 
 Each email then has a private reply address for that person and conversation. A reply is posted only when it comes from the address on their account. Quoted text and signatures are left out, and photos are added. Someone whose reply cannot be posted is told why. Changing `APP_KEY` stops the reply addresses in emails already sent.
+
+## The app and phone notifications
+
+With **App and phone notifications** switched on, members can put the site on their home screen (their browser offers it, or on an iPhone **Share > Add to Home Screen**) and switch on notifications for that phone or computer on the page behind the bell. They then get one for everything they are emailed about right away, and for changed and cancelled events and reminders. In their choices they can also pick **Only a notification on my phone** for a topic.
+
+- Nothing to set up and nothing to pay. The keys are made the first time and kept encrypted with the app key. If you ever replace the app key, people have to switch it on again.
+- It needs HTTPS and outgoing access to Google, Apple, Mozilla and Microsoft, whose browsers deliver it. The text is encrypted, so they cannot read it.
+- On an iPhone it only works from the home screen. The app there has its own sign-in, and a sign-in link from an email opens in Safari instead, so people sign in there with their password or Google.
+- Signing out stops notifications on that device.
 
 ## Changing or cancelling an event
 

@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Enums\CredentialType;
 use App\Enums\Feature;
 use App\Enums\MembershipMode;
+use App\Enums\Role;
 use App\Notifications\EventCancelled;
 use App\Notifications\EventChanged;
+use App\Notifications\HelperNotice;
 use App\Notifications\MovedUpFromWaitlist;
 use App\Notifications\RegistrationConfirmed;
 use App\Notifications\RegistrationNotification;
@@ -24,10 +26,12 @@ use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
@@ -38,7 +42,7 @@ use Storyfeed\Contracts\Feedable;
 use Storyfeed\FeedContext;
 use Storyfeed\FeedMedia;
 
-#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at', 'presenter_id'])]
+#[Fillable(['title', 'slug', 'summary', 'body', 'starts_at', 'ends_at', 'location_id', 'capacity', 'price_cents', 'members_only', 'requires_safety_class', 'registration_open', 'stream_url', 'published_at', 'presenter_id', 'group_id'])]
 class Event extends Model implements Feedable, HasMedia
 {
     /** @use HasFactory<EventFactory> */
@@ -51,6 +55,9 @@ class Event extends Model implements Feedable, HasMedia
      * How long before the start the reminder email goes out.
      */
     public const REMINDER_HOURS = 24;
+
+    /** Earlier for helpers, who may have something to prepare or bring. */
+    public const HELP_REMINDER_HOURS = 48;
 
     protected function casts(): array
     {
@@ -90,6 +97,7 @@ class Event extends Model implements Feedable, HasMedia
                 $event->peopleExpectingIt()->eachById(
                     fn (Registration $registration) => $registration->user->notify(new EventChanged($registration, $before)),
                 );
+                $event->tellHelpers(HelperNotice::CHANGED, $before);
             }
         });
     }
@@ -138,11 +146,83 @@ class Event extends Model implements Feedable, HasMedia
     }
 
     /**
+     * The group it is for. That does not change who can see the event.
+     *
+     * @return BelongsTo<Group, $this>
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
+    }
+
+    /**
      * @return HasMany<Registration, $this>
      */
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);
+    }
+
+    /**
+     * Jobs members can take on.
+     *
+     * @return HasMany<HelpSlot, $this>
+     */
+    public function helpSlots(): HasMany
+    {
+        return $this->hasMany(HelpSlot::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Who took them on.
+     *
+     * @return HasManyThrough<HelpOffer, HelpSlot, $this>
+     */
+    public function helpOffers(): HasManyThrough
+    {
+        return $this->hasManyThrough(HelpOffer::class, HelpSlot::class);
+    }
+
+    /** Whether this person may take on a job. */
+    public function helpOpenTo(User $user): bool
+    {
+        return Feature::HelpWanted->enabled()
+            && $this->isExpected()
+            && ! $user->isSuspended()
+            && $this->conversationOpenTo($user);
+    }
+
+    /**
+     * Email the helpers. The news people with a seat get anyway is not sent twice.
+     *
+     * @param  array<string, mixed>  $before
+     */
+    private function tellHelpers(string $about, array $before = []): void
+    {
+        $hearAnyway = $this->peopleExpectingIt()->pluck('user_id');
+
+        // They know the new details from the other email. Those who never heard that they are helping still need to.
+        HelpOffer::query()
+            ->whereIn('id', $this->helpOffers()->select('help_offers.id'))
+            ->whereIn('user_id', $hearAnyway)
+            ->whereNotNull('informed_of')
+            ->update(['informed_of' => json_encode((new HelperNotice($this, $about))->after)]);
+
+        User::query()
+            ->whereIn('id', $this->helpOffers()->select('help_offers.user_id'))
+            ->whereNotIn('id', $hearAnyway)
+            ->eachById(fn (User $user) => $user->notify(new HelperNotice($this, $about, $before)));
+    }
+
+    /**
+     * Everyone who manages this event and can get email.
+     *
+     * @return Collection<int, User>
+     */
+    public function organizers(): Collection
+    {
+        return User::query()->reachable()->withRole(Role::panels()['community'])->get()
+            ->merge($this->location ? $this->location->managers()->reachable()->get() : []);
     }
 
     /**
@@ -209,7 +289,7 @@ class Event extends Model implements Feedable, HasMedia
     /** Deleting tells nobody, so not while people are waiting for the event, also when it is unpublished. */
     public function canBeDeleted(): bool
     {
-        return $this->isCancelled() || $this->starts_at->isPast() || $this->peopleExpectingIt()->doesntExist();
+        return $this->isCancelled() || $this->starts_at->isPast() || ($this->peopleExpectingIt()->doesntExist() && $this->helpOffers()->doesntExist());
     }
 
     /**
@@ -249,6 +329,7 @@ class Event extends Model implements Feedable, HasMedia
             $this->peopleExpectingIt()->eachById(
                 fn (Registration $registration) => $registration->user->notify(new EventCancelled($registration)),
             );
+            $this->tellHelpers(HelperNotice::CANCELLED);
         });
     }
 
@@ -273,7 +354,7 @@ class Event extends Model implements Feedable, HasMedia
 
     /**
      * A draft copy on a new date with everything else kept: the length, place,
-     * categories, registration settings and cover, but not the registrations.
+     * categories, registration settings, jobs and cover, but not who signed up.
      */
     public function duplicate(CarbonInterface $startsAt, ?string $title = null): self
     {
@@ -285,6 +366,7 @@ class Event extends Model implements Feedable, HasMedia
             $copy->ends_at = $this->ends_at ? $startsAt->copy()->add($this->starts_at->diff($this->ends_at)) : null;
             $copy->save();
             $copy->terms()->attach($this->terms()->pluck('terms.id'));
+            $this->helpSlots->each(fn (HelpSlot $slot) => $slot->replicate()->event()->associate($copy)->save());
 
             if ($this->poll) {
                 // As long before the new date as before this one, or if that is too soon, when it starts.
@@ -341,7 +423,7 @@ class Event extends Model implements Feedable, HasMedia
         return $user->managesLocation($this->location_id);
     }
 
-    /** Everyone signed up, and the presenter. */
+    /** Everyone signed up, the helpers and the presenter. */
     public function conversationFollowerIds(): QueryBuilder
     {
         return User::query()
@@ -349,6 +431,7 @@ class Event extends Model implements Feedable, HasMedia
             ->orWhereIn('id', $this->registrations()
                 ->whereState('state', [Confirmed::class, Waitlisted::class, Maybe::class, Attended::class])
                 ->select('user_id'))
+            ->orWhereIn('id', $this->helpOffers()->select('help_offers.user_id'))
             ->select('id');
     }
 
@@ -378,7 +461,7 @@ class Event extends Model implements Feedable, HasMedia
     }
 
     /**
-     * Members see everything. Anyone holding a seat keeps access if their
+     * Members see everything. Anyone holding a seat or helping keeps access if their
      * membership lapses, and never needed one for an open event.
      */
     private function isOpenTo(?User $user): bool
@@ -386,7 +469,7 @@ class Event extends Model implements Feedable, HasMedia
         return $user !== null && ($user->isMember() || $this->registrations()
             ->whereBelongsTo($user)
             ->whereState('state', [Confirmed::class, Attended::class])
-            ->exists());
+            ->exists() || $this->helpOffers()->whereBelongsTo($user)->exists());
     }
 
     /**
@@ -406,7 +489,8 @@ class Event extends Model implements Feedable, HasMedia
             ->where('members_only', false)
             ->when($user, fn (Builder $query) => $query->orWhereHas('registrations', fn (Builder $registrations) => $registrations
                 ->whereBelongsTo($user)
-                ->whereState('state', [Confirmed::class, Attended::class]))));
+                ->whereState('state', [Confirmed::class, Attended::class])))
+            ->when($user, fn (Builder $query) => $query->orWhereHas('helpOffers', fn (Builder $offers) => $offers->whereBelongsTo($user))));
     }
 
     /**

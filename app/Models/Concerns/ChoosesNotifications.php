@@ -3,11 +3,14 @@
 namespace App\Models\Concerns;
 
 use App\Enums\Delivery;
+use App\Enums\Feature;
 use App\Enums\NotificationTopic;
+use App\Models\PushSubscription;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\URL;
 
 /**
- * A user's email choices, one per topic. Only choices they made are stored,
+ * How a user wants to hear about each topic. Only choices they made are stored,
  * so a changed default reaches everyone who never picked.
  */
 trait ChoosesNotifications
@@ -35,7 +38,28 @@ trait ChoosesNotifications
     {
         return ! $this->isSuspended()
             && $this->hasVerifiedEmail()
-            && $this->deliveryFor($topic) === ($topic === NotificationTopic::WeeklySummary ? Delivery::Weekly : Delivery::RightAway);
+            && ($this->deliveryFor($topic) === ($topic === NotificationTopic::WeeklySummary ? Delivery::Weekly : Delivery::RightAway)
+            // Better an email than nothing once their last phone is gone.
+            || ($this->deliveryFor($topic) === Delivery::Phone && $this->pushSubscriptions()->doesntExist()));
+    }
+
+    /** The same for a notification on their phone, which comes with the emails they get right away. */
+    public function wantsPushAbout(NotificationTopic $topic): bool
+    {
+        return ! $this->isSuspended()
+            && Feature::PhoneNotifications->enabled()
+            && in_array($this->deliveryFor($topic), [Delivery::RightAway, Delivery::Phone], true)
+            && $this->pushSubscriptions()->exists();
+    }
+
+    /**
+     * Phones and browsers that show notifications for them.
+     *
+     * @return HasMany<PushSubscription, $this>
+     */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
     }
 
     /** Signed, so the link works from an email without signing in. */

@@ -26,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
         // Panels do not use the web middleware group. Set before they are built.
         Panel::configureUsing(fn (Panel $panel) => $panel
             ->middleware([GuardImpersonation::class, SignOutSuspendedUsers::class])
-            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.impersonation-bar')));
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.impersonation-bar'))
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('components.push-sign-out')));
     }
 
     /**

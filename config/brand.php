@@ -19,6 +19,13 @@ return [
 
     'icon' => 'images/brand/icon.svg',
 
+    // The icon as PNG on a full square, for a phone's home screen. Some phones cut off the
+    // corners, so the drawing keeps clear of the edges.
+    'app_icons' => [
+        '192x192' => 'images/brand/app-192.png',
+        '512x512' => 'images/brand/app-512.png',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Panel colours

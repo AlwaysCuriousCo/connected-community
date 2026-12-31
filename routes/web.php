@@ -4,6 +4,7 @@ use App\Http\Controllers\Public\AnnouncementController;
 use App\Http\Controllers\Public\CalendarSubscriptionController;
 use App\Http\Controllers\Public\CommentPhotoController;
 use App\Http\Controllers\Public\EventController;
+use App\Http\Controllers\Public\GroupController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\LocationController;
 use App\Http\Controllers\Public\MemberPhotoController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Public\MessageController;
 use App\Http\Controllers\Public\NotificationController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PostController;
+use App\Http\Controllers\Public\PushController;
 use App\Http\Controllers\Public\ResourceController;
 use App\Http\Controllers\Public\SignInController;
 use App\Http\Controllers\Webhooks\ResendController;
@@ -70,6 +72,18 @@ Route::middleware(['auth', 'feature:posts'])->group(function () {
 Route::middleware('feature:posts')->missing(fn (Request $request) => $request->user() ? abort(404) : throw new AuthenticationException)->group(function () {
     Route::get('/posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
     Route::get('/posts/{post}/photos/{photo}', [PostController::class, 'photo'])->whereNumber(['post', 'photo'])->name('posts.photo');
+});
+
+Route::get('/manifest.webmanifest', [PushController::class, 'manifest'])->middleware('feature:phone_notifications')->name('manifest');
+Route::middleware(['auth', 'feature:phone_notifications', 'throttle:30,1'])->group(function () {
+    Route::post('/push', [PushController::class, 'store'])->name('push.store');
+});
+// Also right after signing out. Only the browser itself knows the address it asks to forget.
+Route::delete('/push', [PushController::class, 'destroy'])->middleware(['feature:phone_notifications', 'throttle:30,1'])->name('push.destroy');
+
+Route::middleware(['auth', 'feature:groups'])->group(function () {
+    Route::get('/groups', [GroupController::class, 'index'])->name('groups.index');
+    Route::get('/groups/{group}', [GroupController::class, 'show'])->name('groups.show');
 });
 
 Route::get('/members/{user}/photos/{photo}', MemberPhotoController::class)

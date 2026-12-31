@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\NotificationTopic;
 use App\Models\User;
+use App\Notifications\Channels\PushChannel;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
@@ -15,8 +16,8 @@ use Symfony\Component\Mime\Email;
 
 /**
  * The one path for telling people what happens in the community. It always
- * rings the bell, and emails only those who chose email for the topic, with
- * a way to stop.
+ * rings the bell. It emails those who chose email for the topic, with a way
+ * to stop, and shows on the phones where people switched that on.
  */
 abstract class CommunityNotification extends Notification implements ShouldQueue
 {
@@ -70,14 +71,30 @@ abstract class CommunityNotification extends Notification implements ShouldQueue
      */
     public function via(User $notifiable): array
     {
-        return $notifiable->wantsEmailAbout($this->topic()) ? ['database', 'mail'] : ['database'];
+        return [
+            'database',
+            ...$notifiable->wantsEmailAbout($this->topic()) ? ['mail'] : [],
+            ...$notifiable->wantsPushAbout($this->topic()) ? [PushChannel::class] : [],
+        ];
     }
 
     public function shouldSend(User $notifiable, string $channel): bool
     {
         return ! $notifiable->isSuspended()
-            && ($channel !== 'mail' || $notifiable->wantsEmailAbout($this->topic()))
-            && $this->isStillWanted($notifiable);
+            && match ($channel) {
+                'mail' => $notifiable->wantsEmailAbout($this->topic()),
+                PushChannel::class => $notifiable->wantsPushAbout($this->topic()),
+                default => true,
+            }
+        && $this->isStillWanted($notifiable);
+    }
+
+    /**
+     * @return array{title: string, body: string|null}
+     */
+    public function toPush(User $notifiable): array
+    {
+        return ['title' => $this->title($notifiable), 'body' => $this->excerpt($notifiable)];
     }
 
     /**

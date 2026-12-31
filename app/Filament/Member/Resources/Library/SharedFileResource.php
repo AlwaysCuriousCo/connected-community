@@ -39,7 +39,7 @@ class SharedFileResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->whereBelongsTo(auth()->user(), 'submitter')->with('media');
+        return parent::getEloquentQuery()->whereBelongsTo(auth()->user(), 'submitter')->with(['media', 'group']);
     }
 
     public static function form(Schema $schema): Schema
@@ -60,7 +60,11 @@ class SharedFileResource extends Resource
                     ->badge(),
                 TextColumn::make('status')
                     ->badge()
-                    ->state(fn (LibraryItem $record): string => $record->isApproved() ? 'In the library' : 'Waiting for review')
+                    ->state(fn (LibraryItem $record): string => match (true) {
+                        ! $record->isApproved() => 'Waiting for review',
+                        (bool) $record->group?->is_private => "In {$record->group->name}",
+                        default => 'In the library',
+                    })
                     ->color(fn (LibraryItem $record): string => $record->isApproved() ? 'success' : 'warning'),
             ])
             ->recordActions([

@@ -9,6 +9,7 @@ use App\Enums\NotificationTopic;
 use App\Filament\Member\Resources\Directory\DirectoryResource;
 use App\Models\Announcement;
 use App\Models\Event;
+use App\Models\HelpSlot;
 use App\Models\Post;
 use App\Models\Setting;
 use App\Models\User;
@@ -54,6 +55,7 @@ final readonly class WeeklyDigest
             'For you' => $this->activity(),
             'News' => $this->news(),
             'Coming up' => $this->events(),
+            'Hands needed' => $this->handsNeeded(),
             'Can you help?' => $this->questions(),
             'New from members' => $this->posts(),
             'Say hello to' => $this->newMembers(),
@@ -109,6 +111,13 @@ final readonly class WeeklyDigest
                     $going ? "{$going} going" : null,
                 ])));
             })
+            ->toBase();
+    }
+
+    private function handsNeeded(): Collection
+    {
+        return HelpSlot::openFor($this->user)->limit(self::PER_SECTION)->get()
+            ->map(fn (HelpSlot $slot): array => $this->row($slot->title, $slot->url(), $slot->event->title.', '.EventTimes::for($slot->event, $this->user)->short()))
             ->toBase();
     }
 

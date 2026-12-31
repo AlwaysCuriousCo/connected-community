@@ -14,6 +14,10 @@
         <link rel="icon" href="/favicon.ico" sizes="32x32">
         <link rel="icon" href="{{ asset(config('brand.icon')) }}" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @if (\App\Enums\Feature::PhoneNotifications->enabled())
+            <link rel="manifest" href="{{ route('manifest') }}">
+            <meta name="apple-mobile-web-app-title" content="{{ config('app.name') }}">
+        @endif
 
         @fonts
         @if ($canEditPages)
@@ -123,6 +127,7 @@
         </flux:footer>
 
         @include('filament.impersonation-bar')
+        <x-push-sign-out />
 
         @if ($canEditPages)
             @livewire('notifications')

@@ -4,6 +4,11 @@ namespace App\Notifications;
 
 class RegistrationConfirmed extends RegistrationNotification
 {
+    protected function isNews(): bool
+    {
+        return false;
+    }
+
     protected function subject(): string
     {
         return "You're registered: {$this->registration->event->title}";

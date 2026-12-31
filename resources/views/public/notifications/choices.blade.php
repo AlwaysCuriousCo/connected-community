@@ -3,7 +3,7 @@
         @csrf
         <div class="space-y-2">
             <flux:heading size="xl" level="1">What we email you</flux:heading>
-            <flux:text>For {{ $user->name }}. Everything also shows under the bell on the site. We always email you about events you signed up for.</flux:text>
+            <flux:text>For {{ $user->name }}. Everything also shows under the bell on the site. We always email you about events you signed up for.@if (\App\Enums\Feature::PhoneNotifications->enabled()) Phones where you switched on notifications also show what we email right away.@endif</flux:text>
         </div>
 
         @if (session('saved'))

@@ -59,6 +59,7 @@
 
             @if ($detailsVisible)
                 <livewire:poll-box :subject="$event" />
+                <livewire:help-wanted :event="$event" />
             @endif
 
             <x-event-resources :event="$event" />
@@ -104,6 +105,13 @@
                     <div>
                         <flux:subheading>Presented by</flux:subheading>
                         <flux:text class="font-medium">{{ $event->presenter->name }}</flux:text>
+                    </div>
+                @endif
+
+                @if (\App\Enums\Feature::Groups->enabled() && $event->group && $detailsVisible && auth()->user()?->canTakePart())
+                    <div>
+                        <flux:subheading>Group</flux:subheading>
+                        <flux:link :href="route('groups.show', $event->group)" wire:navigate>{{ $event->group->name }}</flux:link>
                     </div>
                 @endif
 

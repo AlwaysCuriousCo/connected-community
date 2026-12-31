@@ -98,7 +98,7 @@ class Conversation extends Model
         }
 
         if (! $this->subject->conversationTakesWritingFrom($author)) {
-            throw new DomainException('You cannot write to this person.');
+            throw new DomainException($this->subject->conversationIsPrivate() ? 'You cannot write to this person.' : 'Join first to write here.');
         }
 
         if ($this->isLocked() && ! $this->subject->conversationManagedBy($author)) {

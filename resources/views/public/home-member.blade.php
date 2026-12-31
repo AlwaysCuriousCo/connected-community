@@ -1,6 +1,7 @@
 @use('App\Enums\Feature')
 @use('App\Support\Attendees')
 @php($next = $home->nextEvent())
+@php($jobs = $home->handsNeeded())
 @php($questions = $home->questions())
 @php($posts = $home->recentPosts())
 @php($comments = $home->conversations())
@@ -112,6 +113,22 @@
                             @endif
                         </flux:card>
                     </a>
+                </section>
+            @endif
+
+            @if ($jobs->isNotEmpty())
+                <section class="space-y-3">
+                    <flux:heading size="lg" level="2">Hands needed</flux:heading>
+                    <ul class="space-y-4">
+                        @foreach ($jobs as $job)
+                            <li>
+                                <a href="{{ $job->url() }}" class="group block">
+                                    <span class="block font-medium group-hover:underline">{{ $job->title }}</span>
+                                    <flux:text size="sm">{{ $job->event->title }}, {{ \App\Support\EventTimes::for($job->event, $user)->short() }}</flux:text>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
                 </section>
             @endif
 

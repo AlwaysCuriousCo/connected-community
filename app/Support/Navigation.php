@@ -33,10 +33,14 @@ class Navigation
         'news.index' => 'News',
         'resources.index' => 'Resources',
         'posts.index' => 'Posts',
+        'groups.index' => 'Groups',
     ];
 
+    /** Sections with a switch, and for members only: nobody else is sent to a closed door. */
+    private const MEMBER_SECTIONS = ['posts.index' => Feature::Posts, 'groups.index' => Feature::Groups];
+
     /** The sections in the menu of a site that has not arranged its own. */
-    private const DEFAULT_SECTIONS = ['events.index', 'news.index', 'resources.index', 'posts.index'];
+    private const DEFAULT_SECTIONS = ['events.index', 'news.index', 'resources.index', 'posts.index', 'groups.index'];
 
     /**
      * @return array<string, string>
@@ -163,7 +167,7 @@ class Navigation
     {
         $sections = collect(self::sections())
             ->only(self::DEFAULT_SECTIONS)
-            ->unless(Feature::Posts->enabled(), fn (Collection $sections) => $sections->forget('posts.index'))
+            ->reject(fn (string $label, string $name): bool => ! (self::MEMBER_SECTIONS[$name] ?? null)?->enabled() && isset(self::MEMBER_SECTIONS[$name]))
             ->map(fn (string $label, string $name): array => ['type' => 'route', 'label' => $label, 'route' => $name, 'guests_only' => false, 'children' => []])
             ->values();
 
@@ -221,8 +225,9 @@ class Navigation
     {
         $label = self::sections()[$name] ?? null;
 
-        // For members only, so nobody else is sent to a closed door.
-        if ($name === 'posts.index' && ! (Feature::Posts->enabled() && auth()->user()?->canTakePart())) {
+        $feature = self::MEMBER_SECTIONS[$name] ?? null;
+
+        if ($feature && ! ($feature->enabled() && auth()->user()?->canTakePart())) {
             return null;
         }
 
