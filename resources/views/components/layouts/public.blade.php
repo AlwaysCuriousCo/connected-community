@@ -35,6 +35,10 @@
                 <flux:button variant="ghost" icon="bars-2" aria-label="Menu" />
 
                 <flux:menu>
+                    {{-- Phones have no room for it beside the logo. --}}
+                    @if (\App\Enums\Feature::Search->enabled())
+                        <flux:menu.item :href="route('search')" icon="magnifying-glass" class="sm:hidden" wire:navigate>Search</flux:menu.item>
+                    @endif
                     @foreach ($navigation as $item)
                         @if ($item['children'])
                             <flux:menu.group :heading="$item['label']">
@@ -75,6 +79,12 @@
             </flux:navbar>
 
             <flux:spacer />
+
+            @if (\App\Enums\Feature::Search->enabled())
+                <a href="{{ route('search') }}" class="me-2 rounded-lg p-2 hover:bg-zinc-800/5 max-sm:hidden dark:hover:bg-white/15" aria-label="Search" wire:navigate>
+                    <flux:icon.magnifying-glass class="size-5" />
+                </a>
+            @endif
 
             @auth
                 @php($unread = auth()->user()->unreadNotifications()->count())

@@ -5,7 +5,23 @@
         @endforeach
     </flux:radio.group>
 
-    <flux:input wire:model="title" label="Title" maxlength="150" />
+    @if (! $post && \App\Enums\Feature::Search->enabled())
+        <flux:input wire:model.live.debounce.500ms="title" label="Title" maxlength="150" />
+    @else
+        <flux:input wire:model="title" label="Title" maxlength="150" />
+    @endif
+
+    @if ($this->similar->isNotEmpty())
+        <flux:callout icon="light-bulb" heading="Is it one of these?">
+            <flux:callout.text>
+                <ul class="space-y-1">
+                    @foreach ($this->similar as $question)
+                        <li wire:key="similar-{{ $question->id }}"><flux:callout.link :href="$question->url()" target="_blank">{{ $question->title }}</flux:callout.link>@if ($question->solved_at) (solved)@endif</li>
+                    @endforeach
+                </ul>
+            </flux:callout.text>
+        </flux:callout>
+    @endif
 
     <flux:textarea wire:model="body" label="Tell us about it" :description="$this->types->firstWhere('id', $type)?->prompt" rows="8" />
 

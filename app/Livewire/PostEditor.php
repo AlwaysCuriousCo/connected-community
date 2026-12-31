@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\PostType;
 use App\Models\Taxonomy;
 use App\Models\User;
+use App\Support\SiteSearch;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -107,6 +108,19 @@ class PostEditor extends Component
         }
 
         return Taxonomy::for(TaxonomySubject::Members)->load('terms')->filter(fn (Taxonomy $taxonomy): bool => $taxonomy->terms->isNotEmpty());
+    }
+
+    /**
+     * Maybe somebody asked this before.
+     *
+     * @return Collection<int, Post>
+     */
+    #[Computed]
+    public function similar(): Collection
+    {
+        return $this->post === null && $this->types->firstWhere('id', $this->type)?->is_question
+            ? SiteSearch::similarQuestions($this->writer(), $this->title)
+            : collect();
     }
 
     public function updatedSkill(?int $id): void
