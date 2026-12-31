@@ -42,6 +42,18 @@ class Post extends Model implements HasMedia
         return ['is_public' => 'boolean', 'solved_at' => 'datetime', 'hidden_at' => 'datetime', 'edited_at' => 'datetime', 'asked_again_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
+    protected static function booted(): void
+    {
+        // Its time on the exchange board stands still while nobody can see it.
+        static::updating(function (self $post): void {
+            $hiddenAt = $post->getOriginal('hidden_at');
+
+            if ($hiddenAt && $post->hidden_at === null && $post->expires_at) {
+                $post->expires_at = now()->add($hiddenAt->diff($post->expires_at));
+            }
+        });
+    }
+
     /**
      * @return BelongsTo<PostType, $this>
      */
@@ -249,11 +261,6 @@ class Post extends Model implements HasMedia
     /** A question should not wait for somebody to come across it. */
     public function announce(): void
     {
-        if ($this->type->is_exchange) {
-            // Its time on the board starts when members can see it.
-            $this->forceFill(['expires_at' => now()->add($this->created_at->diff($this->expires_at))])->save();
-        }
-
         if ($this->type->is_question) {
             $this->forceFill(['asked_at' => now()])->save();
             User::query()->reachable()->withRole(Role::panels()['community'])
