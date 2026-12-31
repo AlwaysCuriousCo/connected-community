@@ -205,7 +205,7 @@ final class CommunityHealth
                 ->where('created_at', '>', $since)
                 ->orWhere(fn (Builder $query) => $query
                     ->whereNotState('state', Cancelled::class)
-                    ->whereRelation('event', 'starts_at', '>', now()))))
+                    ->whereHas('event', fn (Builder $query) => $query->whereNull('cancelled_at')->where('starts_at', '>', now())))))
             ->whereNotIn('id', $this->publicComments()->whereNotNull('user_id')->where('created_at', '>', $since)->select('user_id'))
             ->whereNotIn('id', Post::query()->whereNotNull('user_id')->where('created_at', '>', $since)->select('user_id'))
             ->get()
