@@ -53,6 +53,41 @@ class PrivateConversation extends Model
         $query->where(fn (Builder $query) => $query->where('first_user_id', $user->getKey())->orWhere('second_user_id', $user->getKey()));
     }
 
+    /**
+     * With the last message this person can see, newest first. Leaves out those nobody wrote in.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function withLatestMessageFor(Builder $query, User $user): void
+    {
+        $query->whereHas('conversation.comments')
+            ->with(['firstUser.media', 'secondUser.media', 'conversation.comments' => fn ($query) => $query->shownTo($user)->latest('id')->limit(1)])
+            ->orderByDesc(Comment::query()->selectRaw('max(comments.id)')
+                ->join('conversations', 'conversations.id', '=', 'comments.conversation_id')
+                ->where('conversations.subject_type', (new self)->getMorphClass())
+                ->whereColumn('conversations.subject_id', 'private_conversations.id'));
+    }
+
+    /**
+     * What others wrote to this person since they last looked.
+     *
+     * @return Builder<Comment>
+     */
+    public static function unreadMessages(User $user): Builder
+    {
+        return Comment::query()
+            ->shownTo($user)
+            ->where('comments.user_id', '!=', $user->getKey())
+            ->whereIn('comments.conversation_id', Conversation::query()->select('id')
+                ->where('subject_type', (new self)->getMorphClass())
+                ->whereIn('subject_id', self::query()->including($user)->select('id')))
+            ->whereNotExists(fn ($query) => $query->from('conversation_user')
+                ->whereColumn('conversation_user.conversation_id', 'comments.conversation_id')
+                ->where('conversation_user.user_id', $user->getKey())
+                ->whereColumn('conversation_user.last_read_comment_id', '>=', 'comments.id'));
+    }
+
     public static function between(User $one, User $other): ?self
     {
         return static::query()->where(self::pair($one, $other))->first();

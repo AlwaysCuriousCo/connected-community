@@ -101,10 +101,7 @@ Route::get('/members/{user}/photos/{photo}', MemberPhotoController::class)
 Route::middleware(['auth', 'feature:messages'])->group(function () {
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{conversation}', [MessageController::class, 'show'])->whereNumber('conversation')->name('messages.show');
-    Route::get('/messages/to/{user}', [MessageController::class, 'create'])->name('messages.create');
-    Route::post('/messages/to/{user}', [MessageController::class, 'store'])->name('messages.store');
-    Route::post('/messages/block/{user}', [MessageController::class, 'block'])->name('messages.block');
-    Route::post('/messages/unblock/{user}', [MessageController::class, 'unblock'])->name('messages.unblock');
+    Route::get('/messages/to/{user}', [MessageController::class, 'create'])->whereNumber('user')->name('messages.create');
 });
 
 Route::get('/comments/{comment}/photos/{photo}', CommentPhotoController::class)

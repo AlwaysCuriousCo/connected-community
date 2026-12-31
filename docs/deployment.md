@@ -154,6 +154,8 @@ Files that trusted people share in a private group need no review. Deleting a pr
 
 With **Messages between members** switched on, members can write to anyone in the directory who has not turned it off in their profile. The message arrives by email and can be answered by email (see below), and neither sees the other's address. Only the two of them can read it. Organizers cannot, and neither can an admin who uses the site as one of them. When someone reports a message, organizers see the text of that one message in Community > Review posts and can hide it. Members can block each other. Someone new can write to two new people a day, everyone else to ten.
 
+Messages are under **Messages** in My account, with the number of unread ones beside it. Opening a conversation or answering it, by email too, marks it as read. Links to `/messages` in emails and on the public site lead there.
+
 ## Answering by email
 
 People can answer a conversation by replying to its email. To set it up:
