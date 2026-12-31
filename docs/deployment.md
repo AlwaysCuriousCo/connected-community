@@ -214,6 +214,14 @@ A taxonomy's slug is its filter in links, as in `/events?category=class`, so it 
 
 In code, use the `HasTerms` concern, `TaxonomyFields` for forms and `TaxonomyTable` for tables. `App\Enums\TaxonomySubject` explains how to support another model.
 
+## What needs you
+
+The Community panel's dashboard starts with a short list for community managers: questions without a reply after a day, members who joined up to a month ago and heard from nobody, events and jobs in the next two weeks that need people, regulars who have gone quiet, and whose answers others found helpful. A part shows only when there is something in it and its feature is on.
+
+*Regulars* came to three events or more in a year and then did not come, sign up or write for three months. That needs somebody to mark who came to events, on each event's Registrations tab. While nobody does, the part stays away. What is in private messages is never used, only whether a new member got one.
+
+It is on by default, because members do not see it. Switch it off under **Admin > Features > What needs you**.
+
 ## Community activity
 
 The Community panel's dashboard lists what has been happening: events and announcements published or scheduled, registrations, waitlist moves, cancellations, resources and new members. It is for staff only, because it names members and members-only content. It records from the first deployment that includes it.
