@@ -91,16 +91,16 @@ final class CommunityHealth
         }
 
         $suspended = fn (): Builder => User::query()->whereNotNull('suspended_at')->select('id');
-        $startedByAnother = fn (string $member): Builder => PrivateConversation::query()
-            ->whereColumn('started_by', '!=', $member)
-            ->whereNotIn('started_by', $suspended())
+        $writtenTo = fn (string $member): Builder => PrivateConversation::query()
+            ->whereNotNull($member)
+            ->whereHas('conversation.comments', fn (Builder $query) => $query->shownToEveryone()->whereColumn('comments.user_id', '!=', "private_conversations.{$member}"))
             ->select($member);
 
         $members = User::query()->reachable()
             ->whereBetween('email_verified_at', [now()->subMonth(), now()->subDays(2)])
             ->whereDoesntHave('roles')
-            ->whereNotIn('id', $startedByAnother('first_user_id'))
-            ->whereNotIn('id', $startedByAnother('second_user_id'))
+            ->whereNotIn('id', $writtenTo('first_user_id'))
+            ->whereNotIn('id', $writtenTo('second_user_id'))
             ->whereNotIn('id', Post::query()->whereNotNull('user_id')
                 ->whereHas('conversation.comments', fn (Builder $query) => $query->shownToEveryone()->whereColumn('comments.user_id', '!=', 'posts.user_id'))
                 ->select('user_id'))
