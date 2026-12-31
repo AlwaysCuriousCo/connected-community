@@ -151,15 +151,17 @@ final readonly class SiteSearch
             return collect();
         }
 
-        return $this->matching(Comment::query()->shownTo($this->user), ['body'])
+        $newestOfEach = $this->matching(Comment::query()->shownTo($this->user), ['body'])
             ->whereRelation('conversation', 'subject_type', '!=', (new PrivateConversation)->getMorphClass())
+            ->groupBy('conversation_id')
+            ->selectRaw('max(id)');
+
+        return Comment::query()->whereIn('id', $newestOfEach)
             ->with(['conversation.subject', 'author'])
-            ->latest('id')
-            // More than are shown, because some may be closed to this person.
-            ->limit(60)
-            ->get()
+            // Some may be closed to this person, so look on until there are enough, within reason.
+            ->lazyByIdDesc(50)
+            ->take(500)
             ->filter(fn (Comment $comment): bool => $comment->conversation->isOpenTo($this->user))
-            ->unique('conversation_id')
             ->take(self::PER_SECTION + 1)
             ->map(fn (Comment $comment): array => $this->row(
                 $comment->conversation->subject->conversationTitle(),
@@ -167,7 +169,7 @@ final readonly class SiteSearch
                 ($comment->author->name ?? 'A former member').': '.$this->excerpt($comment->body),
             ))
             ->values()
-            ->toBase();
+            ->collect();
     }
 
     private function news(): Collection
