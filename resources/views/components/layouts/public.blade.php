@@ -76,6 +76,12 @@
 
             <flux:spacer />
 
+            @if (\App\Enums\Feature::Search->enabled())
+                <a href="{{ route('search') }}" class="me-2 rounded-lg p-2 hover:bg-zinc-800/5 dark:hover:bg-white/15" aria-label="Search" wire:navigate>
+                    <flux:icon.magnifying-glass class="size-5" />
+                </a>
+            @endif
+
             @auth
                 @php($unread = auth()->user()->unreadNotifications()->count())
                 <a href="{{ route('notifications.index') }}" class="relative me-2 rounded-lg p-2 hover:bg-zinc-800/5 dark:hover:bg-white/15" aria-label="Notifications{{ $unread ? ", {$unread} unread" : '' }}">

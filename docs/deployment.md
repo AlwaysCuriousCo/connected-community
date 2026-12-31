@@ -119,6 +119,10 @@ With **Living home page** switched on, signed-in members get a home page of thei
 
 With **Exchange board** switched on, members get a page where they offer and look for tools, material and other things, each with photos. Something stays up for two weeks, a month or three months, or until its author marks it as sold or taken. After that its author can put it up again with one tap. Others answer below it, or write to its author when **Messages between members** is on. New things are in the weekly summary. Only members see the board, and the site has no part in any payment. It needs Show, tell and ask, and the kinds (*For sale*, *Free*, *Wanted*, *To borrow*) are under **Post types** with the other ones.
 
+## Search
+
+With **Search** switched on, there is a search button at the top of every page. It looks in events, news, resources, posts, the exchange board, conversations, groups, people and pages, and each visitor finds only what they could open anyway. Private messages are never searched. Someone who writes a question sees similar ones while they type the title, answered ones first. `App\Support\SiteSearch` does it with plain database queries, so there is no search service to run.
+
 ## Reactions
 
 With **Reactions** switched on, one tap on a comment or a post says *Nice work* or *Helpful*, and *I'd come to this* on a post shows which topics could fill an evening. Members see who tapped. Nobody is emailed about it.

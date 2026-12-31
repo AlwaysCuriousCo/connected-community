@@ -28,6 +28,7 @@ enum Feature: string implements HasLabel
     case Reactions = 'reactions';
     case Polls = 'polls';
     case Groups = 'groups';
+    case Search = 'search';
     case Messages = 'messages';
     case Welcome = 'welcome';
     case LivingHome = 'living_home';
@@ -51,6 +52,7 @@ enum Feature: string implements HasLabel
             self::Reactions => 'Reactions',
             self::Polls => 'Polls',
             self::Groups => 'Groups',
+            self::Search => 'Search',
             self::Messages => 'Messages between members',
             self::Welcome => 'Welcome new members',
             self::LivingHome => 'Living home page',
@@ -77,6 +79,7 @@ enum Feature: string implements HasLabel
             self::Reactions => "One tap on a comment or post says Nice work, Helpful or I'd come to this. Members see who tapped.",
             self::Polls => 'A news item, private message, event or post can ask one question, and members answer with a tap. Names can be left out.',
             self::Groups => 'Project teams and interest groups with their own people, conversation, files and events. They are open to all members or private. Community managers start them under Programs.',
+            self::Search => 'One search box for events, news, resources, conversations and people. Everyone finds only what they may see. Someone who writes a question sees similar ones first.',
             self::Messages => 'Members can write to someone in the directory. It arrives by email, and neither sees the other\'s address. Only the two of them can read it, and anyone can turn it off or block someone.',
             self::Welcome => 'New members see three quick steps: about you, say hello, and a first event. One volunteer is asked to greet each of them, and someone who did nothing gets one friendly email after a week. Choose the volunteers under Settings.',
             self::LivingHome => 'Signed-in members see new conversations, questions they could answer, recent posts and who is coming next. Visitors see the posts whose authors chose to show them to everyone.',

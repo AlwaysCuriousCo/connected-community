@@ -15,6 +15,7 @@ use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\PostController;
 use App\Http\Controllers\Public\PushController;
 use App\Http\Controllers\Public\ResourceController;
+use App\Http\Controllers\Public\SearchController;
 use App\Http\Controllers\Public\SignInController;
 use App\Http\Controllers\Webhooks\ResendController;
 use App\Models\Post;
@@ -79,6 +80,8 @@ Route::middleware('feature:posts')->missing(fn (Request $request) => $request->u
     Route::get('/posts/{post}', [PostController::class, 'show'])->whereNumber('post')->name('posts.show');
     Route::get('/posts/{post}/photos/{photo}', [PostController::class, 'photo'])->whereNumber(['post', 'photo'])->name('posts.photo');
 });
+
+Route::get('/search', SearchController::class)->middleware(['feature:search', 'throttle:60,1'])->name('search');
 
 Route::get('/manifest.webmanifest', [PushController::class, 'manifest'])->middleware('feature:phone_notifications')->name('manifest');
 Route::middleware(['auth', 'feature:phone_notifications', 'throttle:30,1'])->group(function () {
