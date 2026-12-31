@@ -13,10 +13,14 @@ class MessageThread extends ConversationThread
     /** Tells the page around it that its list of conversations changed. */
     public const CHANGED = 'messages-changed';
 
+    /** Scrolls to the new message. Edits and deletions leave the reader where they are. */
+    public const SENT = 'message-sent';
+
     public function post(): void
     {
         parent::post();
         $this->dispatch(self::CHANGED);
+        $this->dispatch(self::SENT);
     }
 
     public function saveEdit(): void

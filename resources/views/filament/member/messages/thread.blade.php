@@ -4,7 +4,7 @@
             x-data="{ toEnd() { this.$nextTick(() => this.$el.scrollTop = this.$el.scrollHeight) } }"
             {{-- A link in an email names one message, and the browser goes there by itself. --}}
             x-init="location.hash.startsWith('#comment-') ? document.querySelector(location.hash)?.scrollIntoView({ block: 'center' }) : toEnd()"
-            x-on:{{ \App\Livewire\MessageThread::CHANGED }}.window="toEnd()"
+            x-on:{{ \App\Livewire\MessageThread::SENT }}.window="toEnd()"
             tabindex="0"
             role="log"
             aria-label="Messages"

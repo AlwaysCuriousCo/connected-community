@@ -171,6 +171,9 @@ class PrivateMessagesTest extends TestCase
         Conversation::about($private)->post($this->kim, 'Yes!');
         $this->assertNull($unread($this->kim));
         $this->assertSame('1', $unread($this->sam));
+
+        $this->kim->delete();
+        $this->assertSame('1', $unread($this->sam));
     }
 
     public function test_send_a_message_in_the_directory_stays_in_the_panel(): void

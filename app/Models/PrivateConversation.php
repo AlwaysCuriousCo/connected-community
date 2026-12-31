@@ -78,7 +78,8 @@ class PrivateConversation extends Model
     {
         return Comment::query()
             ->shownTo($user)
-            ->where('comments.user_id', '!=', $user->getKey())
+            // Also from people whose account is gone.
+            ->where(fn (Builder $query) => $query->where('comments.user_id', '!=', $user->getKey())->orWhereNull('comments.user_id'))
             ->whereIn('comments.conversation_id', Conversation::query()->select('id')
                 ->where('subject_type', (new self)->getMorphClass())
                 ->whereIn('subject_id', self::query()->including($user)->select('id')))
