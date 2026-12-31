@@ -16,7 +16,7 @@
                 @foreach ($requests as $person)
                     <li wire:key="request-{{ $person->id }}" class="flex flex-wrap items-center gap-2">
                         <flux:avatar size="xs" circle :name="$person->name" :src="$person->getFilamentAvatarUrl()" />
-                        <span class="me-auto">{{ $person->name }}</span>
+                        <x-person-name :$person class="me-auto" />
                         <flux:button wire:click="admit({{ $person->id }})" size="xs" variant="primary" aria-label="Let {{ $person->name }} in">Let in</flux:button>
                         <flux:button wire:click="remove({{ $person->id }})" wire:confirm="Turn {{ $person->name }} down? They are not told." size="xs" variant="ghost" aria-label="Turn {{ $person->name }} down">No</flux:button>
                     </li>
@@ -28,14 +28,9 @@
     @if ($people->isNotEmpty())
         <ul class="space-y-2">
             @foreach ($people as $person)
-                @php($profileUrl = $person->profileUrl(auth()->user()))
                 <li wire:key="person-{{ $person->id }}" class="flex items-center gap-2">
                     <flux:avatar size="xs" circle :name="$person->name" :src="$person->getFilamentAvatarUrl()" />
-                    @if ($profileUrl)
-                        <flux:link :href="$profileUrl" variant="ghost">{{ $person->name }}</flux:link>
-                    @else
-                        <span>{{ $person->name }}</span>
-                    @endif
+                    <x-person-name :$person />
                     @if ($person->pivot->is_leader)
                         <flux:badge size="sm">Leads</flux:badge>
                     @elseif ($isLeader && ! $person->is(auth()->user()))

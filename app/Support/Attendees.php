@@ -44,7 +44,7 @@ final readonly class Attendees
                 ->with('media')
                 ->orderBy('name')
                 ->limit(self::NAMED)
-                ->get(['users.id', 'users.name']),
+                ->get(),
             $in([Confirmed::class, Attended::class])->count(),
             $in([Maybe::class])->count(),
         );

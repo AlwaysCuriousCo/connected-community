@@ -25,7 +25,7 @@
             <div class="flex items-center gap-3">
                 <flux:avatar size="sm" circle :name="$post->author->name ?? '?'" :src="$isMember ? $post->author?->getFilamentAvatarUrl() : null" />
                 <div>
-                    <span class="font-medium">{{ $post->author->name ?? 'A former member' }}</span>
+                    <x-person-name :person="$post->author" class="font-medium" />
                     <flux:text size="sm">{{ $post->created_at->diffForHumans() }}@if ($post->edited_at) · edited @endif</flux:text>
                 </div>
             </div>

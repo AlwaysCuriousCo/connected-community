@@ -38,7 +38,7 @@
                     <flux:avatar size="sm" circle :name="$comment->author->name ?? '?'" :src="$comment->author?->getFilamentAvatarUrl()" />
                     <div class="min-w-0 flex-1 space-y-2">
                         <div class="flex items-center gap-2">
-                            <span class="font-medium">{{ $comment->author->name ?? 'A former member' }}</span>
+                            <x-person-name :person="$comment->author" class="font-medium" />
                             <flux:text size="sm">
                                 <time datetime="{{ $comment->created_at->toIso8601String() }}" title="{{ $comment->created_at->timezone($user->displayTimezone())->format('F j, Y g:i A') }}">{{ $comment->created_at->diffForHumans() }}</time>
                                 @if ($comment->edited_at) · edited @endif
