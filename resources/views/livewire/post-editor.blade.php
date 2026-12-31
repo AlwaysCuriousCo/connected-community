@@ -44,7 +44,15 @@
 
     <x-photo-picker :$photos />
 
-    @if (\App\Enums\Feature::Polls->enabled())
+    @if ($isExchange && ! $post)
+        <flux:select wire:model="days" label="Show it for" description="You can take it down sooner, or put it up again.">
+            @foreach (\App\Livewire\PostEditor::DAYS as $value => $label)
+                <flux:select.option :$value>{{ $label }}</flux:select.option>
+            @endforeach
+        </flux:select>
+    @endif
+
+    @if (\App\Enums\Feature::Polls->enabled() && ! $isExchange)
         <details class="space-y-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700" @if ($pollQuestion !== '' || $errors->has('pollAnswers')) open @endif wire:ignore.self>
             <summary class="cursor-pointer font-medium">{{ $post?->poll ? 'Poll' : 'Add a poll' }}</summary>
             <flux:input wire:model="pollQuestion" label="Question" placeholder="Which Saturday suits a shop tour?" maxlength="200" class="mt-4" />
@@ -54,12 +62,12 @@
         </details>
     @endif
 
-    @if (\App\Enums\Feature::LivingHome->enabled())
+    @if (\App\Enums\Feature::LivingHome->enabled() && ! $isExchange)
         <flux:checkbox wire:model="public" label="Show this to everyone, not only members" description="Visitors see it with your name, and it can appear on the home page. What others say about it stays with members." />
     @endif
 
     <div class="flex items-center gap-2">
         <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="photos,save">{{ $post ? 'Save' : 'Post' }}</flux:button>
-        <flux:button :href="$post ? $post->url() : route('posts.index')" variant="ghost">Cancel</flux:button>
+        <flux:button :href="$post ? $post->url() : route($isExchange ? 'exchange.index' : 'posts.index')" variant="ghost">Cancel</flux:button>
     </div>
 </form>

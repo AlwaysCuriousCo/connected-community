@@ -8,7 +8,7 @@
 
     <div class="max-w-3xl space-y-6 py-8">
         @if ($isMember)
-            <div><flux:link :href="route('posts.index')" wire:navigate class="text-sm">All posts</flux:link></div>
+            <div><flux:link :href="route($post->type->is_exchange ? 'exchange.index' : 'posts.index')" wire:navigate class="text-sm">{{ $post->type->is_exchange ? 'Exchange board' : 'All posts' }}</flux:link></div>
         @endif
 
         <div class="space-y-3">
@@ -31,6 +31,9 @@
             </div>
             @if ($isMember)
                 <livewire:post-actions :$post />
+            @endif
+            @if ($mayWriteTo)
+                <flux:button :href="route('messages.create', $post->author)" icon="envelope" size="sm">Write to {{ $post->author->name }}</flux:button>
             @endif
             @if ($asked)
                 <flux:text size="sm">We asked {{ $asked }} {{ str('member')->plural($asked) }} who may know. If nobody answers within a day, we ask a few more.</flux:text>

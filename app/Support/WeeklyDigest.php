@@ -58,6 +58,7 @@ final readonly class WeeklyDigest
             'Hands needed' => $this->handsNeeded(),
             'Can you help?' => $this->questions(),
             'New from members' => $this->posts(),
+            'On the exchange board' => $this->exchange(),
             'Say hello to' => $this->newMembers(),
         ], fn (Collection $rows): bool => $rows->isNotEmpty());
     }
@@ -129,13 +130,26 @@ final readonly class WeeklyDigest
 
     private function posts(): Collection
     {
-        return $this->readablePosts(fn (Builder $query) => $query
-            ->whereRelation('type', 'is_question', false)
+        return $this->readablePosts(fn (Builder $query) => $this->newFromOthers($query->ordinary()->whereRelation('type', 'is_question', false)));
+    }
+
+    private function exchange(): Collection
+    {
+        return Feature::Exchange->enabled() ? $this->readablePosts(fn (Builder $query) => $this->newFromOthers($query->available())) : collect();
+    }
+
+    /**
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    private function newFromOthers(Builder $query): Builder
+    {
+        return $query
             ->where('user_id', '!=', $this->user->getKey())
             ->where(fn (Builder $query) => $query
                 ->where('created_at', '>', $this->since)
                 // Members only saw a held post once it was approved.
-                ->orWhereHas('cases', fn (Builder $query) => $query->where('reason', CaseReason::FirstPost)->where('resolved_at', '>', $this->since))));
+                ->orWhereHas('cases', fn (Builder $query) => $query->where('reason', CaseReason::FirstPost)->where('resolved_at', '>', $this->since)));
     }
 
     /** Listed people only, who chose to be found. */
@@ -162,11 +176,11 @@ final readonly class WeeklyDigest
         }
 
         return Post::query()->shownTo($this->user)->tap($filter)
-            ->with('author')
+            ->with(['author', 'type'])
             ->latest('id')
             ->limit(self::PER_SECTION)
             ->get()
-            ->map(fn (Post $post): array => $this->row($post->title, $post->url(), 'from '.($post->author->name ?? 'a former member')))
+            ->map(fn (Post $post): array => $this->row($post->title, $post->url(), ($post->type->is_exchange ? "{$post->type->name}, " : '').'from '.($post->author->name ?? 'a former member')))
             ->toBase();
     }
 

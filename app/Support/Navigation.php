@@ -6,6 +6,7 @@ use App\Enums\Feature;
 use App\Enums\TaxonomySubject;
 use App\Models\Event;
 use App\Models\Page;
+use App\Models\Post;
 use App\Models\Setting;
 use App\Models\Taxonomy;
 use App\Models\Term;
@@ -33,14 +34,15 @@ class Navigation
         'news.index' => 'News',
         'resources.index' => 'Resources',
         'posts.index' => 'Posts',
+        'exchange.index' => 'Exchange board',
         'groups.index' => 'Groups',
     ];
 
     /** Sections with a switch, and for members only: nobody else is sent to a closed door. */
-    private const MEMBER_SECTIONS = ['posts.index' => Feature::Posts, 'groups.index' => Feature::Groups];
+    private const MEMBER_SECTIONS = ['posts.index' => Feature::Posts, 'exchange.index' => Feature::Exchange, 'groups.index' => Feature::Groups];
 
     /** The sections in the menu of a site that has not arranged its own. */
-    private const DEFAULT_SECTIONS = ['events.index', 'news.index', 'resources.index', 'posts.index', 'groups.index'];
+    private const DEFAULT_SECTIONS = ['events.index', 'news.index', 'resources.index', 'posts.index', 'exchange.index', 'groups.index'];
 
     /**
      * @return array<string, string>
@@ -48,6 +50,14 @@ class Navigation
     public static function sections(): array
     {
         return array_filter(self::SECTIONS, fn (string $name): bool => Route::has($name), ARRAY_FILTER_USE_KEY);
+    }
+
+    /** Why somebody who picks this section may not see it in the menu. */
+    public static function memberSectionNote(?string $route): ?string
+    {
+        $feature = self::MEMBER_SECTIONS[$route] ?? null;
+
+        return $feature ? "Only members see it, while {$feature->getLabel()} is switched on in the Admin panel." : null;
     }
 
     public static function isCustomised(): bool
@@ -235,10 +245,18 @@ class Navigation
             'label' => $label,
             'url' => route($name),
             // An index stands for its whole section.
-            'current' => request()->routeIs(str($name)->replaceEnd('.index', '.*')->toString()),
+            'current' => self::currentSection() === str($name)->beforeLast('.index')->toString() || request()->routeIs($name),
             'section' => str_ends_with($name, '.index'),
             'navigate' => true,
         ];
+    }
+
+    /** The first part of the route's name, but something on the exchange board belongs there and not under Posts. */
+    private static function currentSection(): string
+    {
+        $post = request()->route('post');
+
+        return $post instanceof Post && $post->type->is_exchange ? 'exchange' : str((string) request()->route()?->getName())->before('.')->toString();
     }
 
     /**

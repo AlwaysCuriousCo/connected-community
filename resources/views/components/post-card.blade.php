@@ -16,7 +16,7 @@
                 <flux:badge size="sm" color="blue">{{ $term->name }}</flux:badge>
             @endforeach
             @if ($post->solved_at)
-                <flux:badge size="sm" color="green">Solved</flux:badge>
+                <flux:badge size="sm" color="green">{{ $post->type->is_exchange ? ($post->type->done_label ?: 'Taken') : 'Solved' }}</flux:badge>
             @endif
             @if ($post->isHidden())
                 <flux:badge size="sm" color="amber">Not shown to members</flux:badge>

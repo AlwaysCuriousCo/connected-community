@@ -160,7 +160,7 @@ class ManageNavigation extends Page
             Select::make('route')
                 ->label('Section')
                 ->options(Navigation::sections())
-                ->helperText(fn (Get $get): ?string => $get('route') === 'posts.index' ? 'Only members see it, while Show, tell and ask is switched on in the Admin panel.' : null)
+                ->helperText(fn (Get $get): ?string => Navigation::memberSectionNote($get('route')))
                 ->live()
                 ->required()
                 ->visible(fn (Get $get): bool => $get('type') === 'route'),

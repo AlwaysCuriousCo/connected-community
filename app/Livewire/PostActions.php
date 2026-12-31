@@ -36,6 +36,18 @@ class PostActions extends Component
         $this->post->solved_at ? $this->post->reopen() : $this->post->solve();
     }
 
+    public function take(): void
+    {
+        abort_unless($this->post->canBeTakenDownBy($this->reader()), 403);
+        $this->post->solve();
+    }
+
+    public function putUp(): void
+    {
+        abort_unless($this->post->canBeTakenDownBy($this->reader()) && ! $this->post->isHidden(), 403);
+        $this->post->putUp();
+    }
+
     public function sendReport(): void
     {
         $this->validate(['report' => ['nullable', 'string', 'max:1000']]);
@@ -63,7 +75,7 @@ class PostActions extends Component
         abort_unless($this->post->isBy($user) || $this->post->moderatedBy($user), 403);
         $this->post->delete();
 
-        $this->redirectRoute('posts.index', navigate: true);
+        $this->redirectRoute($this->post->type->is_exchange ? 'exchange.index' : 'posts.index', navigate: true);
     }
 
     public function render(): View
@@ -73,6 +85,7 @@ class PostActions extends Component
         return view('livewire.post-actions', [
             'isAuthor' => $this->post->isBy($user),
             'isManager' => $this->post->moderatedBy($user),
+            'canTakeDown' => $this->post->canBeTakenDownBy($user),
             'canSolve' => $this->post->canBeSolvedBy($user),
         ]);
     }

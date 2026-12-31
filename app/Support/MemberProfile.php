@@ -142,6 +142,7 @@ final readonly class MemberProfile
         }
 
         return Post::query()->shownTo($this->viewer)
+            ->ordinary()
             ->whereNull('hidden_at')
             ->tap($which)
             ->with(['type', 'media'])
